@@ -17,7 +17,8 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '2222' }}
         run: |
           install -m 600 /dev/null key
           printf '%s\n' "$DEPLOY_KEY" > key
-          ssh -i key -o StrictHostKeyChecking=accept-new "$DEPLOY_USER@$DEPLOY_HOST" 'sh /opt/zalupa1c/infrastructure/prod/deploy.sh'
+          ssh -p "$DEPLOY_PORT" -i key -o StrictHostKeyChecking=accept-new "$DEPLOY_USER@$DEPLOY_HOST" 'sh /opt/zalupa1c/infrastructure/prod/deploy.sh'
