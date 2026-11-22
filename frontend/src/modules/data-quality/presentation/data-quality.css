@@ -17,7 +17,7 @@
 .data-quality-toolbar time { margin-left: auto; padding-bottom: 11px; color: var(--app-muted); font-size: 13px; }
 .data-quality-issue-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .data-quality-issue-card { display: flex; min-height: 190px; flex-direction: column; gap: 20px; width: 100%; padding: 18px; border: 1px solid var(--app-border); border-radius: 20px; background: var(--app-panel); color: var(--app-text); text-align: left; cursor: pointer; transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease; }
-.data-quality-issue-card:hover { border-color: var(--brand-focus); transform: translateY(-3px); box-shadow: 0 16px 34px rgb(16 29 59 / 9%); }
+.data-quality-issue-card:hover { border-color: color-mix(in srgb, var(--color-muted) 60%, white); transform: translateY(-3px); box-shadow: 0 16px 34px rgb(16 29 59 / 9%); }
 .data-quality-issue-card:focus-visible { outline-offset: 3px; }
 .data-quality-issue-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .data-quality-issue-content { flex: 1; }

@@ -81,7 +81,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--brand-navy);
+  background: var(--color-accent);
   transition: width 220ms var(--ease-out);
 }
 
@@ -108,7 +108,7 @@
 }
 
 .month-close-overview article svg {
-  color: var(--brand-navy);
+  color: var(--color-accent);
 }
 
 .month-close-overview article strong {
@@ -121,7 +121,7 @@
   min-height: 178px;
   place-items: center;
   padding: 20px;
-  background: conic-gradient(var(--brand-navy) var(--month-close-angle), var(--app-soft) 0);
+  background: conic-gradient(var(--color-accent) var(--month-close-angle), var(--app-soft) 0);
 }
 
 .month-close-readiness > div {

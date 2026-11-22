@@ -3,8 +3,8 @@
   width: 100%;
   height: 100dvh;
   overflow: auto;
-  background: var(--brand-ivory, #f8f5ef);
-  color: var(--brand-navy, #101d3b);
+  background: var(--color-background);
+  color: var(--color-accent);
 }
 .admin-panel header,
 .admin-toolbar,

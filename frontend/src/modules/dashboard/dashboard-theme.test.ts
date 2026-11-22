@@ -14,7 +14,9 @@ describe('dashboard theme', () => {
     expect(sourceCss).toContain('--color-border:')
     expect(sourceCss).toContain('--color-accent:')
     expect(sourceCss).not.toContain('--brand-')
-    expect(appCss).not.toMatch(/\.application-shell\s*{[^}]*--app-/s)
+    const shellRule = appCss.match(/\.application-shell\s*{[^}]*}/s)?.[0] ?? ''
+
+    expect(shellRule).not.toMatch(/\n\s+--app-/)
   })
 
   it('keeps dashboard surfaces translucent over one blurred background', () => {

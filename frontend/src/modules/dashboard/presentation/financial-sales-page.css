@@ -43,7 +43,7 @@
 .financial-sales-toolbar .dashboard-periods button[aria-pressed='true'] {
   border-color: #0a0a0a;
   background: #0a0a0a;
-  color: var(--brand-white);
+  color: var(--color-surface);
 }
 
 .financial-sales-page .dashboard-metric strong {
@@ -66,7 +66,7 @@
 }
 
 .dashboard-metric-button:focus-visible {
-  outline: 2px solid var(--brand-deep-navy);
+  outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
 

@@ -102,7 +102,7 @@
 .employees-confirm { text-align: center; }
 .employees-confirm > svg { color: var(--app-error); }
 .employees-confirm .employees-modal-actions { justify-content: center; }
-.employees-danger-button { border-color: var(--app-error); background: var(--app-error); color: var(--brand-white); }
+.employees-danger-button { border-color: var(--app-error); background: var(--app-error); color: var(--color-surface); }
 .employees-icon-button:disabled,
 .employees-modal button:disabled { cursor: not-allowed; opacity: .6; }
 
