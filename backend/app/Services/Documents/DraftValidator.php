@@ -6,10 +6,6 @@ class DraftValidator
 {
     private const TOLERANCE = 0.01;
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return list<array{level: string, field: string, message: string}>
-     */
     public function validate(array $data): array
     {
         $issues = [];
@@ -35,14 +31,13 @@ class DraftValidator
         if (($data['contract']['match'] ?? 'missing') === 'missing') {
             $issues[] = ['level' => 'warning', 'field' => 'contract', 'message' => 'Договор не найден: создайте его в карточке контрагента в 1С и укажите в документе после записи.'];
         }
+        if (($data['warehouse_invalid'] ?? false) === true) {
+            $issues[] = $this->error('warehouse', 'Выбранный склад больше недоступен в 1С. Выберите склад заново.');
+        }
 
         return $issues;
     }
 
-    /**
-     * @param  array<string, mixed>  $party
-     * @return list<array{level: string, field: string, message: string}>
-     */
     private function party(array $party, string $field, string $label): array
     {
         return match ($party['match']) {
@@ -52,10 +47,6 @@ class DraftValidator
         };
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return list<array{level: string, field: string, message: string}>
-     */
     private function items(array $data): array
     {
         if ($data['type'] === 'invoice') {
@@ -68,6 +59,9 @@ class DraftValidator
         $issues = [];
         foreach ($data['items'] as $index => $item) {
             $number = $index + 1;
+            if (($item['warehouse_invalid'] ?? false) === true) {
+                $issues[] = $this->error("items.{$index}.warehouse", "Склад позиции {$number} больше недоступен в 1С. Выберите склад заново.");
+            }
             if ($item['match'] === 'missing') {
                 $issues[] = $this->error("items.{$index}", "Позиция {$number} «{$item['name']}» не найдена в номенклатуре 1С. Нажмите «Создать номенклатуру» или добавьте её в справочник в 1С и повторите проверку.");
             } elseif ($item['match'] === 'matched') {
@@ -82,9 +76,6 @@ class DraftValidator
         return [...$issues, ...$this->total($data)];
     }
 
-    /**
-     * @param  array<string, mixed>  $item
-     */
     private function unitDiffers(array $item): bool
     {
         $document = (string) ($item['unit'] ?? '');
@@ -93,10 +84,6 @@ class DraftValidator
         return $document !== '' && $base !== '' && ! NomenclatureDefaults::sameUnit($document, $base);
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return list<array{level: string, field: string, message: string}>
-     */
     private function total(array $data): array
     {
         if ($data['total'] <= 0) {
@@ -113,9 +100,6 @@ class DraftValidator
             : [];
     }
 
-    /**
-     * @return array{level: string, field: string, message: string}
-     */
     private function error(string $field, string $message): array
     {
         return ['level' => 'error', 'field' => $field, 'message' => $message];
