@@ -8,7 +8,7 @@
   border: 1px solid var(--app-border);
   border-radius: 5px;
   background: var(--app-panel);
-  color: var(--brand-white);
+  color: var(--color-surface);
 }
 
 .ui-checkbox[data-state='checked'] {

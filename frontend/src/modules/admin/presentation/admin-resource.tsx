@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { Select } from '../../../shared/ui/select'
 import type { AdminGateway } from '../domain/admin-gateway'
 import type { Resource } from '../domain/admin'
 import { AdminError } from './admin-error'
@@ -16,6 +18,7 @@ export function AdminResource({
   expire: () => void
   currentUserId: number
 }) {
+  const [roleFilter, setRoleFilter] = useState('all')
   const controller = useAdminResource(resource, gateway, expire)
   const { state, params, setParams, setAction, refresh } = controller
   return (
@@ -30,6 +33,9 @@ export function AdminResource({
             ...Object.fromEntries(
               [...data].map(([key, value]) => [key, String(value)]),
             ),
+            ...(resource === 'users'
+              ? { role_id: roleFilter === 'all' ? '' : roleFilter }
+              : {}),
           })
         }}
       >
@@ -50,11 +56,16 @@ export function AdminResource({
           />
         )}
         {resource === 'users' && (
-          <select name="role_id" aria-label="Фильтр роли">
-            <option value="">Все роли</option>
-            <option value="1">Администраторы</option>
-            <option value="2">Сотрудники</option>
-          </select>
+          <Select
+            ariaLabel="Фильтр роли"
+            value={roleFilter}
+            onValueChange={setRoleFilter}
+            options={[
+              { value: 'all', label: 'Все роли' },
+              { value: '1', label: 'Администраторы' },
+              { value: '2', label: 'Сотрудники' },
+            ]}
+          />
         )}
         <button disabled={state.busy}>Найти</button>
         <button

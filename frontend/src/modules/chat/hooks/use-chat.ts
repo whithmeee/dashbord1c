@@ -85,7 +85,7 @@ export function useChat(enabled = true) {
 
   useEffect(() => {
     conversationEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [chatState.messages])
+  }, [chatState.messages, chatState.sending.status])
 
   return {
     chatState,

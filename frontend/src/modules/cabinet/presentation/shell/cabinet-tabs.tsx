@@ -1,4 +1,5 @@
 import { LayoutGroup, motion } from 'motion/react'
+import { Select } from '../../../../shared/ui/select'
 import { useInterfaceMotion } from '../../../../shared/motion/use-interface-motion'
 import type { CabinetTab } from '../../domain/cabinet'
 import { allowEverySection, type SectionAccess } from '../../../auth/domain/section-access'
@@ -25,20 +26,16 @@ export function CabinetTabs({
     <>
       <label className="cabinet-tab-picker">
         <span>Раздел кабинета</span>
-        <select
+        <Select
+          ariaLabel="Раздел кабинета"
           value={active}
-          data-testid="cabinet-tab-picker"
-          onChange={(event) => {
-            const tab = cabinetTabs.find(({ id }) => id === event.target.value)
+          testId="cabinet-tab-picker"
+          onValueChange={(value) => {
+            const tab = cabinetTabs.find(({ id }) => id === value)
             if (tab) onSelect(tab.id)
           }}
-        >
-          {visibleTabs.map(({ id, label }) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        </select>
+          options={visibleTabs.map(({ id, label }) => ({ value: id, label }))}
+        />
       </label>
       <LayoutGroup id="cabinet-tabs">
         <nav className="cabinet-tabs" role="tablist" aria-label="Разделы личного кабинета">

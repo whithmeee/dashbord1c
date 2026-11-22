@@ -66,12 +66,6 @@ return [
 
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),
 
-    'demo_company' => [
-        'name' => env('DEMO_COMPANY_NAME'),
-        'email' => env('DEMO_COMPANY_EMAIL'),
-        'password' => env('DEMO_COMPANY_PASSWORD'),
-    ],
-
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

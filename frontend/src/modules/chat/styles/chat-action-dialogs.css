@@ -21,7 +21,7 @@
 }
 
 .chat-action-form input:focus-visible {
-  border-color: var(--brand-focus);
+  border-color: color-mix(in srgb, var(--color-muted) 60%, white);
   outline: 3px solid rgb(170 184 208 / 35%);
 }
 
@@ -38,15 +38,15 @@
 }
 
 .chat-dialog-primary {
-  border-color: var(--brand-navy);
-  background: var(--brand-navy);
-  color: var(--brand-white);
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-surface);
 }
 
 .chat-dialog-danger {
-  border-color: var(--brand-error);
-  background: var(--brand-error);
-  color: var(--brand-white);
+  border-color: var(--app-error);
+  background: var(--app-error);
+  color: var(--color-surface);
 }
 
 .chat-dialog-button:disabled {

@@ -1,23 +1,16 @@
 export function DashboardGlassBackground() {
   return (
     <div className="dashboard-glass-background" aria-hidden="true">
-      <svg className="dashboard-liquid-glass-definitions" width="0" height="0">
-        <filter
-          id="dashboard-liquid-glass-filter"
-          x="-10%"
-          y="-10%"
-          width="120%"
-          height="120%"
-          colorInterpolationFilters="sRGB"
-        >
-          <feTurbulence type="fractalNoise" baseFrequency="0.006 0.012" numOctaves="2" seed="17" result="noise" />
-          <feGaussianBlur in="noise" stdDeviation="0.7" result="map" />
-          <feDisplacementMap in="SourceGraphic" in2="map" scale="32" xChannelSelector="R" yChannelSelector="G" />
-          <feColorMatrix type="saturate" values="1.12" />
-        </filter>
+      <svg className="dashboard-dotted-grid" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="dashboard-dotted-grid" width="30" height="30" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1" />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#dashboard-dotted-grid)" />
       </svg>
-      <div className="dashboard-glass-wall" />
-      <div className="dashboard-glass-refraction" />
+      <div className="dashboard-glass-surface" />
+      <div className="dashboard-glass-shadow" />
     </div>
   )
 }

@@ -12,18 +12,40 @@ export function Select({
   options,
   ariaLabel,
   onValueChange,
+  className,
+  disabled = false,
+  name,
+  placeholder,
+  required = false,
+  testId,
 }: {
   value: string
   options: readonly SelectOption[]
   ariaLabel: string
   onValueChange: (value: string) => void
+  className?: string
+  disabled?: boolean
+  name?: string
+  placeholder?: string
+  required?: boolean
+  testId?: string
 }) {
   const selectedLabel = options.find((option) => option.value === value)?.label
 
   return (
-    <SelectPrimitive.Root value={value} onValueChange={onValueChange}>
-      <SelectPrimitive.Trigger className="ui-select-trigger" aria-label={ariaLabel}>
-        <SelectPrimitive.Value>{selectedLabel}</SelectPrimitive.Value>
+    <SelectPrimitive.Root
+      value={value}
+      onValueChange={onValueChange}
+      disabled={disabled}
+      name={name}
+      required={required}
+    >
+      <SelectPrimitive.Trigger
+        className={`ui-select-trigger${className ? ` ${className}` : ''}`}
+        aria-label={ariaLabel}
+        data-testid={testId}
+      >
+        <SelectPrimitive.Value placeholder={placeholder}>{selectedLabel}</SelectPrimitive.Value>
         <SelectPrimitive.Icon className="ui-select-icon"><ChevronDown size={16} /></SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
       <SelectPrimitive.Portal>

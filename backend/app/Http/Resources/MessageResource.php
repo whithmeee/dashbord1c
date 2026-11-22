@@ -3,19 +3,14 @@
 namespace App\Http\Resources;
 
 use App\Models\Message;
+use App\Support\ProviderNeutralText;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/**
- * @mixin Message
- */
 class MessageResource extends JsonResource
 {
     public static $wrap = null;
 
-    /**
-     * @return array<string, mixed>
-     */
     public function toArray(Request $request): array
     {
         return [
@@ -23,7 +18,9 @@ class MessageResource extends JsonResource
             'chat_id' => $this->chat_id,
             'integration_id' => $this->integration_id,
             'role' => $this->role,
-            'content' => $this->content,
+            'content' => $this->role === Message::ROLE_ASSISTANT
+                ? ProviderNeutralText::sanitize($this->content)
+                : $this->content,
             'widget' => $this->widget,
             'created_at' => $this->created_at,
         ];

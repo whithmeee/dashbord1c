@@ -34,7 +34,11 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->render(fn (OneCException|DeepSeekException $exception) => response()->json([
+        $exceptions->render(fn (DeepSeekException $exception) => response()->json([
+            'message' => 'Не удалось получить ответ. Обновите историю позже.',
+        ], 502));
+
+        $exceptions->render(fn (OneCException $exception) => response()->json([
             'message' => $exception->getMessage(),
         ], 502));
 

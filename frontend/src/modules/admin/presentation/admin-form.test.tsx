@@ -45,7 +45,9 @@ it('disables self role editing and form submissions while busy', () => {
     />,
   )
   expect(html).toContain('<fieldset disabled=""')
-  expect(html).toContain('<select disabled=""')
+  expect(html).toContain('role="combobox"')
+  expect(html).toContain('aria-label="Роль"')
+  expect(html).toContain('disabled=""')
 })
 it('lets the administrator pick a company by name when adding a database', () => {
   const html = renderToStaticMarkup(
@@ -60,8 +62,9 @@ it('lets the administrator pick a company by name when adding a database', () =>
       ]}
     />,
   )
-  expect(html).toMatch(/<select name="company_id"/)
-  expect(html).toContain('<option value="4">Альфа</option>')
-  expect(html).toContain('<option value="9">Ярмарка</option>')
+  expect(html).toContain('role="combobox"')
+  expect(html).toContain('aria-label="Компания"')
+  expect(html).toContain('name="company_id"')
+  expect(html).toContain('Выберите компанию')
   expect(html).not.toContain('ID компании')
 })

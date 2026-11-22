@@ -1,0 +1,33 @@
+@reference "../../../index.css";
+
+.chat-thinking {
+  @apply mb-8 flex items-center gap-2.5 text-sm;
+  color: var(--app-muted);
+}
+
+.chat-thinking-loader {
+  @apply size-3.5 shrink-0 rounded-full border-2;
+  border-color: color-mix(in srgb, var(--app-accent) 18%, transparent);
+  border-top-color: var(--app-accent);
+  animation: chat-thinking-spin 800ms linear infinite;
+}
+
+.chat-thinking-text {
+  animation: chat-thinking-text-enter 180ms var(--ease-out);
+}
+
+@keyframes chat-thinking-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes chat-thinking-text-enter {
+  from { opacity: 0; transform: translateY(2px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-thinking-loader,
+  .chat-thinking-text {
+    animation: none;
+  }
+}

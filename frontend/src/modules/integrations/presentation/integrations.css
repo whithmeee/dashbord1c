@@ -68,7 +68,7 @@
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  background: var(--brand-silver);
+  background: var(--app-accent-soft);
   color: var(--app-text);
 }
 

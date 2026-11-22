@@ -19,7 +19,7 @@
 }
 
 .data-quality-hint:hover {
-  border-color: var(--brand-focus);
+  border-color: color-mix(in srgb, var(--color-muted) 60%, white);
   color: var(--app-text);
 }
 

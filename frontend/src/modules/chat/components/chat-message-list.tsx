@@ -2,6 +2,7 @@ import type { RefObject } from 'react'
 import type { ChatMessage } from '../model/chat-message'
 import { getChatErrorMessage } from '../model/chat-view-model'
 import { AssistantMessage } from './assistant-message'
+import { ChatThinkingIndicator } from './chat-thinking-indicator'
 import { UserMessage } from './user-message'
 
 type ChatMessageListProps = {
@@ -9,6 +10,7 @@ type ChatMessageListProps = {
   messages: readonly ChatMessage[]
   status: 'idle' | 'loading' | 'success' | 'error'
   error?: Error
+  isSending: boolean
   onRefresh: () => void
 }
 
@@ -17,6 +19,7 @@ export function ChatMessageList({
   messages,
   status,
   error,
+  isSending,
   onRefresh,
 }: ChatMessageListProps) {
   return (
@@ -39,6 +42,7 @@ export function ChatMessageList({
             <UserMessage message={message} key={message.id} />
           ),
         )}
+        {isSending && <ChatThinkingIndicator />}
         <div ref={conversationEndRef} />
       </div>
     </div>

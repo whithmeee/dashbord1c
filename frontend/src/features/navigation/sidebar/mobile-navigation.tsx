@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react'
+import { Select } from '../../../shared/ui/select'
 import type { SidebarController } from './use-sidebar'
 import './mobile-navigation.css'
 
@@ -15,24 +15,19 @@ export function MobileNavigation({
     <div className="mobile-navigation">
       <span className="mobile-navigation-brand">Osminog Project</span>
       <div className="mobile-navigation-select">
-        <select
-          aria-label="Раздел приложения"
-          value={active?.id}
-          onChange={(event) => {
+        <Select
+          ariaLabel="Раздел приложения"
+          className="mobile-navigation-trigger"
+          value={active?.id ?? ''}
+          onValueChange={(value) => {
             const section = controller.visibleSections.find(
-              ({ id }) => id === event.target.value,
+              ({ id }) => id === value,
             )
             if (section) controller.selectSection(section.id)
           }}
-          data-testid="mobile-navigation"
-        >
-          {controller.visibleSections.map(({ id, label }) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <ChevronDown size={16} aria-hidden="true" />
+          testId="mobile-navigation"
+          options={controller.visibleSections.map(({ id, label }) => ({ value: id, label }))}
+        />
       </div>
     </div>
   )

@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react
 import { motion, useReducedMotion } from 'motion/react'
 import { RefreshCw } from 'lucide-react'
 import { describeError } from '../../../shared/api'
+import { Select } from '../../../shared/ui/select'
 import { authSessionStore } from '../../auth/react/auth-runtime'
 import { integrationsStore } from '../../integrations/integrations-runtime'
 import { financialSalesStore } from '../financial-sales-runtime'
@@ -35,8 +36,8 @@ export function FinancialSalesPage({
     if (integrations.status !== 'success') return
     const activeItems = integrations.items.filter((item) => item.isActive && item.status === 'active')
     const selected = activeItems.find((item) => item.id === selectedIntegrationId) ?? activeItems[0]
-    if (!selected || selected.id === selectedIntegrationId) return
-    setSelectedIntegrationId(selected.id)
+    if (!selected) return
+    if (selected.id !== selectedIntegrationId) setSelectedIntegrationId(selected.id)
     financialSalesStore.setIntegration(selected.id)
     financialSalesStore.setMonths(months)
     void financialSalesStore.load()
@@ -66,36 +67,37 @@ export function FinancialSalesPage({
       <div className="financial-sales-toolbar">
         <label>
           <span>База 1С</span>
-          <select
-            value={selectedIntegrationId ?? ''}
-            onChange={(event) => {
-              const id = Number(event.target.value)
+          <Select
+            ariaLabel="База 1С"
+            value={selectedIntegrationId ? String(selectedIntegrationId) : ''}
+            onValueChange={(value) => {
+              const id = Number(value)
               setSelectedIntegrationId(id)
               financialSalesStore.setIntegration(id)
               void financialSalesStore.load()
             }}
             disabled={activeIntegrations.length === 0}
-            data-testid="financial-integration-select"
-          >
-            <option value="" disabled>Выберите подключение</option>
-            {activeIntegrations.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
-          </select>
+            testId="financial-integration-select"
+            placeholder="Выберите подключение"
+            options={activeIntegrations.map((item) => ({ value: String(item.id), label: item.name }))}
+          />
         </label>
         {report && report.currencies.length > 0 && (
           <label>
             <span>Валюта документов</span>
-            <select
+            <Select
+              ariaLabel="Валюта документов"
               value={report.money.currencyKey ?? ''}
-              onChange={(event) => {
-                financialSalesStore.setCurrency(event.target.value)
+              onValueChange={(value) => {
+                financialSalesStore.setCurrency(value)
                 void financialSalesStore.load()
               }}
-              data-testid="financial-currency-select"
-            >
-              {report.currencies.map((currency) => (
-                <option value={currency.key} key={currency.key}>{currency.name} · {currency.documentCount} док.</option>
-              ))}
-            </select>
+              testId="financial-currency-select"
+              options={report.currencies.map((currency) => ({
+                value: currency.key,
+                label: `${currency.name} · ${currency.documentCount} док.`,
+              }))}
+            />
           </label>
         )}
         <div className="dashboard-periods" role="group" aria-label="Период отчёта">

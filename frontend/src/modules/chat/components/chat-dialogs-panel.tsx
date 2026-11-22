@@ -1,4 +1,5 @@
 import { LoaderCircle, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { Select } from '../../../shared/ui/select'
 import type { Chat } from '../domain/chat'
 import type { IntegrationsState } from '../../integrations/application/integrations-store'
 import { getChatErrorMessage } from '../model/chat-view-model'
@@ -46,15 +47,14 @@ export function ChatDialogsPanel({
         </button>
       </div>
       <div className="chat-new-dialog">
-        <select
-          aria-label="База 1С для нового диалога"
-          value={selectedIntegrationId ?? ''}
+        <Select
+          ariaLabel="База 1С для нового диалога"
+          value={selectedIntegrationId ? String(selectedIntegrationId) : ''}
           disabled={isLoading || activeIntegrations.length === 0}
-          onChange={(event) => onIntegrationChange(Number(event.target.value))}
-        >
-          <option value="">Выберите базу 1С</option>
-          {activeIntegrations.map((integration) => <option key={integration.id} value={integration.id}>{integration.name}</option>)}
-        </select>
+          onValueChange={(value) => onIntegrationChange(Number(value))}
+          options={activeIntegrations.map((integration) => ({ value: String(integration.id), label: integration.name }))}
+          placeholder="Выберите базу 1С"
+        />
         <button type="button" className="chat-new-button" disabled={!selectedIntegrationId} onClick={onCreate}>
           <Plus size={16} /> Новый диалог
         </button>
