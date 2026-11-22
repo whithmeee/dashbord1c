@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ApiError } from '../../../shared/api'
 import { DatePicker } from '../../../shared/ui/calendar-field'
+import { Select } from '../../../shared/ui/select'
 import type { AdminGateway } from '../domain/admin-gateway'
 import type { Statistics } from '../domain/admin'
 import { AdminError } from './admin-error'
@@ -17,6 +18,8 @@ export function AdminStatistics({
   })
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
+  const [period, setPeriod] = useState('month')
+  const [group, setGroup] = useState('day')
   const [state, setState] = useState<{
     data?: Statistics
     error?: Error
@@ -58,12 +61,18 @@ export function AdminStatistics({
       >
         <label>
           Период
-          <select name="period" defaultValue="month">
-            <option value="today">Сегодня</option>
-            <option value="week">Неделя</option>
-            <option value="month">Месяц</option>
-            <option value="year">Год</option>
-          </select>
+          <Select
+            ariaLabel="Период"
+            name="period"
+            value={period}
+            onValueChange={setPeriod}
+            options={[
+              { value: 'today', label: 'Сегодня' },
+              { value: 'week', label: 'Неделя' },
+              { value: 'month', label: 'Месяц' },
+              { value: 'year', label: 'Год' },
+            ]}
+          />
         </label>
         <label>
           С<DatePicker ariaLabel="Дата начала" name="from" value={from} onValueChange={setFrom} />
@@ -74,12 +83,18 @@ export function AdminStatistics({
         </label>
         <label>
           Группировка
-          <select name="group" defaultValue="day">
-            <option value="day">День</option>
-            <option value="week">Неделя</option>
-            <option value="month">Месяц</option>
-            <option value="hour">Час (до 7 дней)</option>
-          </select>
+          <Select
+            ariaLabel="Группировка"
+            name="group"
+            value={group}
+            onValueChange={setGroup}
+            options={[
+              { value: 'day', label: 'День' },
+              { value: 'week', label: 'Неделя' },
+              { value: 'month', label: 'Месяц' },
+              { value: 'hour', label: 'Час (до 7 дней)' },
+            ]}
+          />
         </label>
         <label>
           Компания

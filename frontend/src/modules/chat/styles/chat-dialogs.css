@@ -29,7 +29,7 @@
   @apply mb-4 grid gap-2;
 }
 
-.chat-new-dialog select,
+.chat-new-dialog .ui-select-trigger,
 .chat-new-button {
   @apply min-h-10 rounded-xl border px-3 text-xs;
   border-color: var(--app-border);
@@ -37,9 +37,15 @@
   color: var(--app-text);
 }
 
+.chat-new-dialog .ui-select-trigger {
+  width: 100%;
+}
+
 .chat-new-button {
   @apply flex cursor-pointer items-center justify-center gap-2;
-  background: var(--app-accent-soft);
+  border-color: var(--app-accent);
+  background: var(--app-accent);
+  color: var(--color-surface);
 }
 
 .chat-new-button:disabled {

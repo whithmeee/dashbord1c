@@ -57,7 +57,7 @@ export function ChatComposer({
             disabled={isSendDisabled}
             aria-busy={isSending}
           >
-            {isSending ? '…' : <ArrowUp size={19} />}
+            <ArrowUp size={19} />
           </button>
         </div>
       </form>

@@ -32,7 +32,8 @@
 }
 .admin-panel button[aria-current],
 .admin-dialog button[type='submit'] {
-  background: #101d3b;
+  border-color: var(--app-accent);
+  background: var(--app-accent);
   color: white;
 }
 .admin-panel button:disabled,
@@ -42,14 +43,20 @@
 }
 .admin-panel input,
 .admin-panel select,
+.admin-panel .ui-select-trigger,
 .admin-dialog input,
-.admin-dialog select {
+.admin-dialog select,
+.admin-dialog .ui-select-trigger {
   border: 1px solid #d9dfe9;
   background: white;
   color: #101d3b;
   border-radius: 8px;
   padding: 9px;
   max-width: 100%;
+}
+.admin-panel .ui-select-trigger,
+.admin-dialog .ui-select-trigger {
+  min-width: 180px;
 }
 .admin-toolbar {
   margin: 20px 0;

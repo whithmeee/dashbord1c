@@ -11,6 +11,7 @@ import '../styles/chat-dialogs.css'
 import '../styles/chat-motion.css'
 import '../styles/chat-responsive.css'
 import '../styles/chat-widget.css'
+import '../styles/chat-thinking.css'
 
 type ChatProps = {
   controller: ChatController
@@ -46,6 +47,7 @@ export function Chat({ controller }: ChatProps) {
                 messages={controller.messages}
                 status={controller.chatState.messages.status}
                 error={controller.chatState.messages.status === 'error' ? controller.chatState.messages.error : undefined}
+                isSending={controller.isSending}
                 onRefresh={() => void controller.refreshMessages()}
               />
               <ChatComposer

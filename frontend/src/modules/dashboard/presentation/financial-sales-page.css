@@ -25,7 +25,8 @@
   font-size: 13px;
 }
 
-.financial-sales-toolbar select {
+.financial-sales-toolbar .ui-select-trigger {
+  width: 100%;
   min-height: 44px;
   padding: 8px 12px;
   border: 1px solid var(--app-border);

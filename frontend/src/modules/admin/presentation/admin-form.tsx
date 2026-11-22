@@ -1,6 +1,7 @@
 import { Contacts } from './admin-contacts'
 import { changedFields } from '../domain/changed-fields'
 import { useState, type FormEvent } from 'react'
+import { Select } from '../../../shared/ui/select'
 import type {
   AdminRecord,
   CompanyOption,
@@ -97,23 +98,19 @@ export function AdminForm({
         {resource === 'integrations' && !item && (
           <label>
             Компания
-            <select
+            <Select
+              ariaLabel="Компания"
               name="company_id"
               value={String(values.company_id ?? '')}
-              onChange={(event) => set('company_id', event.target.value)}
+              onValueChange={(value) => set('company_id', value)}
+              options={companies.map((company) => ({
+                value: String(company.id),
+                label: company.name,
+              }))}
+              placeholder={companiesFailed ? 'Не удалось загрузить компании' : 'Выберите компанию'}
+              disabled={companiesFailed}
               required
-            >
-              <option value="" disabled>
-                {companiesFailed
-                  ? 'Не удалось загрузить компании'
-                  : 'Выберите компанию'}
-              </option>
-              {companies.map((company) => (
-                <option key={company.id} value={company.id}>
-                  {company.name}
-                </option>
-              ))}
-            </select>
+            />
           </label>
         )}
         {fields.map(([key, label, type]) => (
@@ -159,14 +156,16 @@ export function AdminForm({
         {resource === 'users' && (
           <label>
             Роль
-            <select
-              value={Number(values.role_id)}
+            <Select
+              ariaLabel="Роль"
+              value={String(values.role_id)}
               disabled={item?.id === currentUserId}
-              onChange={(event) => set('role_id', Number(event.target.value))}
-            >
-              <option value={2}>Сотрудник администрации</option>
-              <option value={1}>Администратор</option>
-            </select>
+              onValueChange={(value) => set('role_id', Number(value))}
+              options={[
+                { value: '2', label: 'Сотрудник администрации' },
+                { value: '1', label: 'Администратор' },
+              ]}
+            />
           </label>
         )}
         {resource === 'companies' && !item && (
