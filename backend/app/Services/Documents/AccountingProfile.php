@@ -42,6 +42,7 @@ class AccountingProfile implements ConfigurationProfile
             'Организация_Key' => $refs['buyer'],
             'Контрагент_Key' => $refs['counterparty'],
             'ДоговорКонтрагента_Key' => $refs['contract'] ?? null,
+            'Склад_Key' => ($data['warehouse_mode'] ?? 'none') === 'header' ? ($data['warehouse_key'] ?? null) : null,
             'НомерВходящегоДокумента' => $data['number'],
             'ДатаВходящегоДокумента' => $date,
             'СуммаДокумента' => $data['total'],
@@ -54,28 +55,24 @@ class AccountingProfile implements ConfigurationProfile
             ARRAY_FILTER_USE_BOTH,
         );
 
-        return $type === 'receipt' ? $payload + ['Товары' => $this->items($data['items'])] : $payload;
+        return $type === 'receipt'
+            ? $payload + ['Товары' => $this->items($data['items'], ($data['warehouse_mode'] ?? 'none') === 'items')]
+            : $payload;
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $items
-     * @return list<array<string, mixed>>
-     */
-    private function items(array $items): array
+    private function items(array $items, bool $includeWarehouse): array
     {
         return array_map(fn (array $item, int $index): array => array_filter([
             'LineNumber' => (string) ($index + 1),
             'Номенклатура_Key' => $item['ref_key'],
             'ЕдиницаИзмерения_Key' => $this->changedUnit($item),
+            'Склад_Key' => $includeWarehouse ? ($item['warehouse_key'] ?? null) : null,
             'Количество' => $item['quantity'],
             'Цена' => $item['price'],
             'Сумма' => $item['amount'],
         ], fn (mixed $value): bool => $value !== null), $items, array_keys($items));
     }
 
-    /**
-     * @param  array<string, mixed>  $item
-     */
     private function changedUnit(array $item): ?string
     {
         $chosen = $item['unit_key'] ?? null;

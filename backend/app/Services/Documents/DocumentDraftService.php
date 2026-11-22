@@ -27,6 +27,7 @@ class DocumentDraftService
         private readonly CounterpartyCreator $counterparties,
         private readonly VatAmountCorrector $vat,
         private readonly ItemUnits $units,
+        private readonly DocumentWarehouses $warehouses,
     ) {}
 
     public function create(Company|Employee $author, Integration $integration, UploadedFile $file): DocumentDraft
@@ -48,9 +49,6 @@ class DocumentDraftService
         return $this->fill($draft, $client, $data);
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
     public function update(DocumentDraft $draft, array $data): DocumentDraft
     {
         $this->assertEditable($draft);
@@ -65,9 +63,6 @@ class DocumentDraftService
         return $this->fill($draft, new OneCClient($draft->integration), $this->extractor->extract($draft->source_text));
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function nomenclatureOptions(DocumentDraft $draft): array
     {
         $this->assertEditable($draft);
@@ -96,11 +91,6 @@ class DocumentDraftService
         return $this->fill($draft, $client, $draft->data);
     }
 
-    /**
-     * Write the draft into 1C as an unposted document for the accountant to review and post.
-     *
-     * @throws DocumentException
-     */
     public function write(DocumentDraft $draft): DocumentDraft
     {
         return DB::transaction(function () use ($draft): DocumentDraft {
@@ -138,21 +128,17 @@ class DocumentDraftService
         });
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
     private function fill(DocumentDraft $draft, OneCClient $client, array $data): DocumentDraft
     {
         $resolved = $this->resolver->resolve($client, $this->vat->correct($data));
-        $resolved = $this->units->apply($client, $resolved, $this->documentEntity($draft, $client, $resolved));
+        $entity = $this->documentEntity($draft, $client, $resolved);
+        $resolved = $this->units->apply($client, $resolved, $entity);
+        $resolved = $this->warehouses->apply($client, $resolved, $entity);
         $draft->fill(['data' => $resolved, 'issues' => $this->validator->validate($resolved)])->save();
 
         return $draft;
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
     private function documentEntity(DocumentDraft $draft, OneCClient $client, array $data): ?string
     {
         try {

@@ -8,21 +8,13 @@ use XMLReader;
 
 class OneCSchemaIndex
 {
-    /** @var array<int, array<string, array<string, string>>> */
     private array $loaded = [];
 
     public function __construct(
         private readonly OneCSchemaPolicy $policy,
-        private readonly OneCUnitReferences $unitReferences,
+        private readonly OneCReferenceCatalogs $references,
     ) {}
 
-    /**
-     * Allowed entities of the base with their allowed fields: entity => [field => Edm type].
-     *
-     * @return array<string, array<string, string>>
-     *
-     * @throws OneCException
-     */
     public function load(OneCClient $client): array
     {
         $id = $client->integrationId();
@@ -30,13 +22,6 @@ class OneCSchemaIndex
         return $this->loaded[$id] ??= $this->cached($client, "onec:{$id}:schema");
     }
 
-    /**
-     * Catalog of units that the unit reference of an entity points to: owner type => catalog (empty when 1C does not tell).
-     *
-     * @return array<string, string>
-     *
-     * @throws OneCException
-     */
     public function unitCatalogs(OneCClient $client): array
     {
         $key = "onec:{$client->integrationId()}:schema-refs";
@@ -56,9 +41,25 @@ class OneCSchemaIndex
         return is_array($decoded) ? $decoded : [];
     }
 
-    /**
-     * @return array<string, array<string, string>>
-     */
+    public function warehouseCatalogs(OneCClient $client): array
+    {
+        $key = "onec:{$client->integrationId()}:schema-warehouse-refs-v1";
+        $stored = Cache::get($key);
+
+        if (! is_string($stored)) {
+            Cache::lock("{$key}:build", 300)->block(240, function () use ($client, $key): void {
+                if (! is_string(Cache::get($key))) {
+                    $this->build($client);
+                }
+            });
+            $stored = Cache::get($key);
+        }
+
+        $decoded = is_string($stored) ? json_decode($stored, true) : null;
+
+        return is_array($decoded) ? $decoded : [];
+    }
+
     private function cached(OneCClient $client, string $key): array
     {
         $stored = Cache::get($key);
@@ -79,9 +80,6 @@ class OneCSchemaIndex
         });
     }
 
-    /**
-     * @return array<string, array<string, string>>
-     */
     private function build(OneCClient $client): array
     {
         $path = tempnam(sys_get_temp_dir(), 'onec-metadata');
@@ -91,7 +89,12 @@ class OneCSchemaIndex
             $index = $this->parse($path);
             Cache::put(
                 "onec:{$client->integrationId()}:schema-refs",
-                (string) json_encode($this->unitReferences->read($path), JSON_UNESCAPED_UNICODE),
+                (string) json_encode($this->references->read($path), JSON_UNESCAPED_UNICODE),
+                (int) config('services.onec.schema_cache_ttl'),
+            );
+            Cache::put(
+                "onec:{$client->integrationId()}:schema-warehouse-refs-v1",
+                (string) json_encode($this->references->readWarehouses($path), JSON_UNESCAPED_UNICODE),
                 (int) config('services.onec.schema_cache_ttl'),
             );
         } finally {
@@ -105,9 +108,6 @@ class OneCSchemaIndex
         return $index;
     }
 
-    /**
-     * @return array<string, array<string, string>>
-     */
     private function parse(string $path): array
     {
         $reader = new XMLReader;
@@ -139,11 +139,6 @@ class OneCSchemaIndex
         return $this->allowed($types, $sets);
     }
 
-    /**
-     * @param  array<string, array<string, string>>  $types
-     * @param  array<string, string>  $sets
-     * @return array<string, array<string, string>>
-     */
     private function allowed(array $types, array $sets): array
     {
         $index = [];
@@ -174,17 +169,11 @@ class OneCSchemaIndex
         return str_starts_with($type, 'Edm.') ? substr($type, 4) : 'Collection';
     }
 
-    /**
-     * @param  array<string, array<string, string>>  $index
-     */
     private function encode(array $index): string
     {
         return base64_encode((string) gzencode((string) json_encode($index, JSON_UNESCAPED_UNICODE)));
     }
 
-    /**
-     * @return array<string, array<string, string>>
-     */
     private function decode(string $stored): array
     {
         $decoded = json_decode((string) gzdecode((string) base64_decode($stored, true)), true);

@@ -4,16 +4,21 @@ namespace App\Services;
 
 use XMLReader;
 
-class OneCUnitReferences
+class OneCReferenceCatalogs
 {
     private const PROPERTY = 'ЕдиницаИзмерения';
 
-    /**
-     * Which type the unit reference of every entity points to: owner type => catalog of units.
-     *
-     * @return array<string, string>
-     */
     public function read(string $path): array
+    {
+        return $this->readProperty($path, self::PROPERTY);
+    }
+
+    public function readWarehouses(string $path): array
+    {
+        return $this->readProperty($path, 'Склад');
+    }
+
+    private function readProperty(string $path, string $property): array
     {
         $reader = new XMLReader;
         if (! @$reader->open($path, null, LIBXML_NONET | LIBXML_COMPACT)) {
@@ -34,7 +39,7 @@ class OneCUnitReferences
                 'EntityType', 'ComplexType' => $owner = (string) $reader->getAttribute('Name'),
                 'EntityContainer' => $owner = $association = null,
                 'Association' => $association = (string) $reader->getAttribute('Name'),
-                'NavigationProperty' => $this->reference($reader, $owner, $references),
+                'NavigationProperty' => $this->reference($reader, $owner, $property, $references),
                 'End' => $association !== null ? $ends[$association][] = [
                     'role' => (string) $reader->getAttribute('Role'),
                     'type' => $this->typeName((string) $reader->getAttribute('Type')),
@@ -47,12 +52,9 @@ class OneCUnitReferences
         return $this->targets($references, $ends);
     }
 
-    /**
-     * @param  array<int, array{owner: string, relationship: string, role: string}>  $references
-     */
-    private function reference(XMLReader $reader, ?string $owner, array &$references): void
+    private function reference(XMLReader $reader, ?string $owner, string $property, array &$references): void
     {
-        if ($owner === null || $reader->getAttribute('Name') !== self::PROPERTY) {
+        if ($owner === null || $reader->getAttribute('Name') !== $property) {
             return;
         }
 
@@ -63,11 +65,6 @@ class OneCUnitReferences
         ];
     }
 
-    /**
-     * @param  array<int, array{owner: string, relationship: string, role: string}>  $references
-     * @param  array<string, list<array{role: string, type: string}>>  $ends
-     * @return array<string, string>
-     */
     private function targets(array $references, array $ends): array
     {
         $targets = [];

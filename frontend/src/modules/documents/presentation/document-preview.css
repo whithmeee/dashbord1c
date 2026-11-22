@@ -57,6 +57,10 @@
   font-size: 13px;
 }
 
+.document-preview-row-with-warehouse {
+  grid-template-columns: 32px minmax(160px, 2.4fr) 70px 80px 90px 60px minmax(110px, 1fr) minmax(120px, 1fr);
+}
+
 .document-preview-head {
   border-top: 0;
   background: var(--app-soft);

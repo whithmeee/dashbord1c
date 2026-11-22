@@ -1,4 +1,4 @@
-import type { DocumentContract, DocumentData, DocumentDraft, DocumentIssue, DocumentItem, DocumentMatch, DocumentParty, UnitChoice } from './document-draft'
+import type { DocumentContract, DocumentData, DocumentDraft, DocumentIssue, DocumentItem, DocumentMatch, DocumentParty, UnitChoice, WarehouseChoice } from './document-draft'
 import { array, boolean, choice, integer, nullableString, number, record, string } from './document-draft-reader'
 
 const matches = ['found', 'matched', 'missing'] as const
@@ -36,12 +36,22 @@ function mapData(value: unknown): DocumentData {
     items: array(source.items, 'document.data.items').map(mapItem),
     units: source.units === undefined ? [] : array(source.units, 'document.data.units').map(mapUnit),
     unitMode: source.unit_mode === undefined ? 'view' : choice(source.unit_mode, ['edit', 'view'], 'document.data.unit_mode'),
+    warehouses: source.warehouses === undefined ? [] : array(source.warehouses, 'document.data.warehouses').map(mapWarehouse),
+    warehouseMode: source.warehouse_mode === undefined ? 'none' : choice(source.warehouse_mode, ['none', 'items', 'header'], 'document.data.warehouse_mode'),
+    warehouseKey: optionalKey(source.warehouse_key, 'document.data.warehouse_key'),
+    warehouseName: optionalKey(source.warehouse_name, 'document.data.warehouse_name'),
     total: number(source.total, 'document.data.total'),
   }
 }
 
 function mapUnit(value: unknown, index: number): UnitChoice {
   const path = `document.data.units.${index}`
+  const source = record(value, path)
+  return { key: string(source.key, `${path}.key`), name: string(source.name, `${path}.name`) }
+}
+
+function mapWarehouse(value: unknown, index: number): WarehouseChoice {
+  const path = `document.data.warehouses.${index}`
   const source = record(value, path)
   return { key: string(source.key, `${path}.key`), name: string(source.name, `${path}.name`) }
 }
@@ -80,6 +90,8 @@ function mapItem(value: unknown, index: number): DocumentItem {
     unitName: optionalKey(source.unit_name, `${path}.unit_name`),
     catalogUnitKey: optionalKey(source.catalog_unit_key, `${path}.catalog_unit_key`),
     unitChoices: source.unit_choices === undefined || source.unit_choices === null ? null : array(source.unit_choices, `${path}.unit_choices`).map((entry, position) => mapUnit(entry, position)),
+    warehouseKey: optionalKey(source.warehouse_key, `${path}.warehouse_key`),
+    warehouseName: optionalKey(source.warehouse_name, `${path}.warehouse_name`),
     refKey: nullableString(source.ref_key, `${path}.ref_key`),
     match: mapMatch(source.match, `${path}.match`),
   }

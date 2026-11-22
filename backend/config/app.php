@@ -66,21 +66,6 @@ return [
 
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),
 
-    /*
-    |--------------------------------------------------------------------------
-    | Default Administrator
-    |--------------------------------------------------------------------------
-    |
-    | Used by AdminSeeder to create the first administrator account.
-    |
-    */
-
-    'default_admin' => [
-        'name' => env('ADMIN_NAME', 'Администратор'),
-        'email' => env('ADMIN_EMAIL'),
-        'password' => env('ADMIN_PASSWORD'),
-    ],
-
     'demo_company' => [
         'name' => env('DEMO_COMPANY_NAME'),
         'email' => env('DEMO_COMPANY_EMAIL'),

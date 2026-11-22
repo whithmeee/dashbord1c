@@ -3,6 +3,7 @@ import { DatePicker } from '../../../shared/ui/calendar-field'
 import './document-editor.css'
 import { addVat, amountsDifference, itemsSum } from '../domain/document-amounts'
 import type { DocumentData, DocumentItem, DocumentParty } from '../domain/document-draft'
+import { assignWarehouse, NO_WAREHOUSE, warehouseOptions } from '../domain/document-warehouses'
 import { choicesOf, NO_UNIT, unitDiffers, unitOptions, withUnit } from '../domain/item-units'
 import { Select } from '../../../shared/ui/select'
 import { DocumentAmountsFix } from './document-amounts-fix'
@@ -36,6 +37,10 @@ export function DocumentEditor({ data, disabled, onSave }: {
     }))
   }
 
+  function warehouse(index: number | null, next: string) {
+    setValue((current) => assignWarehouse(current, index, next))
+  }
+
   function raiseWithVat(rate: number, indexes: readonly number[]) {
     setValue((current) => ({ ...current, items: addVat(current.items, rate, indexes) }))
   }
@@ -58,13 +63,29 @@ export function DocumentEditor({ data, disabled, onSave }: {
       </div>
       <PartyFields title="Поставщик" party={value.counterparty} onChange={(field, next) => party('counterparty', field, next)} />
       <PartyFields title="Организация-покупатель" party={value.buyer} onChange={(field, next) => party('buyer', field, next)} />
+      {value.warehouseMode === 'header' && (
+        <WarehouseField
+          label="Склад для всех позиций"
+          value={value.warehouseKey ?? NO_WAREHOUSE}
+          warehouses={value.warehouses}
+          onChange={(next) => warehouse(null, next)}
+        />
+      )}
       {value.items.length > 0 && (
         <section className="document-editor-items">
           <h3>Позиции</h3>
           {value.items.map((entry, index) => (
-            <div className="document-editor-item" key={`${index}-${entry.name}`}>
+            <div className={value.warehouseMode === 'items' ? 'document-editor-item document-editor-item-with-warehouse' : 'document-editor-item'} key={`${index}-${entry.name}`}>
               <Field label={`Позиция ${index + 1}`}><input value={entry.name} onChange={(event) => item(index, 'name', event.target.value)} /></Field>
               <UnitField item={entry} index={index} editable={value.unitMode === 'edit'} options={unitOptions(choicesOf(entry, value.units))} onChange={(next) => unit(index, next)} />
+              {value.warehouseMode === 'items' && (
+                <WarehouseField
+                  label={`Склад, позиция ${index + 1}`}
+                  value={entry.warehouseKey ?? NO_WAREHOUSE}
+                  warehouses={value.warehouses}
+                  onChange={(next) => warehouse(index, next)}
+                />
+              )}
               <Field label="Количество"><input type="number" min="0" step="0.0001" value={entry.quantity} onChange={(event) => item(index, 'quantity', event.target.value)} /></Field>
               <Field label="Цена"><input type="number" min="0" step="0.01" value={entry.price} onChange={(event) => item(index, 'price', event.target.value)} /></Field>
               <Field label="Сумма"><input type="number" min="0" step="0.01" value={entry.amount} onChange={(event) => item(index, 'amount', event.target.value)} /></Field>
@@ -77,6 +98,20 @@ export function DocumentEditor({ data, disabled, onSave }: {
       )}
       <button className="cabinet-button" type="submit" disabled={disabled}>Сохранить и проверить</button>
     </form>
+  )
+}
+
+function WarehouseField({ label, value, warehouses, onChange }: {
+  label: string
+  value: string
+  warehouses: DocumentData['warehouses']
+  onChange: (value: string) => void
+}) {
+  return (
+    <div className="document-editor-field">
+      <span>{label}</span>
+      <Select ariaLabel={label} value={value} options={warehouseOptions(warehouses)} onValueChange={onChange} />
+    </div>
   )
 }
 

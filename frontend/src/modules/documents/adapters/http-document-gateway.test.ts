@@ -33,9 +33,19 @@ describe('document HTTP gateway', () => {
         number: '418',
         date: '2026-11-10',
         total: 1000,
+        warehouse_key: null,
         counterparty: { name: 'ООО Ромашка', inn: '7701234567', kpp: '' },
         buyer: { name: 'ООО Осминог', inn: '7799999999', kpp: '' },
-        items: [{ name: 'Болт М8', quantity: 10, price: 100, amount: 1000, vat_rate: '20%', unit: '', unit_key: null }],
+        items: [{
+          name: 'Болт М8',
+          quantity: 10,
+          price: 100,
+          amount: 1000,
+          vat_rate: '20%',
+          unit: '',
+          unit_key: null,
+          warehouse_key: 'warehouse-1',
+        }],
       },
     }, { signal })
     expect(post).toHaveBeenNthCalledWith(1, '/api/documents/12/retry', undefined, { signal })

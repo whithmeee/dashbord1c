@@ -10,6 +10,9 @@ const matchLabels: Record<DocumentMatch, string> = {
 
 export function DocumentPreview({ data }: { data: DocumentData }) {
   const kind = data.type === 'invoice' ? 'Счёт на оплату' : 'Поступление (УПД, накладная)'
+  const rowClass = data.warehouseMode === 'none'
+    ? 'document-preview-row'
+    : 'document-preview-row document-preview-row-with-warehouse'
 
   return (
     <article className="document-preview" data-testid="document-preview">
@@ -26,11 +29,12 @@ export function DocumentPreview({ data }: { data: DocumentData }) {
       </p>
       {data.type === 'receipt' && (
         <div className="document-preview-table" role="table" aria-label="Позиции документа">
-          <div className="document-preview-row document-preview-head" role="row">
+          <div className={`${rowClass} document-preview-head`} role="row">
             <span>№</span><span>Наименование</span><span>Кол-во</span><span>Цена</span><span>Сумма</span><span>НДС</span><span>В 1С</span>
+            {data.warehouseMode !== 'none' && <span>Склад</span>}
           </div>
           {data.items.map((item, index) => (
-            <div className="document-preview-row" role="row" key={`${index}-${item.name}`}>
+            <div className={rowClass} role="row" key={`${index}-${item.name}`}>
               <span>{index + 1}</span>
               <strong>{item.name || '—'}</strong>
               <span>{formatDocumentAmount(item.quantity)}</span>
@@ -38,6 +42,7 @@ export function DocumentPreview({ data }: { data: DocumentData }) {
               <span>{formatDocumentAmount(item.amount)}</span>
               <span>{item.vatRate || '—'}</span>
               <MatchBadge match={item.match} />
+              {data.warehouseMode !== 'none' && <span>{data.warehouseMode === 'header' ? data.warehouseName ?? '—' : item.warehouseName ?? '—'}</span>}
             </div>
           ))}
         </div>

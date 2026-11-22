@@ -53,7 +53,8 @@
   }
 
   .document-editor-grid,
-  .document-editor-item {
+  .document-editor-item,
+  .document-editor-item-with-warehouse {
     grid-template-columns: 1fr;
   }
 

@@ -51,6 +51,43 @@ describe('document editor units in a base that does not allow choosing', () => {
     expect(html).toContain('<output')
     expect(html).toContain('>л</output>')
     expect(html).toContain('В УПД: шт.')
-    expect(html).not.toContain('role="combobox"')
+    expect(html).not.toContain('role="combobox" aria-label="Единица измерения')
+  })
+})
+
+describe('document editor warehouses', () => {
+  it('renders a warehouse selector for every receipt item', () => {
+    const draft = mapDocumentDraft({
+      ...draftResponse,
+      data: {
+        ...draftResponse.data,
+        items: [
+          draftResponse.data.items[0],
+          { ...draftResponse.data.items[0], name: 'Гайка М8', warehouse_key: null, warehouse_name: null },
+        ],
+      },
+    })
+    const html = renderToStaticMarkup(<DocumentEditor data={draft.data} disabled={false} onSave={() => undefined} />)
+
+    expect(html).toContain('Склад, позиция 1')
+    expect(html).toContain('Склад, позиция 2')
+    expect(html).toContain('Основной склад')
+  })
+
+  it('renders one shared warehouse selector for schemas with a document-level warehouse', () => {
+    const draft = mapDocumentDraft({
+      ...draftResponse,
+      data: {
+        ...draftResponse.data,
+        warehouse_mode: 'header',
+        warehouse_key: 'warehouse-1',
+        warehouse_name: 'Основной склад',
+      },
+    })
+    const html = renderToStaticMarkup(<DocumentEditor data={draft.data} disabled={false} onSave={() => undefined} />)
+
+    expect(html).toContain('Склад для всех позиций')
+    expect(html).toContain('Основной склад')
+    expect(html).not.toContain('Склад, позиция 1')
   })
 })

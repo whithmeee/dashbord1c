@@ -57,6 +57,7 @@ function toRequest(data: DocumentData): Record<string, unknown> {
     number: data.number,
     date: data.date,
     total: data.total,
+    warehouse_key: data.warehouseKey,
     counterparty: toParty(data.counterparty),
     buyer: toParty(data.buyer),
     items: data.items.map((item) => ({
@@ -67,6 +68,7 @@ function toRequest(data: DocumentData): Record<string, unknown> {
       vat_rate: item.vatRate,
       unit: item.unit,
       unit_key: item.unitKey,
+      warehouse_key: item.warehouseKey,
     })),
   }
 }

@@ -2,6 +2,7 @@ export type DocumentStatus = 'draft' | 'written'
 export type DocumentType = 'receipt' | 'invoice'
 export type DocumentMatch = 'found' | 'matched' | 'missing'
 export type DocumentIssueLevel = 'error' | 'warning'
+export type WarehouseMode = 'none' | 'items' | 'header'
 
 export type DocumentParty = {
   readonly name: string
@@ -28,6 +29,8 @@ export type DocumentItem = {
   readonly unitName: string | null
   readonly catalogUnitKey: string | null
   readonly unitChoices: readonly UnitChoice[] | null
+  readonly warehouseKey: string | null
+  readonly warehouseName: string | null
   readonly refKey: string | null
   readonly match: DocumentMatch
 }
@@ -35,6 +38,11 @@ export type DocumentItem = {
 export type UnitMode = 'edit' | 'view'
 
 export type UnitChoice = {
+  readonly key: string
+  readonly name: string
+}
+
+export type WarehouseChoice = {
   readonly key: string
   readonly name: string
 }
@@ -49,6 +57,10 @@ export type DocumentData = {
   readonly items: readonly DocumentItem[]
   readonly units: readonly UnitChoice[]
   readonly unitMode: UnitMode
+  readonly warehouses: readonly WarehouseChoice[]
+  readonly warehouseMode: WarehouseMode
+  readonly warehouseKey: string | null
+  readonly warehouseName: string | null
   readonly total: number
 }
 

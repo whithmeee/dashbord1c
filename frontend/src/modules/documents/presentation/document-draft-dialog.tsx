@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AlertTriangle, CheckCircle2, PackagePlus, RotateCcw, Send, Trash2, UserPlus } from 'lucide-react'
 import './document-dialog.css'
 import { Dialog, DialogContent, DialogFooter } from '../../../shared/ui/dialog'
@@ -26,11 +26,13 @@ export function DocumentDraftDialog({ document, pending, onClose, onUpdate, onRe
 }) {
   const [creatingNomenclature, setCreatingNomenclature] = useState(false)
   const [creatingCounterparty, setCreatingCounterparty] = useState(false)
-  const [view, setView] = useState<'edit' | 'preview'>('edit')
+  const [view, setView] = useState<'edit' | 'preview'>('preview')
   const busy = document !== undefined && pending?.id === document.id
   const missingIndexes = document?.data.items.flatMap((item, index) => item.match === 'missing' && item.name !== '' ? [index] : []) ?? []
   const missingItems = missingIndexes.length
   const status = document ? documentStatus(document) : undefined
+
+  useEffect(() => setView('preview'), [document?.id])
 
   return (
     <Dialog open={document !== undefined} onOpenChange={(open) => { if (!open) onClose() }}>
