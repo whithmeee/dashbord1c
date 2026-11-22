@@ -52,7 +52,7 @@ export function getChatErrorMessage(error: unknown): string {
     case 429:
       return 'Слишком много запросов. Попробуйте позже.'
     case 502:
-      return 'DeepSeek или 1С временно недоступны. Обновите историю позже.'
+      return 'Не удалось получить ответ. Обновите историю позже.'
     default:
       return error.kind === 'network' ? 'Нет связи с сервером. Обновите историю позже.' : describeError(error)
   }

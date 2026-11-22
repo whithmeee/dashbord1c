@@ -38,7 +38,7 @@ describe('chat view model', () => {
     [409, 'Выбранная база 1С отключена. Выберите другую базу.'],
     [422, 'Проверьте данные запроса.'],
     [429, 'Слишком много запросов. Попробуйте позже.'],
-    [502, 'DeepSeek или 1С временно недоступны. Обновите историю позже.'],
+    [502, 'Не удалось получить ответ. Обновите историю позже.'],
   ])('maps HTTP %s to a safe message', (status, expected) => {
     expect(getChatErrorMessage(new ApiError('technical', { kind: 'http', status }))).toBe(expected)
   })
