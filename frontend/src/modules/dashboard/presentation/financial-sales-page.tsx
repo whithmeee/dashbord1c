@@ -36,8 +36,8 @@ export function FinancialSalesPage({
     if (integrations.status !== 'success') return
     const activeItems = integrations.items.filter((item) => item.isActive && item.status === 'active')
     const selected = activeItems.find((item) => item.id === selectedIntegrationId) ?? activeItems[0]
-    if (!selected || selected.id === selectedIntegrationId) return
-    setSelectedIntegrationId(selected.id)
+    if (!selected) return
+    if (selected.id !== selectedIntegrationId) setSelectedIntegrationId(selected.id)
     financialSalesStore.setIntegration(selected.id)
     financialSalesStore.setMonths(months)
     void financialSalesStore.load()
