@@ -21,7 +21,7 @@ class AccessSeederTest extends TestCase
         $this->seed(RoleSeeder::class);
         $this->seed(AccessSeeder::class);
 
-        $admin = User::where('email', 'admin@osminog.local')->sole();
+        $admin = User::where('email', 'admin@osminog.ru')->sole();
 
         $this->assertSame(Role::ADMIN_ID, $admin->role_id);
         $this->assertNotNull($admin->email_verified_at);
@@ -48,15 +48,15 @@ class AccessSeederTest extends TestCase
 
         $this->seed(AccessSeeder::class);
 
-        $this->assertSame(1, User::where('email', 'admin@osminog.local')->count());
-        $this->assertSame(1, Company::where('email', 'alpha@osminog.local')->count());
+        $this->assertSame(1, User::where('email', 'admin@osminog.ru')->count());
+        $this->assertSame(1, Company::where('email', 'alpha@osminog.ru')->count());
         $this->assertTrue(password_verify(
             'ChangedAdmin2026!',
-            User::where('email', 'admin@osminog.local')->sole()->password,
+            User::where('email', 'admin@osminog.ru')->sole()->password,
         ));
         $this->assertTrue(password_verify(
             'ChangedAlpha2026!',
-            Company::where('email', 'alpha@osminog.local')->sole()->password,
+            Company::where('email', 'alpha@osminog.ru')->sole()->password,
         ));
     }
 
@@ -65,13 +65,13 @@ class AccessSeederTest extends TestCase
         return [
             'admin' => [
                 'name' => 'Администратор Osminog',
-                'email' => 'admin@osminog.local',
+                'email' => 'admin@osminog.ru',
                 'password' => 'OsminogAdmin2026!',
             ],
             'companies' => [
-                ['name' => 'ООО Альфа', 'email' => 'alpha@osminog.local', 'password' => 'AlphaCompany2026!'],
-                ['name' => 'ООО Бета', 'email' => 'beta@osminog.local', 'password' => 'BetaCompany2026!'],
-                ['name' => 'ООО Гамма', 'email' => 'gamma@osminog.local', 'password' => 'GammaCompany2026!'],
+                ['name' => 'ООО Альфа', 'email' => 'alpha@osminog.ru', 'password' => 'AlphaCompany2026!'],
+                ['name' => 'ООО Бета', 'email' => 'beta@osminog.ru', 'password' => 'BetaCompany2026!'],
+                ['name' => 'ООО Гамма', 'email' => 'gamma@osminog.ru', 'password' => 'GammaCompany2026!'],
             ],
         ];
     }
