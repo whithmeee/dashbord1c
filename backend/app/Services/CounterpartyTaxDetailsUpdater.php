@@ -10,16 +10,10 @@ class CounterpartyTaxDetailsUpdater
 {
     private const ENTITY = 'Catalog_Контрагенты';
 
-    private const LEGAL_TYPE_FIELD = 'ЮридическоеФизическоеЛицо';
-
-    private const LEGAL_TYPES = [
-        'legal' => 'ЮридическоеЛицо',
-        'individual' => 'ИндивидуальныйПредприниматель',
-    ];
-
     public function __construct(
         private readonly OneCSchemaIndex $schemaIndex,
         private readonly DataQualityService $quality,
+        private readonly CounterpartyLegalTypes $legalTypes,
     ) {}
 
     /**
@@ -34,7 +28,7 @@ class CounterpartyTaxDetailsUpdater
         $client = new OneCClient($integration);
         $fields = $this->schemaIndex->load($client)[self::ENTITY] ?? [];
         $current = $this->current($client, $refKey);
-        $payload = $this->payload($change, $fields);
+        $payload = $this->payload($change, $fields, null);
         $inn = (string) ($payload['ИНН'] ?? $current['ИНН'] ?? '');
         $kpp = (string) ($payload['КПП'] ?? $current['КПП'] ?? '');
 
@@ -42,7 +36,7 @@ class CounterpartyTaxDetailsUpdater
             $this->assertNoTwin($client, $refKey, $inn, $kpp);
         }
 
-        $client->update(self::ENTITY, $refKey, $payload);
+        $this->write($client, $refKey, $change, $fields, $payload);
         $this->quality->forget($integration);
         Log::info('data-quality.counterparty_updated', [
             'integration_id' => $integration->id,
@@ -70,16 +64,35 @@ class CounterpartyTaxDetailsUpdater
     /**
      * @param  array{inn?: ?string, kpp?: ?string, legal_type?: ?string}  $change
      * @param  array<string, string>  $fields
+     * @param  array<string, string>  $payload
+     */
+    private function write(OneCClient $client, string $refKey, array $change, array $fields, array $payload): void
+    {
+        if (! isset($payload[CounterpartyLegalTypes::FIELD])) {
+            $client->update(self::ENTITY, $refKey, $payload);
+
+            return;
+        }
+
+        $this->legalTypes->submit(
+            $change['legal_type'],
+            fn (string $name) => $client->update(self::ENTITY, $refKey, $this->payload($change, $fields, $name)),
+        );
+    }
+
+    /**
+     * @param  array{inn?: ?string, kpp?: ?string, legal_type?: ?string}  $change
+     * @param  array<string, string>  $fields
      * @return array<string, string>
      *
      * @throws DataQualityException
      */
-    private function payload(array $change, array $fields): array
+    private function payload(array $change, array $fields, ?string $legalTypeName): array
     {
         $values = [
             'ИНН' => $change['inn'] ?? null,
             'КПП' => $change['kpp'] ?? null,
-            self::LEGAL_TYPE_FIELD => isset($change['legal_type']) ? self::LEGAL_TYPES[$change['legal_type']] : null,
+            CounterpartyLegalTypes::FIELD => isset($change['legal_type']) ? ($legalTypeName ?? $this->legalTypes->names($change['legal_type'])[0]) : null,
         ];
         $payload = array_filter($values, fn (?string $value, string $field): bool => $value !== null && isset($fields[$field]), ARRAY_FILTER_USE_BOTH);
 

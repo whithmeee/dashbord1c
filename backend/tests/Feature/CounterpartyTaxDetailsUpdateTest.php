@@ -24,6 +24,8 @@ class CounterpartyTaxDetailsUpdateTest extends TestCase
 
     private bool $twinExists = false;
 
+    private array $unknownTypes = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -43,6 +45,7 @@ class CounterpartyTaxDetailsUpdateTest extends TestCase
 
             return match (true) {
                 str_contains($url, '$metadata') => Http::response($metadata),
+                $request->method() === 'PATCH' && in_array($type = $request->data()['ЮридическоеФизическоеЛицо'] ?? '', $this->unknownTypes, true) => Http::response(['odata.error' => ['code' => 'x', 'message' => ['lang' => 'ru', 'value' => "Перечисление 'ЮридическоеФизическоеЛицо' не содержит элемент '{$type}'."]]], 400),
                 $request->method() === 'PATCH' => Http::response('', 204),
                 str_contains($url, 'Ref_Key ne') => Http::response(['value' => $this->twinExists ? [['Ref_Key' => 'twin', 'Description' => 'Двойник']] : []]),
                 str_contains($url, 'Ref_Key eq') => Http::response(['value' => [['Ref_Key' => self::REF, 'Description' => 'Альфа', 'ИНН' => '', 'КПП' => '770701001']]]),
@@ -78,6 +81,24 @@ class CounterpartyTaxDetailsUpdateTest extends TestCase
 
         Http::assertSent(fn (Request $request): bool => $request->method() === 'PATCH' && $request->data() === ['КПП' => '770701001']);
         Http::assertSent(fn (Request $request): bool => $request->method() === 'PATCH' && $request->data() === ['ЮридическоеФизическоеЛицо' => 'ИндивидуальныйПредприниматель']);
+    }
+
+    public function test_the_next_known_name_of_the_entrepreneur_type_is_used_when_the_base_does_not_have_the_first(): void
+    {
+        $this->unknownTypes = ['ИндивидуальныйПредприниматель'];
+
+        $this->fix(['legal_type' => 'individual'])->assertOk();
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'PATCH' && $request->data() === ['ЮридическоеФизическоеЛицо' => 'ФизическоеЛицо']);
+    }
+
+    public function test_the_reason_of_1c_is_shown_when_the_base_knows_none_of_the_names_of_the_type(): void
+    {
+        $this->unknownTypes = ['ИндивидуальныйПредприниматель', 'ФизическоеЛицо'];
+
+        $this->fix(['legal_type' => 'individual'])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', "1С отклонила изменение: Перечисление 'ЮридическоеФизическоеЛицо' не содержит элемент 'ФизическоеЛицо'.");
     }
 
     public function test_inn_with_a_wrong_check_digit_never_reaches_1c(): void

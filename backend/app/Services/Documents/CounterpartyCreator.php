@@ -3,6 +3,7 @@
 namespace App\Services\Documents;
 
 use App\Exceptions\DocumentException;
+use App\Services\CounterpartyLegalTypes;
 use App\Services\OneCClient;
 use App\Services\OneCSchemaIndex;
 
@@ -13,6 +14,7 @@ class CounterpartyCreator
     public function __construct(
         private readonly OneCSchemaIndex $schemaIndex,
         private readonly DocumentResolver $resolver,
+        private readonly CounterpartyLegalTypes $legalTypes,
     ) {}
 
     /**
@@ -38,7 +40,10 @@ class CounterpartyCreator
             return;
         }
 
-        $client->create(self::ENTITY, $this->payload($party, $schema[self::ENTITY]));
+        $this->legalTypes->submit(
+            strlen($party['inn']) === 10 ? 'legal' : 'individual',
+            fn (string $type): array => $client->create(self::ENTITY, $this->payload($party, $schema[self::ENTITY], $type)),
+        );
     }
 
     /**
@@ -46,13 +51,13 @@ class CounterpartyCreator
      * @param  array<string, string>  $fields
      * @return array<string, mixed>
      */
-    private function payload(array $party, array $fields): array
+    private function payload(array $party, array $fields, string $legalType): array
     {
         $values = [
             'НаименованиеПолное' => $party['name'],
             'ИНН' => $party['inn'],
             'КПП' => strlen($party['inn']) === 10 && $party['kpp'] !== '' ? $party['kpp'] : null,
-            'ЮридическоеФизическоеЛицо' => strlen($party['inn']) === 10 ? 'ЮридическоеЛицо' : 'ИндивидуальныйПредприниматель',
+            CounterpartyLegalTypes::FIELD => $legalType,
         ];
 
         return ['Description' => $party['name']] + array_filter(

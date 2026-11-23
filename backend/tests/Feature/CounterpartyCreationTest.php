@@ -18,6 +18,8 @@ class CounterpartyCreationTest extends TestCase
 
     private ?array $rejection = null;
 
+    private array $unknownTypes = [];
+
     private int $documentId;
 
     protected function setUp(): void
@@ -47,6 +49,7 @@ class CounterpartyCreationTest extends TestCase
             return match (true) {
                 str_contains($url, 'deepseek') => Http::response(['choices' => [['message' => ['content' => json_encode($document, JSON_UNESCAPED_UNICODE)]]]]),
                 str_contains($url, '$metadata') => Http::response($this->metadata()),
+                $request->method() === 'POST' && in_array($type = $request->data()['ЮридическоеФизическоеЛицо'] ?? '', $this->unknownTypes, true) => Http::response(['odata.error' => ['code' => 'x', 'message' => ['lang' => 'ru', 'value' => "Перечисление 'ЮридическоеФизическоеЛицо' не содержит элемент '{$type}'."]]], 400),
                 $request->method() === 'POST' && $this->rejection !== null => Http::response($this->rejection, 400),
                 $request->method() === 'POST' => Http::response(['Ref_Key' => 'new-supplier'], 201),
                 str_contains($url, 'Catalog_Контрагенты?') => Http::response(['value' => $this->supplierExists ? [['Ref_Key' => 'supplier-1', 'Description' => 'Ромашка']] : []]),
@@ -98,6 +101,19 @@ class CounterpartyCreationTest extends TestCase
                 'ИНН' => '500100732259',
                 'ЮридическоеФизическоеЛицо' => 'ИндивидуальныйПредприниматель',
             ]);
+    }
+
+    public function test_sole_proprietor_is_created_with_the_next_known_type_when_the_base_does_not_have_the_first(): void
+    {
+        $this->upload(array_replace(FakeAccountingBase::DOCUMENT, [
+            'counterparty' => ['name' => 'ИП Иванов И.И.', 'inn' => '500100732259', 'kpp' => ''],
+        ]));
+        $this->unknownTypes = ['ИндивидуальныйПредприниматель'];
+
+        $this->postJson("/api/documents/{$this->documentId}/counterparty")->assertOk();
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
+            && ($request->data()['ЮридическоеФизическоеЛицо'] ?? null) === 'ФизическоеЛицо');
     }
 
     public function test_the_reason_given_by_1c_reaches_the_user_when_it_rejects_the_supplier(): void
