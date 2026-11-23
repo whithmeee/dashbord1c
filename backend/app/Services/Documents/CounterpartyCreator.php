@@ -51,7 +51,7 @@ class CounterpartyCreator
         $values = [
             'НаименованиеПолное' => $party['name'],
             'ИНН' => $party['inn'],
-            'КПП' => $party['kpp'] !== '' ? $party['kpp'] : null,
+            'КПП' => strlen($party['inn']) === 10 && $party['kpp'] !== '' ? $party['kpp'] : null,
             'ЮридическоеФизическоеЛицо' => strlen($party['inn']) === 10 ? 'ЮридическоеЛицо' : 'ИндивидуальныйПредприниматель',
         ];
 

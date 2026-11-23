@@ -79,6 +79,24 @@ class CounterpartyCreationTest extends TestCase
             ]);
     }
 
+    public function test_sole_proprietor_is_created_without_a_kpp(): void
+    {
+        $this->upload(array_replace(FakeAccountingBase::DOCUMENT, [
+            'counterparty' => ['name' => 'ИП Иванов И.И.', 'inn' => '500100732259', 'kpp' => '770701001'],
+        ]));
+
+        $this->postJson("/api/documents/{$this->documentId}/counterparty")->assertOk();
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
+            && str_contains(urldecode($request->url()), 'Catalog_Контрагенты')
+            && $request->data() === [
+                'Description' => 'ИП Иванов И.И.',
+                'НаименованиеПолное' => 'ИП Иванов И.И.',
+                'ИНН' => '500100732259',
+                'ЮридическоеФизическоеЛицо' => 'ИндивидуальныйПредприниматель',
+            ]);
+    }
+
     public function test_draft_becomes_ready_once_the_supplier_is_in_the_base(): void
     {
         $this->upload();
