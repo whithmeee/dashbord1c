@@ -19,6 +19,9 @@ jobs:
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '2222' }}
         run: |
+          : "${DEPLOY_HOST:?Repository secret DEPLOY_HOST is not set}"
+          : "${DEPLOY_USER:?Repository secret DEPLOY_USER is not set}"
+          : "${DEPLOY_KEY:?Repository secret DEPLOY_KEY is not set}"
           install -m 600 /dev/null key
           printf '%s\n' "$DEPLOY_KEY" > key
           ssh -p "$DEPLOY_PORT" -i key -o StrictHostKeyChecking=accept-new "$DEPLOY_USER@$DEPLOY_HOST" 'sh /opt/zalupa1c/infrastructure/prod/deploy.sh'
