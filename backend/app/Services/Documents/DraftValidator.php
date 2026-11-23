@@ -2,6 +2,8 @@
 
 namespace App\Services\Documents;
 
+use App\Services\Documents\Kinds\DocumentKinds;
+
 class DraftValidator
 {
     private const TOLERANCE = 0.01;
@@ -17,10 +19,12 @@ class DraftValidator
             $issues[] = $this->error('date', 'Не найдена дата документа. Укажите её в поле «Дата».');
         }
 
+        $kind = DocumentKinds::find($data['type']);
+
         array_push(
             $issues,
-            ...$this->party($data['counterparty'], 'counterparty', 'Поставщик'),
-            ...$this->party($data['buyer'], 'buyer', 'Организация-покупатель'),
+            ...$this->party($data['counterparty'], 'counterparty', $kind->counterpartyLabel),
+            ...$this->party($data['buyer'], 'buyer', $kind->organizationLabel),
             ...$this->items($data),
         );
 
@@ -49,7 +53,7 @@ class DraftValidator
 
     private function items(array $data): array
     {
-        if ($data['type'] === 'invoice') {
+        if (! DocumentKinds::find($data['type'])->hasItems()) {
             return $this->total($data);
         }
         if ($data['items'] === []) {
@@ -89,7 +93,7 @@ class DraftValidator
         if ($data['total'] <= 0) {
             return [$this->error('total', 'Не найдена сумма документа. Впишите её вручную в поле «Сумма».')];
         }
-        if ($data['type'] === 'invoice' || $data['items'] === []) {
+        if (! DocumentKinds::find($data['type'])->hasItems() || $data['items'] === []) {
             return [];
         }
 

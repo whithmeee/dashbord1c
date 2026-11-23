@@ -4,6 +4,7 @@ namespace App\Services\Documents;
 
 use App\Exceptions\OneCException;
 use App\Exceptions\OneCRejectedException;
+use App\Services\Documents\Kinds\DocumentKinds;
 use App\Services\OneCClient;
 use App\Services\OneCSchemaIndex;
 use Illuminate\Support\Facades\Log;
@@ -34,6 +35,10 @@ class ItemUnits
      */
     public function apply(OneCClient $client, array $data, ?string $documentEntity = null): array
     {
+        if (! DocumentKinds::find($data['type'])->usesUnits) {
+            return [...$data, 'units' => [], 'unit_mode' => 'none'];
+        }
+
         try {
             $plan = $this->plan($client, $documentEntity);
             $cards = $this->cardUnits($client, $plan, $data['items']);

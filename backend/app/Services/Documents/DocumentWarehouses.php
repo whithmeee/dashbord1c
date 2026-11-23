@@ -2,6 +2,7 @@
 
 namespace App\Services\Documents;
 
+use App\Services\Documents\Kinds\DocumentKinds;
 use App\Services\OneCClient;
 use App\Services\OneCSchemaIndex;
 use Illuminate\Support\Facades\Cache;
@@ -12,7 +13,7 @@ class DocumentWarehouses
 
     public function apply(OneCClient $client, array $data, ?string $documentEntity): array
     {
-        if ($data['type'] !== 'receipt' || $documentEntity === null) {
+        if (! DocumentKinds::find($data['type'])->usesWarehouse || $documentEntity === null) {
             return $this->withoutWarehouses($data);
         }
 

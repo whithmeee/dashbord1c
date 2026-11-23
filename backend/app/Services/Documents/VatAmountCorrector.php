@@ -2,6 +2,8 @@
 
 namespace App\Services\Documents;
 
+use App\Services\Documents\Kinds\DocumentKinds;
+
 class VatAmountCorrector
 {
     private const RATES = [22, 20, 10, 7, 5];
@@ -18,7 +20,7 @@ class VatAmountCorrector
     {
         unset($data['vat_adjusted']);
 
-        if ($data['type'] !== 'receipt' || $data['items'] === [] || $data['total'] <= 0) {
+        if (! DocumentKinds::find($data['type'])->hasItems() || $data['items'] === [] || $data['total'] <= 0) {
             return $data;
         }
 

@@ -2,13 +2,19 @@
 
 namespace App\Services\Documents;
 
+use App\Services\Documents\Kinds\DocumentKind;
+use App\Services\Documents\Kinds\DocumentKinds;
 use Carbon\CarbonImmutable;
 
 class AccountingProfile implements ConfigurationProfile
 {
     private const ENTITIES = [
         'receipt' => 'Document_ПоступлениеТоваровУслуг',
+        'receipt_services' => 'Document_ПоступлениеТоваровУслуг',
         'invoice' => 'Document_СчетНаОплатуПоставщика',
+        'sale' => 'Document_РеализацияТоваровУслуг',
+        'sale_services' => 'Document_РеализацияТоваровУслуг',
+        'invoice_out' => 'Document_СчетНаОплатуПокупателю',
     ];
 
     public function key(): string
@@ -35,6 +41,7 @@ class AccountingProfile implements ConfigurationProfile
 
     public function payload(string $type, array $data, array $fields, array $refs): array
     {
+        $kind = DocumentKinds::find($type);
         $date = CarbonImmutable::parse($data['date'])->format('Y-m-d\T00:00:00');
         $values = [
             'Date' => $date,
@@ -43,10 +50,10 @@ class AccountingProfile implements ConfigurationProfile
             'Контрагент_Key' => $refs['counterparty'],
             'ДоговорКонтрагента_Key' => $refs['contract'] ?? null,
             'Склад_Key' => ($data['warehouse_mode'] ?? 'none') === 'header' ? ($data['warehouse_key'] ?? null) : null,
-            'НомерВходящегоДокумента' => $data['number'],
-            'ДатаВходящегоДокумента' => $date,
+            'НомерВходящегоДокумента' => $kind->incomingNumber ? $data['number'] : null,
+            'ДатаВходящегоДокумента' => $kind->incomingNumber ? $date : null,
             'СуммаДокумента' => $data['total'],
-            'Комментарий' => 'Создан ассистентом из файла',
+            'Комментарий' => $this->comment($kind, $data),
         ];
 
         $payload = array_filter(
@@ -55,9 +62,37 @@ class AccountingProfile implements ConfigurationProfile
             ARRAY_FILTER_USE_BOTH,
         );
 
-        return $type === 'receipt'
-            ? $payload + ['Товары' => $this->items($data['items'], ($data['warehouse_mode'] ?? 'none') === 'items')]
-            : $payload;
+        return $kind->hasItems() ? $payload + [$kind->itemsPart => $this->rows($kind, $data)] : $payload;
+    }
+
+    private function comment(DocumentKind $kind, array $data): string
+    {
+        if ($kind->incomingNumber) {
+            return 'Создан ассистентом из файла';
+        }
+
+        $date = CarbonImmutable::parse($data['date'])->format('d.m.Y');
+
+        return "Создан ассистентом из файла (№ {$data['number']} от {$date})";
+    }
+
+    private function rows(DocumentKind $kind, array $data): array
+    {
+        return $kind->itemsPart === 'Услуги'
+            ? $this->services($data['items'])
+            : $this->items($data['items'], ($data['warehouse_mode'] ?? 'none') === 'items');
+    }
+
+    private function services(array $items): array
+    {
+        return array_map(fn (array $item, int $index): array => array_filter([
+            'LineNumber' => (string) ($index + 1),
+            'Номенклатура_Key' => $item['ref_key'],
+            'Содержание' => $item['name'],
+            'Количество' => $item['quantity'],
+            'Цена' => $item['price'],
+            'Сумма' => $item['amount'],
+        ], fn (mixed $value): bool => $value !== null), $items, array_keys($items));
     }
 
     private function items(array $items, bool $includeWarehouse): array

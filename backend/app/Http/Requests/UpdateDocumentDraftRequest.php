@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Services\Documents\Kinds\DocumentKinds;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateDocumentDraftRequest extends FormRequest
 {
@@ -10,7 +12,7 @@ class UpdateDocumentDraftRequest extends FormRequest
     {
         return [
             'data' => ['required', 'array'],
-            'data.type' => ['sometimes', 'string', 'in:receipt,invoice'],
+            'data.type' => ['sometimes', 'string', Rule::in(DocumentKinds::keys())],
             'data.number' => ['sometimes', 'nullable', 'string', 'max:100'],
             'data.date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'data.total' => ['sometimes', 'nullable', 'numeric'],

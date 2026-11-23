@@ -2,19 +2,18 @@
 
 namespace App\Services\Documents;
 
+use App\Services\Documents\Kinds\DocumentKinds;
 use Carbon\CarbonImmutable;
 use Throwable;
 
 class DocumentNormalizer
 {
-    public const TYPES = ['receipt', 'invoice'];
-
     public function normalize(array $raw): array
     {
         $type = (string) ($raw['type'] ?? '');
 
         return [
-            'type' => in_array($type, self::TYPES, true) ? $type : 'receipt',
+            'type' => DocumentKinds::has($type) ? $type : DocumentKinds::DEFAULT,
             'number' => $this->text($raw['number'] ?? null),
             'date' => $this->date($raw['date'] ?? null),
             'counterparty' => $this->party($raw['counterparty'] ?? null),
