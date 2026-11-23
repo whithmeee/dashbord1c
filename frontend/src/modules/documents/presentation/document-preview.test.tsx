@@ -28,4 +28,28 @@ describe('document preview', () => {
     expect(renderToStaticMarkup(<DocumentPreview data={missing.data} />)).toContain('Нет в 1С')
     expect(renderToStaticMarkup(<DocumentPreview data={invoice.data} />)).not.toContain('Позиции документа')
   })
+
+  it('shows each item warehouse in the receipt preview', () => {
+    const data = mapDocumentDraft(draftResponse).data
+    const html = renderToStaticMarkup(<DocumentPreview data={data} />)
+
+    expect(html).toContain('<span>Склад</span>')
+    expect(html).toContain('<span>Основной склад</span>')
+  })
+
+  it('shows the shared document warehouse in every row in header mode', () => {
+    const draft = mapDocumentDraft({
+      ...draftResponse,
+      data: {
+        ...draftResponse.data,
+        warehouse_mode: 'header',
+        warehouse_key: 'warehouse-1',
+        warehouse_name: 'Общий склад',
+        items: [{ ...draftResponse.data.items[0], warehouse_key: null, warehouse_name: null }],
+      },
+    })
+    const html = renderToStaticMarkup(<DocumentPreview data={draft.data} />)
+
+    expect(html).toContain('<span>Общий склад</span>')
+  })
 })
