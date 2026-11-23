@@ -201,7 +201,7 @@ class OneCClient
         }
 
         if ($response->failed()) {
-            $reason = (string) ($response->json('odata.error.message.value') ?? $response->json('error.message.value') ?? $response->status());
+            $reason = (new OneCErrorReason)->from($response);
 
             throw $response->status() < 500 && $response->status() !== 401 && $response->status() !== 403
                 ? new OneCRejectedException("1С отклонила запись: {$reason}")
@@ -229,7 +229,7 @@ class OneCClient
         }
 
         if ($response->failed()) {
-            $reason = (string) ($response->json('odata.error.message.value') ?? $response->json('error.message.value') ?? $response->status());
+            $reason = (new OneCErrorReason)->from($response);
 
             throw $response->status() < 500 && $response->status() !== 401 && $response->status() !== 403
                 ? new OneCRejectedException("1С отклонила изменение: {$reason}")

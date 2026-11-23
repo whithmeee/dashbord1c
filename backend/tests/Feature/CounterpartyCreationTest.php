@@ -16,6 +16,8 @@ class CounterpartyCreationTest extends TestCase
 
     private bool $supplierExists = false;
 
+    private ?array $rejection = null;
+
     private int $documentId;
 
     protected function setUp(): void
@@ -45,6 +47,7 @@ class CounterpartyCreationTest extends TestCase
             return match (true) {
                 str_contains($url, 'deepseek') => Http::response(['choices' => [['message' => ['content' => json_encode($document, JSON_UNESCAPED_UNICODE)]]]]),
                 str_contains($url, '$metadata') => Http::response($this->metadata()),
+                $request->method() === 'POST' && $this->rejection !== null => Http::response($this->rejection, 400),
                 $request->method() === 'POST' => Http::response(['Ref_Key' => 'new-supplier'], 201),
                 str_contains($url, 'Catalog_Контрагенты?') => Http::response(['value' => $this->supplierExists ? [['Ref_Key' => 'supplier-1', 'Description' => 'Ромашка']] : []]),
                 str_contains($url, 'Catalog_Организации?') => Http::response(['value' => [['Ref_Key' => 'org-1', 'Description' => 'Наш']]]),
@@ -95,6 +98,16 @@ class CounterpartyCreationTest extends TestCase
                 'ИНН' => '500100732259',
                 'ЮридическоеФизическоеЛицо' => 'ИндивидуальныйПредприниматель',
             ]);
+    }
+
+    public function test_the_reason_given_by_1c_reaches_the_user_when_it_rejects_the_supplier(): void
+    {
+        $this->upload();
+        $this->rejection = ['odata.error' => ['code' => 'x', 'message' => ['lang' => 'ru', 'value' => 'Поле «КПП» не заполняется']]];
+
+        $this->postJson("/api/documents/{$this->documentId}/counterparty")
+            ->assertUnprocessable()
+            ->assertJsonPath('message', '1С отклонила запись: Поле «КПП» не заполняется');
     }
 
     public function test_draft_becomes_ready_once_the_supplier_is_in_the_base(): void
