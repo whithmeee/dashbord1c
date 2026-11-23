@@ -57,6 +57,16 @@ class DocumentResolver
 
     /**
      * @param  array<string, mixed>  $party
+     */
+    public function isOwnOrganization(OneCClient $client, array $party): bool
+    {
+        $inn = preg_replace('/D/', '', (string) ($party['inn'] ?? ''));
+
+        return $inn !== '' && $this->rows($client, 'Catalog_Организации', "ИНН eq {$this->literal($inn)} and DeletionMark eq false") !== [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $party
      * @return array<string, mixed>
      */
     private function organization(OneCClient $client, array $party): array

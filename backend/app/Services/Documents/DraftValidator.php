@@ -28,6 +28,10 @@ class DraftValidator
             ...$this->items($data),
         );
 
+        if (($data['direction_uncertain'] ?? false) === true) {
+            $issues[] = ['level' => 'warning', 'field' => 'type', 'message' => 'Не удалось понять, вы покупатель или продавец в этом документе: проверьте вид документа и при необходимости смените его.'];
+        }
+
         if (isset($data['vat_adjusted'])) {
             $issues[] = ['level' => 'warning', 'field' => 'total', 'message' => "Суммы позиций в документе были без НДС: пересчитаны с НДС {$data['vat_adjusted']}. Проверьте."];
         }

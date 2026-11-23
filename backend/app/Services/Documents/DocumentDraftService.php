@@ -18,6 +18,7 @@ class DocumentDraftService
     public function __construct(
         private readonly OcrClient $ocr,
         private readonly DocumentExtractor $extractor,
+        private readonly DocumentClassifier $classifier,
         private readonly DocumentNormalizer $normalizer,
         private readonly DocumentResolver $resolver,
         private readonly DraftValidator $validator,
@@ -35,7 +36,7 @@ class DocumentDraftService
         $client = new OneCClient($integration);
         $profile = $this->profiles->detect($this->schemaIndex->load($client));
         $text = $this->ocr->read($file);
-        $data = $this->extractor->extract($text);
+        $data = $this->extracted($client, $text);
 
         $draft = new DocumentDraft([
             'integration_id' => $integration->id,
@@ -60,7 +61,7 @@ class DocumentDraftService
     {
         $this->assertEditable($draft);
 
-        return $this->fill($draft, new OneCClient($draft->integration), $this->extractor->extract($draft->source_text));
+        return $this->fill($draft, new OneCClient($draft->integration), $this->extracted(new OneCClient($draft->integration), $draft->source_text));
     }
 
     public function nomenclatureOptions(DocumentDraft $draft): array
@@ -137,6 +138,18 @@ class DocumentDraftService
         $draft->fill(['data' => $resolved, 'issues' => $this->validator->validate($resolved)])->save();
 
         return $draft;
+    }
+
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws DocumentException
+     */
+    private function extracted(OneCClient $client, string $text): array
+    {
+        $raw = $this->classifier->classify($client, $this->extractor->extract($text), $text);
+
+        return $this->normalizer->normalize($raw) + ['direction_uncertain' => (bool) ($raw['direction_uncertain'] ?? false)];
     }
 
     private function documentEntity(DocumentDraft $draft, OneCClient $client, array $data): ?string
