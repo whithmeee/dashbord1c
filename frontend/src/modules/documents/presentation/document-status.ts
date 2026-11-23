@@ -1,8 +1,8 @@
 import type { DocumentDraft } from '../domain/document-draft'
+import { kindOf } from '../domain/document-kinds'
 
 export function documentTitle(document: DocumentDraft): string {
-  const type = document.data.type === 'invoice' ? 'Счёт' : 'УПД'
-  return document.data.number ? `${type} № ${document.data.number}` : document.fileName
+  return document.data.number ? `${kindOf(document.data).shortLabel} № ${document.data.number}` : document.fileName
 }
 
 export function documentStatus(document: DocumentDraft): { label: string; tone: string } {

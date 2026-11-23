@@ -1,4 +1,5 @@
 import type { DocumentData, DocumentMatch, DocumentParty } from '../domain/document-draft'
+import { kindOf } from '../domain/document-kinds'
 import { formatDocumentAmount } from './document-status'
 import './document-preview.css'
 
@@ -9,7 +10,7 @@ const matchLabels: Record<DocumentMatch, string> = {
 }
 
 export function DocumentPreview({ data }: { data: DocumentData }) {
-  const kind = data.type === 'invoice' ? 'Счёт на оплату' : 'Поступление (УПД, накладная)'
+  const kind = kindOf(data)
   const rowClass = data.warehouseMode === 'none'
     ? 'document-preview-row'
     : 'document-preview-row document-preview-row-with-warehouse'
@@ -17,17 +18,17 @@ export function DocumentPreview({ data }: { data: DocumentData }) {
   return (
     <article className="document-preview" data-testid="document-preview">
       <header>
-        <span>{kind}</span>
+        <span>{kind.label}</span>
         <h3>№ {data.number || '—'} от {formatDate(data.date)}</h3>
       </header>
       <div className="document-preview-parties">
-        <Party title="Поставщик" party={data.counterparty} />
-        <Party title="Покупатель" party={data.buyer} />
+        <Party title={kind.counterpartyLabel} party={data.counterparty} />
+        <Party title={kind.organizationLabel} party={data.buyer} />
       </div>
       <p className="document-preview-contract">
         Договор: <MatchBadge match={data.contract.match} />
       </p>
-      {data.type === 'receipt' && (
+      {kind.hasItems && (
         <div className="document-preview-table" role="table" aria-label="Позиции документа">
           <div className={`${rowClass} document-preview-head`} role="row">
             <span>№</span><span>Наименование</span><span>Кол-во</span><span>Цена</span><span>Сумма</span><span>НДС</span><span>В 1С</span>

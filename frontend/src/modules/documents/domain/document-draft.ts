@@ -1,5 +1,5 @@
 export type DocumentStatus = 'draft' | 'written'
-export type DocumentType = 'receipt' | 'invoice'
+export type DocumentType = string
 export type DocumentMatch = 'found' | 'matched' | 'missing'
 export type DocumentIssueLevel = 'error' | 'warning'
 export type WarehouseMode = 'none' | 'items' | 'header'
@@ -35,7 +35,7 @@ export type DocumentItem = {
   readonly match: DocumentMatch
 }
 
-export type UnitMode = 'edit' | 'view'
+export type UnitMode = 'edit' | 'view' | 'none'
 
 export type UnitChoice = {
   readonly key: string
@@ -47,8 +47,22 @@ export type WarehouseChoice = {
   readonly name: string
 }
 
+export type DocumentKind = {
+  readonly key: string
+  readonly label: string
+  readonly shortLabel: string
+  readonly direction: 'purchase' | 'sale'
+  readonly itemsPart: string | null
+  readonly counterpartyLabel: string
+  readonly organizationLabel: string
+  readonly usesUnits: boolean
+  readonly usesWarehouse: boolean
+  readonly hasItems: boolean
+}
+
 export type DocumentData = {
   readonly type: DocumentType
+  readonly kinds: readonly DocumentKind[]
   readonly number: string
   readonly date: string
   readonly counterparty: DocumentParty

@@ -91,3 +91,36 @@ describe('document editor warehouses', () => {
     expect(html).not.toContain('Склад, позиция 1')
   })
 })
+
+describe('document editor kinds', () => {
+  const saleKind = {
+    key: 'sale',
+    label: 'Реализация (УПД, накладная)',
+    short_label: 'Реализация',
+    direction: 'sale',
+    items_part: 'Товары',
+    counterparty_label: 'Покупатель',
+    organization_label: 'Организация-продавец',
+    uses_units: true,
+    uses_warehouse: true,
+    has_items: true,
+  }
+  const servicesKind = { ...saleKind, key: 'receipt_services', label: 'Поступление услуг (акт)', short_label: 'Акт', direction: 'purchase', items_part: 'Услуги', counterparty_label: 'Поставщик', organization_label: 'Организация-покупатель', uses_units: false }
+
+  it('offers a select of kinds and names the parties after the kind of the document', () => {
+    const draft = mapDocumentDraft({ ...draftResponse, kinds: [saleKind, servicesKind], data: { ...draftResponse.data, type: 'sale' } })
+    const html = renderToStaticMarkup(<DocumentEditor data={draft.data} disabled={false} onSave={() => undefined} />)
+
+    expect(html).toContain('Вид документа')
+    expect(html).toContain('Покупатель')
+    expect(html).toContain('Организация-продавец')
+  })
+
+  it('does not show units for documents of services', () => {
+    const draft = mapDocumentDraft({ ...draftResponse, kinds: [servicesKind], data: { ...draftResponse.data, type: 'receipt_services', unit_mode: 'none' } })
+    const html = renderToStaticMarkup(<DocumentEditor data={draft.data} disabled={false} onSave={() => undefined} />)
+
+    expect(html).not.toContain('Ед. изм.')
+    expect(html).toContain('Поставщик')
+  })
+})

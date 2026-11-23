@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\DocumentDraft;
+use App\Services\Documents\Kinds\DocumentKind;
 use App\Services\Documents\Kinds\DocumentKinds;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -25,6 +26,7 @@ class DocumentDraftResource extends JsonResource
             'status' => $this->status,
             'ready' => ! $this->isWritten() && ! $this->hasErrors(),
             'kind' => DocumentKinds::find((string) ($this->data['type'] ?? ''))->toArray(),
+            'kinds' => array_map(fn (DocumentKind $kind): array => $kind->toArray(), array_values(DocumentKinds::all())),
             'data' => $this->data,
             'issues' => $this->issues,
             'onec_number' => $this->onec_number,

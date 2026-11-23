@@ -1,4 +1,4 @@
-import type { DocumentContract, DocumentData, DocumentDraft, DocumentIssue, DocumentItem, DocumentMatch, DocumentParty, UnitChoice, WarehouseChoice } from './document-draft'
+import type { DocumentContract, DocumentData, DocumentKind, DocumentDraft, DocumentIssue, DocumentItem, DocumentMatch, DocumentParty, UnitChoice, WarehouseChoice } from './document-draft'
 import { array, boolean, choice, integer, nullableString, number, record, string } from './document-draft-reader'
 
 const matches = ['found', 'matched', 'missing'] as const
@@ -16,7 +16,7 @@ export function mapDocumentDraft(value: unknown): DocumentDraft {
     profile: string(source.profile, 'document.profile'),
     status: choice(source.status, ['draft', 'written'], 'document.status'),
     ready: boolean(source.ready, 'document.ready'),
-    data: mapData(source.data),
+    data: mapData(source.data, source.kinds),
     issues: array(source.issues, 'document.issues').map(mapIssue),
     onecNumber: nullableString(source.onec_number, 'document.onec_number'),
     writtenAt: nullableString(source.written_at, 'document.written_at'),
@@ -24,10 +24,11 @@ export function mapDocumentDraft(value: unknown): DocumentDraft {
   }
 }
 
-function mapData(value: unknown): DocumentData {
+function mapData(value: unknown, kinds: unknown): DocumentData {
   const source = record(value, 'document.data')
   return {
-    type: choice(source.type, ['receipt', 'invoice'], 'document.data.type'),
+    type: string(source.type, 'document.data.type'),
+    kinds: kinds === undefined ? [] : array(kinds, 'document.kinds').map(mapKind),
     number: string(source.number, 'document.data.number'),
     date: string(source.date, 'document.data.date'),
     counterparty: mapParty(source.counterparty, 'document.data.counterparty'),
@@ -35,12 +36,29 @@ function mapData(value: unknown): DocumentData {
     contract: mapContract(source.contract),
     items: array(source.items, 'document.data.items').map(mapItem),
     units: source.units === undefined ? [] : array(source.units, 'document.data.units').map(mapUnit),
-    unitMode: source.unit_mode === undefined ? 'view' : choice(source.unit_mode, ['edit', 'view'], 'document.data.unit_mode'),
+    unitMode: source.unit_mode === undefined ? 'view' : choice(source.unit_mode, ['edit', 'view', 'none'], 'document.data.unit_mode'),
     warehouses: source.warehouses === undefined ? [] : array(source.warehouses, 'document.data.warehouses').map(mapWarehouse),
     warehouseMode: source.warehouse_mode === undefined ? 'none' : choice(source.warehouse_mode, ['none', 'items', 'header'], 'document.data.warehouse_mode'),
     warehouseKey: optionalKey(source.warehouse_key, 'document.data.warehouse_key'),
     warehouseName: optionalKey(source.warehouse_name, 'document.data.warehouse_name'),
     total: number(source.total, 'document.data.total'),
+  }
+}
+
+function mapKind(value: unknown, index: number): DocumentKind {
+  const path = `document.kinds.${index}`
+  const source = record(value, path)
+  return {
+    key: string(source.key, `${path}.key`),
+    label: string(source.label, `${path}.label`),
+    shortLabel: string(source.short_label, `${path}.short_label`),
+    direction: choice(source.direction, ['purchase', 'sale'], `${path}.direction`),
+    itemsPart: nullableString(source.items_part, `${path}.items_part`),
+    counterpartyLabel: string(source.counterparty_label, `${path}.counterparty_label`),
+    organizationLabel: string(source.organization_label, `${path}.organization_label`),
+    usesUnits: boolean(source.uses_units, `${path}.uses_units`),
+    usesWarehouse: boolean(source.uses_warehouse, `${path}.uses_warehouse`),
+    hasItems: boolean(source.has_items, `${path}.has_items`),
   }
 }
 
