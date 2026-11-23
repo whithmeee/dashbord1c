@@ -28,7 +28,8 @@ class CounterpartyTaxDetailsUpdater
         $client = new OneCClient($integration);
         $fields = $this->schemaIndex->load($client)[self::ENTITY] ?? [];
         $current = $this->current($client, $refKey);
-        $payload = $this->payload($change, $fields, null);
+        $legalName = isset($change['legal_type']) ? $this->legalTypes->names($client, $change['legal_type'])[0] : null;
+        $payload = $this->payload($change, $fields, $legalName);
         $inn = (string) ($payload['ИНН'] ?? $current['ИНН'] ?? '');
         $kpp = (string) ($payload['КПП'] ?? $current['КПП'] ?? '');
 
@@ -75,6 +76,7 @@ class CounterpartyTaxDetailsUpdater
         }
 
         $this->legalTypes->submit(
+            $client,
             $change['legal_type'],
             fn (string $name) => $client->update(self::ENTITY, $refKey, $this->payload($change, $fields, $name)),
         );
@@ -92,7 +94,7 @@ class CounterpartyTaxDetailsUpdater
         $values = [
             'ИНН' => $change['inn'] ?? null,
             'КПП' => $change['kpp'] ?? null,
-            CounterpartyLegalTypes::FIELD => isset($change['legal_type']) ? ($legalTypeName ?? $this->legalTypes->names($change['legal_type'])[0]) : null,
+            CounterpartyLegalTypes::FIELD => isset($change['legal_type']) ? $legalTypeName : null,
         ];
         $payload = array_filter($values, fn (?string $value, string $field): bool => $value !== null && isset($fields[$field]), ARRAY_FILTER_USE_BOTH);
 

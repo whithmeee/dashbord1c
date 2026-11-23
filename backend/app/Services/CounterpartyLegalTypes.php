@@ -8,23 +8,42 @@ class CounterpartyLegalTypes
 {
     public const FIELD = 'ЮридическоеФизическоеЛицо';
 
+    private const ENUM = 'ЮридическоеФизическоеЛицо';
+
     private const UNKNOWN_ITEM = 'не содержит элемент';
 
-    private const NAMES = [
+    private const FALLBACK_NAMES = [
         'legal' => ['ЮридическоеЛицо'],
         'individual' => ['ИндивидуальныйПредприниматель', 'ФизическоеЛицо'],
     ];
 
+    private const PATTERNS = [
+        'legal' => ['/^ЮридическоеЛицо$/u', '/^Юридическ(?!.*Нерезидент)/u'],
+        'individual' => ['/^ИндивидуальныйПредприниматель$/u', '/Предпринимател/u', '/^ФизическоеЛицо$/u', '/^Физическ/u'],
+    ];
+
+    public function __construct(private readonly OneCSchemaIndex $schemaIndex) {}
+
     /**
      * @return list<string>
      */
-    public function names(string $type): array
+    public function names(OneCClient $client, string $type): array
     {
-        return self::NAMES[$type];
+        $members = $this->schemaIndex->enumMembers($client, self::ENUM) ?? [];
+
+        foreach (self::PATTERNS[$type] as $pattern) {
+            $found = array_values(array_filter($members, fn (string $member): bool => preg_match($pattern, $member) === 1));
+
+            if ($found !== []) {
+                return [$found[0]];
+            }
+        }
+
+        return self::FALLBACK_NAMES[$type];
     }
 
     /**
-     * Bases name the entrepreneur type differently, so each known name is tried until 1C accepts one.
+     * Sends the value the base itself lists for the type; when the base does not list its values, known names are tried until 1C accepts one.
      *
      * @template TResult
      *
@@ -33,11 +52,11 @@ class CounterpartyLegalTypes
      *
      * @throws OneCRejectedException
      */
-    public function submit(string $type, callable $write): mixed
+    public function submit(OneCClient $client, string $type, callable $write): mixed
     {
         $rejection = null;
 
-        foreach ($this->names($type) as $name) {
+        foreach ($this->names($client, $type) as $name) {
             try {
                 return $write($name);
             } catch (OneCRejectedException $exception) {

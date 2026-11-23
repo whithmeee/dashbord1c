@@ -51,11 +51,11 @@ class ItemUnitsTest extends TestCase
             .'<NavigationProperty Name="Склад" Relationship="StandardODATA.Catalog_Номенклатура_Склад" FromRole="Catalog_Номенклатура" ToRole="Склад"/>'
             .'<NavigationProperty Name="ЕдиницаИзмерения" Relationship="StandardODATA.Catalog_Номенклатура_ЕдиницаИзмерения" FromRole="Catalog_Номенклатура" ToRole="ЕдиницаИзмерения"/></EntityType>'
             .'<EntityType Name="Catalog_КлассификаторЕдиницИзмерения"><Property Name="Ref_Key" Type="Edm.Guid"/>'.($this->unitsHaveOwner ? '<Property Name="Owner_Key" Type="Edm.Guid"/>' : '').'</EntityType>'
-            .'<EntityType Name="Document_ПоступлениеТоваровУслуг_Товары_RowType"><Property Name="ЕдиницаИзмерения_Key" Type="Edm.Guid"/>'
-            .'<NavigationProperty Name="ЕдиницаИзмерения" Relationship="StandardODATA.Document_ПоступлениеТоваровУслуг_Товары_ЕдиницаИзмерения" FromRole="Document_ПоступлениеТоваровУслуг_Товары_RowType" ToRole="ЕдиницаИзмерения"/></EntityType>'
+            .'<EntityType Name="Document_ПоступлениеТоваровУслуг_Товары"><Property Name="ЕдиницаИзмерения_Key" Type="Edm.Guid"/>'
+            .'<NavigationProperty Name="ЕдиницаИзмерения" Relationship="StandardODATA.Document_ПоступлениеТоваровУслуг_Товары_ЕдиницаИзмерения" FromRole="Document_ПоступлениеТоваровУслуг_Товары" ToRole="ЕдиницаИзмерения"/></EntityType>'
             .'<Association Name="Catalog_Номенклатура_Склад"><End Role="Catalog_Номенклатура" Type="StandardODATA.Catalog_Номенклатура" Multiplicity="*"/><End Role="Склад" Type="StandardODATA.Catalog_Склады" Multiplicity="0..1"/></Association>'
             .'<Association Name="Catalog_Номенклатура_ЕдиницаИзмерения"><End Role="Catalog_Номенклатура" Type="StandardODATA.Catalog_Номенклатура" Multiplicity="*"/><End Role="ЕдиницаИзмерения" Type="StandardODATA.Catalog_КлассификаторЕдиницИзмерения" Multiplicity="0..1"/></Association>'
-            .'<Association Name="Document_ПоступлениеТоваровУслуг_Товары_ЕдиницаИзмерения"><End Role="Document_ПоступлениеТоваровУслуг_Товары_RowType" Type="StandardODATA.Document_ПоступлениеТоваровУслуг_Товары_RowType" Multiplicity="*"/>'
+            .'<Association Name="Document_ПоступлениеТоваровУслуг_Товары_ЕдиницаИзмерения"><End Role="Document_ПоступлениеТоваровУслуг_Товары" Type="StandardODATA.Document_ПоступлениеТоваровУслуг_Товары" Multiplicity="*"/>'
             .'<End Role="ЕдиницаИзмерения" Type="StandardODATA.'.$this->rowUnitCatalog.'" Multiplicity="0..1"/></Association>';
         $sets = '<EntitySet Name="Catalog_КлассификаторЕдиницИзмерения" EntityType="StandardODATA.Catalog_КлассификаторЕдиницИзмерения"/></EntityContainer>';
 

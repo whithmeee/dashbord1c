@@ -20,6 +20,8 @@ class CounterpartyCreationTest extends TestCase
 
     private array $unknownTypes = [];
 
+    private array $enumMembers = [];
+
     private int $documentId;
 
     protected function setUp(): void
@@ -33,9 +35,12 @@ class CounterpartyCreationTest extends TestCase
 
     private function metadata(): string
     {
+        $enum = $this->enumMembers === [] ? '' : '<EnumType Name="ЮридическоеФизическоеЛицо" UnderlyingType="Edm.Int32">'
+            .implode('', array_map(fn (string $member): string => '<Member Name="'.$member.'"/>', $this->enumMembers)).'</EnumType>';
+
         return str_replace(
             '<EntityType Name="Catalog_Контрагенты"><Property Name="Ref_Key" Type="Edm.Guid"/><Property Name="ИНН" Type="Edm.String"/>',
-            '<EntityType Name="Catalog_Контрагенты"><Property Name="Ref_Key" Type="Edm.Guid"/><Property Name="ИНН" Type="Edm.String"/>'
+            $enum.'<EntityType Name="Catalog_Контрагенты"><Property Name="Ref_Key" Type="Edm.Guid"/><Property Name="ИНН" Type="Edm.String"/>'
             .'<Property Name="КПП" Type="Edm.String"/><Property Name="НаименованиеПолное" Type="Edm.String"/><Property Name="ЮридическоеФизическоеЛицо" Type="Edm.String"/>',
             FakeAccountingBase::METADATA,
         );
@@ -114,6 +119,33 @@ class CounterpartyCreationTest extends TestCase
 
         Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
             && ($request->data()['ЮридическоеФизическоеЛицо'] ?? null) === 'ФизическоеЛицо');
+    }
+
+    public function test_the_name_listed_by_the_base_is_used_for_a_sole_proprietor_without_a_failed_attempt(): void
+    {
+        $this->enumMembers = ['ФизическоеЛицо', 'ЮридическоеЛицо'];
+        $this->upload(array_replace(FakeAccountingBase::DOCUMENT, [
+            'counterparty' => ['name' => 'ИП Иванов И.И.', 'inn' => '500100732259', 'kpp' => ''],
+        ]));
+
+        $this->postJson("/api/documents/{$this->documentId}/counterparty")->assertOk();
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
+            && ($request->data()['ЮридическоеФизическоеЛицо'] ?? null) === 'ФизическоеЛицо');
+        Http::assertNotSent(fn (Request $request): bool => ($request->data()['ЮридическоеФизическоеЛицо'] ?? null) === 'ИндивидуальныйПредприниматель');
+    }
+
+    public function test_a_dedicated_entrepreneur_value_of_the_base_is_preferred(): void
+    {
+        $this->enumMembers = ['ФизическоеЛицо', 'ЮридическоеЛицо', 'ИндивидуальныйПредприниматель'];
+        $this->upload(array_replace(FakeAccountingBase::DOCUMENT, [
+            'counterparty' => ['name' => 'ИП Иванов И.И.', 'inn' => '500100732259', 'kpp' => ''],
+        ]));
+
+        $this->postJson("/api/documents/{$this->documentId}/counterparty")->assertOk();
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
+            && ($request->data()['ЮридическоеФизическоеЛицо'] ?? null) === 'ИндивидуальныйПредприниматель');
     }
 
     public function test_the_reason_given_by_1c_reaches_the_user_when_it_rejects_the_supplier(): void

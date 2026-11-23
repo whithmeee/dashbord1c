@@ -92,7 +92,7 @@ class ItemUnits
         $schema = $this->schemaIndex->load($client);
         $targets = $this->schemaIndex->unitCatalogs($client);
         $catalog = $targets[self::NOMENCLATURE] ?? null;
-        $row = $documentEntity === null ? null : ($targets["{$documentEntity}_Товары_RowType"] ?? null);
+        $row = $documentEntity === null ? null : ($targets["{$documentEntity}_Товары"] ?? $targets["{$documentEntity}_Товары_RowType"] ?? null);
 
         if ($row !== $catalog || $catalog === null) {
             Log::info('documents.units_view_mode', ['card_catalog' => $catalog, 'row_catalog' => $row, 'document' => $documentEntity, 'references' => count($targets)]);

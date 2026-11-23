@@ -41,6 +41,7 @@ class CounterpartyCreator
         }
 
         $this->legalTypes->submit(
+            $client,
             strlen($party['inn']) === 10 ? 'legal' : 'individual',
             fn (string $type): array => $client->create(self::ENTITY, $this->payload($party, $schema[self::ENTITY], $type)),
         );

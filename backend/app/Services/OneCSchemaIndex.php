@@ -13,6 +13,7 @@ class OneCSchemaIndex
     public function __construct(
         private readonly OneCSchemaPolicy $policy,
         private readonly OneCReferenceCatalogs $references,
+        private readonly OneCEnumMembers $enums,
     ) {}
 
     public function load(OneCClient $client): array
@@ -24,26 +25,22 @@ class OneCSchemaIndex
 
     public function unitCatalogs(OneCClient $client): array
     {
-        $key = "onec:{$client->integrationId()}:schema-refs";
-        $stored = Cache::get($key);
-
-        if (! is_string($stored)) {
-            Cache::lock("{$key}:build", 300)->block(240, function () use ($client, $key): void {
-                if (! is_string(Cache::get($key))) {
-                    $this->build($client);
-                }
-            });
-            $stored = Cache::get($key);
-        }
-
-        $decoded = is_string($stored) ? json_decode($stored, true) : null;
-
-        return is_array($decoded) ? $decoded : [];
+        return $this->stored($client, 'schema-refs');
     }
 
     public function warehouseCatalogs(OneCClient $client): array
     {
-        $key = "onec:{$client->integrationId()}:schema-warehouse-refs-v1";
+        return $this->stored($client, 'schema-warehouse-refs-v1');
+    }
+
+    public function enumMembers(OneCClient $client, string $enum): ?array
+    {
+        return $this->stored($client, 'schema-enums-v1')[$enum] ?? null;
+    }
+
+    private function stored(OneCClient $client, string $suffix): array
+    {
+        $key = "onec:{$client->integrationId()}:{$suffix}";
         $stored = Cache::get($key);
 
         if (! is_string($stored)) {
@@ -95,6 +92,11 @@ class OneCSchemaIndex
             Cache::put(
                 "onec:{$client->integrationId()}:schema-warehouse-refs-v1",
                 (string) json_encode($this->references->readWarehouses($path), JSON_UNESCAPED_UNICODE),
+                (int) config('services.onec.schema_cache_ttl'),
+            );
+            Cache::put(
+                "onec:{$client->integrationId()}:schema-enums-v1",
+                (string) json_encode($this->enums->read($path), JSON_UNESCAPED_UNICODE),
                 (int) config('services.onec.schema_cache_ttl'),
             );
         } finally {
