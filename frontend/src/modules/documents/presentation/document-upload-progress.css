@@ -1,0 +1,58 @@
+.documents-upload-status {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 16px;
+  border: 1px solid var(--app-border);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 72%);
+  color: var(--app-text);
+}
+
+.documents-upload-status > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.documents-upload-status span {
+  display: grid;
+  gap: 3px;
+}
+
+.documents-upload-status small {
+  color: var(--app-muted);
+}
+
+.documents-upload-progress {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--app-soft);
+}
+
+.documents-upload-progress span {
+  width: 34%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--app-text);
+  animation: documents-upload-progress 1.4s var(--ease-in-out) infinite;
+}
+
+@keyframes documents-upload-progress {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(294%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .documents-upload-progress span {
+    width: 100%;
+    opacity: 0.45;
+    animation: none;
+  }
+}

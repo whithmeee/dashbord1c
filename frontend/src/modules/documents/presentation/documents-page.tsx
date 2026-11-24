@@ -5,6 +5,7 @@ import { integrationsStore } from '../../integrations/integrations-runtime'
 import { documentStore } from '../documents-runtime'
 import { DocumentWorkspace } from './document-workspace'
 import './documents.css'
+import './document-upload-progress.css'
 import './documents-responsive.css'
 
 export function DocumentsPage() {

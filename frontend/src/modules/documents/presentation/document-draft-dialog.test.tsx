@@ -22,8 +22,10 @@ describe('document draft dialog', () => {
     const view = createDialog(draft)
     const tabs = view.root.findAll((node) => node.props.role === 'tab')
 
-    expect(tabs[0].props['aria-selected']).toBe(false)
-    expect(tabs[1].props['aria-selected']).toBe(true)
+    expect(tabs[0].children).toContain('Предпросмотр')
+    expect(tabs[0].props['aria-selected']).toBe(true)
+    expect(tabs[1].children).toContain('Редактирование')
+    expect(tabs[1].props['aria-selected']).toBe(false)
     expect(view.root.findAllByProps({ 'data-testid': 'document-preview' })).toHaveLength(1)
   })
 
@@ -36,7 +38,7 @@ describe('document draft dialog', () => {
     act(() => view.update(<DocumentDraftDialog {...props(draft)} />))
 
     const tabs = view.root.findAll((node) => node.props.role === 'tab')
-    expect(tabs[1].props['aria-selected']).toBe(true)
+    expect(tabs[0].props['aria-selected']).toBe(true)
   })
 })
 

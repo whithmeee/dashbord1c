@@ -39,6 +39,30 @@ describe('document workspace', () => {
     expect(html).not.toContain('Провести')
   })
 
+  it('shows processing progress while a document is uploading', () => {
+    const html = renderToStaticMarkup(
+      <DocumentWorkspace
+        documents={[]}
+        integrations={[{ id: 7, name: 'Бухгалтерия' }]}
+        integrationId={7}
+        pending={{ kind: 'upload' }}
+        onIntegrationChange={() => undefined}
+        onUpload={() => undefined}
+        onUpdate={() => undefined}
+        onRetry={() => undefined}
+        onLoadNomenclature={() => Promise.resolve({ kinds: [], units: [], vatRates: [], items: [] })}
+        onCreateNomenclature={() => undefined}
+        onCreateCounterparty={() => undefined}
+        onWrite={() => undefined}
+        onRemove={() => undefined}
+      />,
+    )
+
+    expect(html).toContain('Обрабатываем документ')
+    expect(html).toContain('role="progressbar"')
+    expect(html).toContain('aria-valuetext="Обработка выполняется"')
+  })
+
   it('offers writing a checked draft without posting it', () => {
     const html = renderToStaticMarkup(
       <DocumentDraftDialog

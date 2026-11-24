@@ -55,13 +55,13 @@ export function DocumentDraftDialog({ document, pending, onClose, onUpdate, onRe
           {document.status === 'draft' ? (
             <>
               <div className="document-view-switch" role="tablist" aria-label="Режим документа">
-                <button type="button" role="tab" aria-selected={view === 'edit'} className={view === 'edit' ? 'active' : ''} onClick={() => setView('edit')}>Редактирование</button>
                 <button type="button" role="tab" aria-selected={view === 'preview'} className={view === 'preview' ? 'active' : ''} onClick={() => setView('preview')}>Предпросмотр</button>
+                <button type="button" role="tab" aria-selected={view === 'edit'} className={view === 'edit' ? 'active' : ''} onClick={() => setView('edit')}>Редактирование</button>
               </div>
+              {view === 'preview' && <DocumentPreview data={document.data} />}
               <div hidden={view !== 'edit'}>
                 <DocumentEditor data={document.data} disabled={busy} onSave={(data) => onUpdate(document.id, data)} />
               </div>
-              {view === 'preview' && <DocumentPreview data={document.data} />}
             </>
           ) : (
             <>

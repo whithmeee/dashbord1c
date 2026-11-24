@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react'
-import { FilePlus2, Upload } from 'lucide-react'
+import { FilePlus2, LoaderCircle, Upload } from 'lucide-react'
 import { Select } from '../../../shared/ui/select'
 import type { DocumentData, DocumentDraft } from '../domain/document-draft'
 import type { NomenclatureOptions, NomenclatureSpec } from '../domain/nomenclature'
@@ -37,21 +37,31 @@ export function DocumentWorkspace({ documents, integrations, integrationId, pend
   }
 
   return (
-    <section className="documents-page" data-testid="documents-page">
+    <section className="documents-page" data-testid="documents-page" aria-busy={uploading}>
       <header className="documents-heading">
         <div><span>ОПЕРАТОР ПЕРВИЧКИ</span><h1>Входящие документы</h1><p>Распознаём первичку, сверяем со справочниками и готовим черновик для 1С.</p></div>
         <div className="documents-actions">
           <label>База 1С<Select ariaLabel="База 1С" value={String(integrationId)} options={integrations.map((item) => ({ value: String(item.id), label: item.name }))} onValueChange={(value) => onIntegrationChange(Number(value))} /></label>
           <input ref={input} className="documents-file-input" type="file" accept=".pdf,.jpg,.jpeg,.png,.txt" onChange={selectFile} />
           <button className="cabinet-button cabinet-button-primary" type="button" disabled={uploading} onClick={() => input.current?.click()}>
-            {uploading ? <Upload size={17} /> : <FilePlus2 size={17} />}{uploading ? 'Распознаём…' : 'Загрузить документ'}
+            {uploading ? <LoaderCircle className="documents-spinner" size={17} /> : <FilePlus2 size={17} />}{uploading ? 'Обрабатываем…' : 'Загрузить документ'}
           </button>
         </div>
       </header>
+      {uploading && <DocumentUploadProgress />}
       <div className="documents-note"><Upload size={20} /><span>PDF, JPG, PNG или TXT до 10 МБ. Документ попадёт в 1С только после вашей проверки.</span></div>
       {mutationError && <p className="documents-error" role="alert">{mutationError.message}</p>}
       <DocumentList documents={documents} onSelect={setSelectedId} />
       <DocumentDraftDialog document={selected} pending={pending} onClose={() => setSelectedId(undefined)} onUpdate={onUpdate} onRetry={onRetry} onLoadNomenclature={onLoadNomenclature} onCreateNomenclature={onCreateNomenclature} onCreateCounterparty={onCreateCounterparty} onWrite={onWrite} onRemove={onRemove} />
     </section>
+  )
+}
+
+function DocumentUploadProgress() {
+  return (
+    <div className="documents-upload-status" role="status" aria-live="polite">
+      <div><LoaderCircle className="documents-spinner" size={20} /><span><strong>Обрабатываем документ</strong><small>Загружаем файл, распознаём данные и сверяем справочники 1С.</small></span></div>
+      <div className="documents-upload-progress" role="progressbar" aria-label="Обработка документа" aria-valuetext="Обработка выполняется"><span /></div>
+    </div>
   )
 }
