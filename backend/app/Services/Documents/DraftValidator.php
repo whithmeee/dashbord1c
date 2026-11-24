@@ -26,6 +26,7 @@ class DraftValidator
             ...$this->party($data['counterparty'], 'counterparty', $kind->counterpartyLabel),
             ...$this->party($data['buyer'], 'buyer', $kind->organizationLabel),
             ...$this->items($data),
+            ...$this->basis($data),
         );
 
         if (($data['direction_uncertain'] ?? false) === true) {
@@ -39,11 +40,41 @@ class DraftValidator
         if (($data['contract']['match'] ?? 'missing') === 'missing') {
             $issues[] = ['level' => 'warning', 'field' => 'contract', 'message' => 'Договор не найден: создайте его в карточке контрагента в 1С и укажите в документе после записи.'];
         }
+        if (($data['contract']['match'] ?? '') === CatalogLookup::AMBIGUOUS) {
+            $issues[] = $this->error('contract', 'У контрагента несколько договоров с этой организацией. Выберите нужный в списке под полями сторон.');
+        }
         if (($data['warehouse_invalid'] ?? false) === true) {
             $issues[] = $this->error('warehouse', 'Выбранный склад больше недоступен в 1С. Выберите склад заново.');
         }
 
         return $issues;
+    }
+
+    private function basis(array $data): array
+    {
+        if (! DocumentKinds::find($data['type'])->isCorrection()) {
+            return [];
+        }
+
+        $base = $data['base_document'] ?? [];
+        $number = trim((string) ($base['number'] ?? ''));
+        $date = $this->shortDate((string) ($base['date'] ?? ''));
+        $description = implode(' ', array_filter([$number !== '' ? "№ {$number}" : null, $date !== '' ? "от {$date}" : null]));
+
+        return match ($base['match'] ?? 'missing') {
+            'missing' => [$this->error('base_document', $description === ''
+                ? 'Не найден исходный документ корректировки. Впишите его номер и дату в блоке «Исходный документ».'
+                : "Исходный документ ({$description}) не найден в 1С. Загрузите или создайте его в 1С, затем нажмите «Сохранить и проверить».")],
+            CatalogLookup::AMBIGUOUS => [$this->error('base_document', 'Исходному документу подходит несколько записей в 1С. Выберите нужную в блоке «Исходный документ».')],
+            default => [],
+        };
+    }
+
+    private function shortDate(string $date): string
+    {
+        $parts = explode('-', $date);
+
+        return count($parts) === 3 ? "{$parts[2]}.{$parts[1]}.{$parts[0]}" : '';
     }
 
     private function party(array $party, string $field, string $label): array
@@ -73,11 +104,13 @@ class DraftValidator
             }
             if ($item['match'] === 'missing') {
                 $issues[] = $this->error("items.{$index}", "Позиция {$number} «{$item['name']}» не найдена в номенклатуре 1С. Нажмите «Создать номенклатуру» или добавьте её в справочник в 1С и повторите проверку.");
+            } elseif ($item['match'] === CatalogLookup::AMBIGUOUS) {
+                $issues[] = $this->error("items.{$index}", "Позиция {$number} «{$item['name']}»: в номенклатуре 1С найдено несколько записей с таким названием (дубли). Выберите нужную в таблице позиций.");
             } elseif ($item['match'] === 'matched') {
                 $issues[] = ['level' => 'warning', 'field' => "items.{$index}", 'message' => "Позиция {$number} подобрана по неполному совпадению, проверьте."];
             }
 
-            if ($item['match'] !== 'missing' && $this->unitDiffers($item)) {
+            if ($item['ref_key'] !== null && $this->unitDiffers($item)) {
                 $issues[] = ['level' => 'warning', 'field' => "items.{$index}.unit", 'message' => "Позиция {$number}: в УПД единица «{$item['unit']}», в 1С «{$item['unit_name']}». Выберите нужную единицу в таблице или исправьте карточку номенклатуры в 1С."];
             }
         }
@@ -95,10 +128,12 @@ class DraftValidator
 
     private function total(array $data): array
     {
-        if ($data['total'] <= 0) {
+        $kind = DocumentKinds::find($data['type']);
+
+        if ($data['total'] <= 0 && ! $kind->isCorrection()) {
             return [$this->error('total', 'Не найдена сумма документа. Впишите её вручную в поле «Сумма».')];
         }
-        if (! DocumentKinds::find($data['type'])->hasItems() || $data['items'] === []) {
+        if (! $kind->comparesTotal() || $data['items'] === []) {
             return [];
         }
 

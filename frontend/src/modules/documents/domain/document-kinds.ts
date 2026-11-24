@@ -11,6 +11,8 @@ const purchaseKind: DocumentKind = {
   usesUnits: true,
   usesWarehouse: true,
   hasItems: true,
+  correction: false,
+  vatTotal: false,
 }
 
 const fallbackKinds: Readonly<Record<string, DocumentKind>> = {

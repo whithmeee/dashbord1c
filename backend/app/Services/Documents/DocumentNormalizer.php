@@ -18,8 +18,11 @@ class DocumentNormalizer
             'date' => $this->date($raw['date'] ?? null),
             'counterparty' => $this->party($raw['counterparty'] ?? null),
             'buyer' => $this->party($raw['buyer'] ?? null),
+            'contract' => ['chosen_key' => $this->key($raw['contract']['chosen_key'] ?? null)],
+            'base_document' => $this->baseDocument($raw['base_document'] ?? null),
             'items' => $this->items($raw['items'] ?? []),
             'total' => $this->number($raw['total'] ?? null),
+            'vat_total' => $this->number($raw['vat_total'] ?? null),
             'warehouse_key' => $this->key($raw['warehouse_key'] ?? null),
         ];
     }
@@ -38,6 +41,26 @@ class DocumentNormalizer
         ];
     }
 
+    private function baseDocument(mixed $base): array
+    {
+        $base = is_array($base) ? $base : [];
+
+        return [
+            'number' => $this->text($base['number'] ?? null),
+            'date' => $this->date($base['date'] ?? null),
+            'chosen_key' => $this->key($base['chosen_key'] ?? null),
+            'ref_key' => null,
+            'match' => 'missing',
+        ];
+    }
+
+    private function before(array $item, string $field): float
+    {
+        $nested = is_array($item['before'] ?? null) ? $item['before'] : [];
+
+        return $this->number($item["before_{$field}"] ?? $nested[$field] ?? null);
+    }
+
     private function items(mixed $items): array
     {
         if (! is_array($items)) {
@@ -49,10 +72,14 @@ class DocumentNormalizer
             'quantity' => $this->number($item['quantity'] ?? null),
             'price' => $this->number($item['price'] ?? null),
             'amount' => $this->number($item['amount'] ?? null),
+            'before_quantity' => $this->before($item, 'quantity'),
+            'before_price' => $this->before($item, 'price'),
+            'before_amount' => $this->before($item, 'amount'),
             'unit' => $this->text($item['unit'] ?? null),
             'unit_key' => $this->text($item['unit_key'] ?? null) ?: null,
             'warehouse_key' => $this->key($item['warehouse_key'] ?? null),
             'vat_rate' => $this->text($item['vat_rate'] ?? null),
+            'chosen_key' => $this->key($item['chosen_key'] ?? null),
             'ref_key' => null,
             'match' => 'missing',
         ], array_slice(array_filter($items, 'is_array'), 0, 50)));

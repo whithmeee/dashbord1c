@@ -59,9 +59,22 @@ XML;
                 str_contains($url, 'deepseek') => Http::response(['choices' => [['message' => ['content' => json_encode($document, JSON_UNESCAPED_UNICODE)]]]]),
                 str_contains($url, '$metadata') => Http::response($metadata),
                 $request->method() === 'POST' => Http::response(['Ref_Key' => 'doc-ref', 'Number' => '000123'], 201),
-                default => Http::response(['value' => collect($catalogs)->first(fn ($rows, $entity) => str_contains($url, $entity.'?')) ?? []]),
+                default => Http::response(['value' => self::named($url, collect($catalogs)->first(fn ($rows, $entity) => str_contains($url, $entity.'?')) ?? [])]),
             };
         });
+    }
+
+    /**
+     * @param  list<array<string, string>>  $rows
+     * @return list<array<string, string>>
+     */
+    private static function named(string $url, array $rows): array
+    {
+        if (preg_match("/Description eq '((?:[^']|'')*)'/u", $url, $match) !== 1) {
+            return $rows;
+        }
+
+        return array_values(array_filter($rows, fn (array $row): bool => ($row['Description'] ?? null) === str_replace("''", "'", $match[1])));
     }
 
     public static function file(): UploadedFile

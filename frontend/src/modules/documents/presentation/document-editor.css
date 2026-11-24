@@ -57,10 +57,26 @@
   box-shadow: 0 0 0 3px rgb(170 184 208 / 20%);
 }
 
+.document-editor-item-block {
+  display: grid;
+  gap: 8px;
+}
+
 .document-editor-item {
   display: grid;
   grid-template-columns: minmax(160px, 2fr) minmax(90px, 1fr) repeat(3, minmax(90px, 1fr));
   gap: 8px;
+}
+
+.document-editor-item-before {
+  grid-template-columns: repeat(3, minmax(90px, 1fr));
+}
+
+.document-editor-base-status {
+  align-self: end;
+  padding: 10px 0;
+  color: var(--app-muted);
+  font-size: 13px;
 }
 
 .document-editor-item-with-warehouse {

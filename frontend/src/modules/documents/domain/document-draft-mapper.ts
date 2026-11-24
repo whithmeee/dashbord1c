@@ -1,4 +1,4 @@
-import type { DocumentContract, DocumentData, DocumentKind, DocumentDraft, DocumentIssue, DocumentItem, DocumentMatch, DocumentParty, PartyCandidate, UnitChoice, WarehouseChoice } from './document-draft'
+import type { DocumentBaseDocument, DocumentContract, DocumentData, DocumentKind, DocumentDraft, DocumentIssue, DocumentItem, DocumentMatch, DocumentParty, PartyCandidate, RecordCandidate, UnitChoice, WarehouseChoice } from './document-draft'
 import { array, boolean, choice, integer, nullableString, number, record, string } from './document-draft-reader'
 
 const matches = ['found', 'matched', 'missing', 'ambiguous'] as const
@@ -34,6 +34,8 @@ function mapData(value: unknown, kinds: unknown): DocumentData {
     counterparty: mapParty(source.counterparty, 'document.data.counterparty'),
     buyer: mapParty(source.buyer, 'document.data.buyer'),
     contract: mapContract(source.contract),
+    baseDocument: mapBaseDocument(source.base_document),
+    vatTotal: source.vat_total === undefined ? 0 : number(source.vat_total, 'document.data.vat_total'),
     items: array(source.items, 'document.data.items').map(mapItem),
     units: source.units === undefined ? [] : array(source.units, 'document.data.units').map(mapUnit),
     unitMode: source.unit_mode === undefined ? 'view' : choice(source.unit_mode, ['edit', 'view', 'none'], 'document.data.unit_mode'),
@@ -59,6 +61,8 @@ function mapKind(value: unknown, index: number): DocumentKind {
     usesUnits: boolean(source.uses_units, `${path}.uses_units`),
     usesWarehouse: boolean(source.uses_warehouse, `${path}.uses_warehouse`),
     hasItems: boolean(source.has_items, `${path}.has_items`),
+    correction: source.correction === undefined ? false : boolean(source.correction, `${path}.correction`),
+    vatTotal: source.vat_total === undefined ? false : boolean(source.vat_total, `${path}.vat_total`),
   }
 }
 
@@ -102,7 +106,24 @@ function mapContract(value: unknown): DocumentContract {
   const source = record(value, 'document.data.contract')
   return {
     refKey: nullableString(source.ref_key, 'document.data.contract.ref_key'),
+    chosenKey: optionalKey(source.chosen_key, 'document.data.contract.chosen_key'),
+    candidates: mapRecordCandidates(source.candidates, 'document.data.contract.candidates'),
     match: mapMatch(source.match, 'document.data.contract.match'),
+  }
+}
+
+function mapBaseDocument(value: unknown): DocumentBaseDocument {
+  if (value === undefined) {
+    return { number: '', date: '', refKey: null, chosenKey: null, candidates: [], match: 'missing' }
+  }
+  const source = record(value, 'document.data.base_document')
+  return {
+    number: string(source.number, 'document.data.base_document.number'),
+    date: string(source.date, 'document.data.base_document.date'),
+    refKey: nullableString(source.ref_key, 'document.data.base_document.ref_key'),
+    chosenKey: optionalKey(source.chosen_key, 'document.data.base_document.chosen_key'),
+    candidates: mapRecordCandidates(source.candidates, 'document.data.base_document.candidates'),
+    match: mapMatch(source.match, 'document.data.base_document.match'),
   }
 }
 
@@ -114,6 +135,9 @@ function mapItem(value: unknown, index: number): DocumentItem {
     quantity: number(source.quantity, `${path}.quantity`),
     price: number(source.price, `${path}.price`),
     amount: number(source.amount, `${path}.amount`),
+    beforeQuantity: source.before_quantity === undefined ? 0 : number(source.before_quantity, `${path}.before_quantity`),
+    beforePrice: source.before_price === undefined ? 0 : number(source.before_price, `${path}.before_price`),
+    beforeAmount: source.before_amount === undefined ? 0 : number(source.before_amount, `${path}.before_amount`),
     vatRate: string(source.vat_rate, `${path}.vat_rate`),
     unit: source.unit === undefined ? '' : string(source.unit, `${path}.unit`),
     unitKey: optionalKey(source.unit_key, `${path}.unit_key`),
@@ -123,8 +147,24 @@ function mapItem(value: unknown, index: number): DocumentItem {
     warehouseKey: optionalKey(source.warehouse_key, `${path}.warehouse_key`),
     warehouseName: optionalKey(source.warehouse_name, `${path}.warehouse_name`),
     refKey: nullableString(source.ref_key, `${path}.ref_key`),
+    chosenKey: optionalKey(source.chosen_key, `${path}.chosen_key`),
+    candidates: mapRecordCandidates(source.candidates, `${path}.candidates`),
     match: mapMatch(source.match, `${path}.match`),
   }
+}
+
+function mapRecordCandidates(value: unknown, path: string): readonly RecordCandidate[] {
+  if (value === undefined) {
+    return []
+  }
+  return array(value, path).map((entry, index) => {
+    const source = record(entry, `${path}.${index}`)
+    return {
+      key: string(source.key, `${path}.${index}.key`),
+      name: string(source.name, `${path}.${index}.name`),
+      details: string(source.details, `${path}.${index}.details`),
+    }
+  })
 }
 
 function optionalKey(value: unknown, path: string): string | null {

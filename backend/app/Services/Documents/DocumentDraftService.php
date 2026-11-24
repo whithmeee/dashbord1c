@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\DocumentDraft;
 use App\Models\Employee;
 use App\Models\Integration;
+use App\Services\Documents\Kinds\DocumentKinds;
 use App\Services\OneCClient;
 use App\Services\OneCSchemaIndex;
 use Illuminate\Http\UploadedFile;
@@ -21,6 +22,7 @@ class DocumentDraftService
         private readonly DocumentClassifier $classifier,
         private readonly DocumentNormalizer $normalizer,
         private readonly DocumentResolver $resolver,
+        private readonly BasisDocumentFinder $basis,
         private readonly DraftValidator $validator,
         private readonly OneCSchemaIndex $schemaIndex,
         private readonly ConfigurationProfiles $profiles,
@@ -116,6 +118,7 @@ class DocumentDraftService
                 'buyer' => $data['buyer']['ref_key'],
                 'counterparty' => $data['counterparty']['ref_key'],
                 'contract' => $data['contract']['ref_key'] ?? null,
+                'basis' => $data['base_document']['ref_key'] ?? null,
             ]));
 
             $locked->update([
@@ -132,7 +135,9 @@ class DocumentDraftService
     private function fill(DocumentDraft $draft, OneCClient $client, array $data): DocumentDraft
     {
         $resolved = $this->resolver->resolve($client, $this->vat->correct($data));
-        $entity = $this->documentEntity($draft, $client, $resolved);
+        $entity = $this->documentEntity($draft, $client, $resolved['type']);
+        $basisKind = DocumentKinds::find($resolved['type'])->basisKind;
+        $resolved = $this->basis->apply($client, $resolved, $basisKind === null ? null : $this->documentEntity($draft, $client, $basisKind));
         $resolved = $this->units->apply($client, $resolved, $entity);
         $resolved = $this->warehouses->apply($client, $resolved, $entity);
         $draft->fill(['data' => $resolved, 'issues' => $this->validator->validate($resolved)])->save();
@@ -152,10 +157,10 @@ class DocumentDraftService
         return $this->normalizer->normalize($raw) + ['direction_uncertain' => (bool) ($raw['direction_uncertain'] ?? false)];
     }
 
-    private function documentEntity(DocumentDraft $draft, OneCClient $client, array $data): ?string
+    private function documentEntity(DocumentDraft $draft, OneCClient $client, string $type): ?string
     {
         try {
-            return $this->profiles->byKey($draft->profile)->entity($data['type'], $this->schemaIndex->load($client));
+            return $this->profiles->byKey($draft->profile)->entity($type, $this->schemaIndex->load($client));
         } catch (OneCException) {
             return null;
         }

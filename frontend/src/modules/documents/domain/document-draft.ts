@@ -11,6 +11,12 @@ export type PartyCandidate = {
   readonly kpp: string
 }
 
+export type RecordCandidate = {
+  readonly key: string
+  readonly name: string
+  readonly details: string
+}
+
 export type DocumentParty = {
   readonly name: string
   readonly inn: string
@@ -24,6 +30,8 @@ export type DocumentParty = {
 
 export type DocumentContract = {
   readonly refKey: string | null
+  readonly chosenKey: string | null
+  readonly candidates: readonly RecordCandidate[]
   readonly match: DocumentMatch
 }
 
@@ -32,6 +40,9 @@ export type DocumentItem = {
   readonly quantity: number
   readonly price: number
   readonly amount: number
+  readonly beforeQuantity: number
+  readonly beforePrice: number
+  readonly beforeAmount: number
   readonly vatRate: string
   readonly unit: string
   readonly unitKey: string | null
@@ -41,6 +52,8 @@ export type DocumentItem = {
   readonly warehouseKey: string | null
   readonly warehouseName: string | null
   readonly refKey: string | null
+  readonly chosenKey: string | null
+  readonly candidates: readonly RecordCandidate[]
   readonly match: DocumentMatch
 }
 
@@ -67,6 +80,17 @@ export type DocumentKind = {
   readonly usesUnits: boolean
   readonly usesWarehouse: boolean
   readonly hasItems: boolean
+  readonly correction: boolean
+  readonly vatTotal: boolean
+}
+
+export type DocumentBaseDocument = {
+  readonly number: string
+  readonly date: string
+  readonly refKey: string | null
+  readonly chosenKey: string | null
+  readonly candidates: readonly RecordCandidate[]
+  readonly match: DocumentMatch
 }
 
 export type DocumentData = {
@@ -77,6 +101,8 @@ export type DocumentData = {
   readonly counterparty: DocumentParty
   readonly buyer: DocumentParty
   readonly contract: DocumentContract
+  readonly baseDocument: DocumentBaseDocument
+  readonly vatTotal: number
   readonly items: readonly DocumentItem[]
   readonly units: readonly UnitChoice[]
   readonly unitMode: UnitMode

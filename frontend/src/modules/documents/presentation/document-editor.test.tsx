@@ -44,6 +44,36 @@ describe('document editor duplicates', () => {
   })
 })
 
+describe('document editor duplicate records', () => {
+  const candidates = [
+    { key: 'item-1', name: 'Болт М8', details: 'код 00001' },
+    { key: 'item-2', name: 'Болт М8', details: 'код 00002' },
+  ]
+
+  it('offers the items of the base when the name is duplicated', () => {
+    const items = [{ ...draftResponse.data.items[0], ref_key: null, match: 'ambiguous', candidates }]
+    const draft = mapDocumentDraft({ ...draftResponse, data: { ...draftResponse.data, items } })
+    const html = renderToStaticMarkup(<DocumentEditor data={draft.data} disabled={false} onSave={() => undefined} />)
+
+    expect(html).toContain('Выбрать запись, позиция 1')
+  })
+
+  it('offers the contracts of the pair when several exist', () => {
+    const contract = { ref_key: null, match: 'ambiguous', candidates: candidates.map((entry) => ({ ...entry, name: 'Основной' })) }
+    const draft = mapDocumentDraft({ ...draftResponse, data: { ...draftResponse.data, contract } })
+    const html = renderToStaticMarkup(<DocumentEditor data={draft.data} disabled={false} onSave={() => undefined} />)
+
+    expect(html).toContain('Выбрать договор')
+  })
+
+  it('does not offer a choice when the items and the contract are found once', () => {
+    const html = renderToStaticMarkup(<DocumentEditor data={mapDocumentDraft(draftResponse).data} disabled={false} onSave={() => undefined} />)
+
+    expect(html).not.toContain('Выбрать договор')
+    expect(html).not.toContain('Выбрать запись, позиция')
+  })
+})
+
 describe('document editor units', () => {
   it('renders a unit select for every item and the unit written in the document when it differs', () => {
     const draft = mapDocumentDraft({

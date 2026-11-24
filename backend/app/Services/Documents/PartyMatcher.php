@@ -6,7 +6,7 @@ use App\Services\OneCClient;
 
 class PartyMatcher
 {
-    public const AMBIGUOUS = 'ambiguous';
+    public const AMBIGUOUS = CatalogLookup::AMBIGUOUS;
 
     private const COUNTERPARTIES = 'Catalog_Контрагенты';
 
@@ -99,9 +99,9 @@ class PartyMatcher
             return $this->link($party, $rows[0], $match);
         }
 
-        $chosen = array_values(array_filter($rows, fn (array $row): bool => $row['Ref_Key'] === ($party['chosen_key'] ?? null)));
+        $chosen = $this->catalog->chosen($rows, $party['chosen_key'] ?? null);
 
-        return $chosen !== [] ? $this->link($party, $chosen[0], 'found') : $this->ambiguous($party, $rows);
+        return $chosen !== null ? $this->link($party, $chosen, 'found') : $this->ambiguous($party, $rows);
     }
 
     /**

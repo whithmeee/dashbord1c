@@ -29,6 +29,11 @@ export function DocumentPreview({ data }: { data: DocumentData }) {
       <p className="document-preview-contract">
         Договор: <MatchBadge match={data.contract.match} />
       </p>
+      {kind.correction && (
+        <p className="document-preview-contract">
+          Исходный документ: № {data.baseDocument.number || '—'} от {formatDate(data.baseDocument.date)} <MatchBadge match={data.baseDocument.match} />
+        </p>
+      )}
       {kind.hasItems && (
         <div className="document-preview-table" role="table" aria-label="Позиции документа">
           <div className={`${rowClass} document-preview-head`} role="row">
@@ -53,6 +58,7 @@ export function DocumentPreview({ data }: { data: DocumentData }) {
         <span>Итого с НДС</span>
         <strong>{formatDocumentAmount(data.total)} ₽</strong>
       </footer>
+      {kind.vatTotal && <p className="document-preview-contract">В том числе НДС: {formatDocumentAmount(data.vatTotal)} ₽</p>}
       <p className="document-preview-note">В 1С документ попадёт непроведённым, провести его нужно будет вручную. Показаны сохранённые данные: после правок нажмите «Сохранить и проверить».</p>
     </article>
   )

@@ -85,7 +85,7 @@ class NomenclatureCreator
 
             $created[$item['name']] = true;
 
-            if ($this->resolver->nomenclature($client, $item['name'])['match'] === 'found') {
+            if (in_array($this->resolver->nomenclature($client, $item['name'])['match'], ['found', CatalogLookup::AMBIGUOUS], true)) {
                 continue;
             }
 

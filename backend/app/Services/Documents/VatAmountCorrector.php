@@ -20,7 +20,7 @@ class VatAmountCorrector
     {
         unset($data['vat_adjusted']);
 
-        if (! DocumentKinds::find($data['type'])->hasItems() || $data['items'] === [] || $data['total'] <= 0) {
+        if (! DocumentKinds::find($data['type'])->comparesTotal() || $data['items'] === [] || $data['total'] <= 0) {
             return $data;
         }
 

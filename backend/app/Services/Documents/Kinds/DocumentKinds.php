@@ -51,6 +51,12 @@ final class DocumentKinds
             new DocumentKind('return_to_supplier', 'Возврат товаров поставщику', 'Возврат', DocumentKind::SALE, 'Товары', 'Поставщик', 'Организация-отправитель', true, true, false),
             new DocumentKind('return_from_customer', 'Возврат товаров от покупателя', 'Возврат', DocumentKind::PURCHASE, 'Товары', 'Покупатель', 'Организация-получатель', true, true, false),
             new DocumentKind('invoice_out', 'Счёт на оплату покупателю', 'Счёт', DocumentKind::SALE, null, 'Покупатель', 'Организация-продавец', false, false, false),
+            new DocumentKind('factura_in', 'Счёт-фактура полученный', 'Счёт-фактура', DocumentKind::PURCHASE, null, 'Поставщик', 'Организация-покупатель', false, false, true, null, true),
+            new DocumentKind('factura_out', 'Счёт-фактура выданный', 'Счёт-фактура', DocumentKind::SALE, null, 'Покупатель', 'Организация-продавец', false, false, false, null, true),
+            new DocumentKind('correction_receipt', 'Корректировка поступления, товары (УКД)', 'УКД', DocumentKind::PURCHASE, 'Товары', 'Поставщик', 'Организация-покупатель', false, false, true, 'receipt'),
+            new DocumentKind('correction_receipt_services', 'Корректировка поступления, услуги (УКД)', 'УКД', DocumentKind::PURCHASE, 'Услуги', 'Поставщик', 'Организация-покупатель', false, false, true, 'receipt_services'),
+            new DocumentKind('correction_sale', 'Корректировка реализации, товары (УКД)', 'УКД', DocumentKind::SALE, 'Товары', 'Покупатель', 'Организация-продавец', false, false, false, 'sale'),
+            new DocumentKind('correction_sale_services', 'Корректировка реализации, услуги (УКД)', 'УКД', DocumentKind::SALE, 'Услуги', 'Покупатель', 'Организация-продавец', false, false, false, 'sale_services'),
         ];
 
         return array_combine(array_map(fn (DocumentKind $kind): string => $kind->key, $kinds), $kinds);

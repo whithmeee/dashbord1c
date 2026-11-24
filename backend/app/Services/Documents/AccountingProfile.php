@@ -17,7 +17,15 @@ class AccountingProfile implements ConfigurationProfile
         'invoice_out' => 'Document_СчетНаОплатуПокупателю',
         'return_to_supplier' => 'Document_ВозвратТоваровПоставщику',
         'return_from_customer' => 'Document_ВозвратТоваровОтПокупателя',
+        'factura_in' => 'Document_СчетФактураПолученный',
+        'factura_out' => 'Document_СчетФактураВыданный',
+        'correction_receipt' => 'Document_КорректировкаПоступления',
+        'correction_receipt_services' => 'Document_КорректировкаПоступления',
+        'correction_sale' => 'Document_КорректировкаРеализации',
+        'correction_sale_services' => 'Document_КорректировкаРеализации',
     ];
+
+    private const NOMENCLATURE_TYPE = 'StandardODATA.Catalog_Номенклатура';
 
     public function key(): string
     {
@@ -61,16 +69,31 @@ class AccountingProfile implements ConfigurationProfile
             'НомерВходящегоДокумента' => $kind->incomingNumber ? $data['number'] : null,
             'ДатаВходящегоДокумента' => $kind->incomingNumber ? $date : null,
             'СуммаДокумента' => $data['total'],
+            'СуммаНДСДокумента' => $kind->vatTotal ? ($data['vat_total'] ?? null) : null,
             'Комментарий' => $this->comment($kind, $data),
-        ];
+        ] + $this->basis($kind, $refs['basis'] ?? null);
 
         $payload = array_filter(
             $values,
-            fn (mixed $value, string $field): bool => isset($fields[$field]) && $value !== null,
+            fn (mixed $value, string $field): bool => isset($fields[preg_replace('/_Type$/', '', $field)]) && $value !== null,
             ARRAY_FILTER_USE_BOTH,
         );
 
         return $kind->hasItems() ? $payload + [$kind->itemsPart => $this->rows($kind, $data)] : $payload;
+    }
+
+    /**
+     * @return array<string, string|null>
+     */
+    private function basis(DocumentKind $kind, ?string $ref): array
+    {
+        if (! $kind->isCorrection() || $ref === null) {
+            return [];
+        }
+
+        $field = $kind->isSale() ? 'ДокументРеализации' : 'ДокументПоступления';
+
+        return [$field => $ref, "{$field}_Type" => 'StandardODATA.'.self::ENTITIES[$kind->basisKind]];
     }
 
     private function comment(DocumentKind $kind, array $data): string
@@ -86,9 +109,32 @@ class AccountingProfile implements ConfigurationProfile
 
     private function rows(DocumentKind $kind, array $data): array
     {
+        if ($kind->isCorrection()) {
+            return $this->corrections($kind, $data['items']);
+        }
+
         return $kind->itemsPart === 'Услуги'
             ? $this->services($data['items'])
             : $this->items($data['items'], ($data['warehouse_mode'] ?? 'none') === 'items');
+    }
+
+    private function corrections(DocumentKind $kind, array $items): array
+    {
+        $services = $kind->itemsPart === 'Услуги';
+
+        return array_map(fn (array $item, int $index): array => array_filter([
+            'LineNumber' => (string) ($index + 1),
+            'Номенклатура_Key' => $services ? $item['ref_key'] : null,
+            'Номенклатура' => $services ? null : $item['ref_key'],
+            'Номенклатура_Type' => $services ? null : self::NOMENCLATURE_TYPE,
+            'Содержание' => $services ? $item['name'] : null,
+            'КоличествоДоКорректировки' => $item['before_quantity'] ?? null,
+            'ЦенаДоКорректировки' => $item['before_price'] ?? null,
+            'СуммаДоКорректировки' => $item['before_amount'] ?? null,
+            'Количество' => $item['quantity'],
+            'Цена' => $item['price'],
+            'Сумма' => $item['amount'],
+        ], fn (mixed $value): bool => $value !== null), $items, array_keys($items));
     }
 
     private function services(array $items): array

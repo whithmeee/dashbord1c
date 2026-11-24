@@ -83,6 +83,7 @@ class ItemUnitsTest extends TestCase
                 str_contains($url, 'Catalog_Номенклатура?') => Http::response(['value' => [['Ref_Key' => 'item-1', 'Description' => self::NAME]]]),
                 str_contains($url, 'Catalog_Контрагенты?') => Http::response(['value' => [['Ref_Key' => 'supplier-1', 'Description' => 'Ромашка']]]),
                 str_contains($url, 'Catalog_Организации?') => Http::response(['value' => [['Ref_Key' => 'org-1', 'Description' => 'Наш']]]),
+                str_contains($url, 'Catalog_ДоговорыКонтрагентов?') => Http::response(['value' => []]),
                 str_contains($url, 'Owner_Key eq guid') => Http::response(['value' => [['Ref_Key' => self::LITERS, 'Description' => 'л', 'Owner_Key' => 'item-1'], ['Ref_Key' => self::PIECES, 'Description' => 'шт', 'Owner_Key' => 'item-1']]]),
                 str_contains($url, 'Catalog_КлассификаторЕдиницИзмерения?') => Http::response(['value' => [['Ref_Key' => self::LITERS, 'Description' => 'л'], ['Ref_Key' => self::PIECES, 'Description' => 'шт']]]),
                 default => Http::response(['value' => []]),

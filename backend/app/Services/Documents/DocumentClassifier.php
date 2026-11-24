@@ -11,9 +11,11 @@ class DocumentClassifier
     private const HEAD_LENGTH = 400;
 
     private const FORM_PATTERNS = [
+        'ukd' => '/универсальн\S*\s+корректировочн\S*|корректировочн\S*\s+сч[её]т|\bУКД\b/iu',
         'return' => '/возврат/iu',
         'upd' => '/универсальн\S*\s+передаточн\S*\s+документ|\bУПД\b/iu',
         'torg12' => '/товарн\S*\s+накладн\S*|торг-?\s?12/iu',
+        'factura' => '/сч[её]т[\s-]*фактур/iu',
         'invoice' => '/сч[её]т\s+(на\s+оплату|№|\d)/iu',
         'act' => '/\bакт\b/iu',
     ];
@@ -65,10 +67,14 @@ class DocumentClassifier
     {
         $sale = $direction === DocumentKind::SALE;
 
+        $services = $form === 'act' || $itemsKind === 'services';
+
         return match (true) {
+            $form === 'ukd' => 'correction_'.($sale ? 'sale' : 'receipt').($services ? '_services' : ''),
+            $form === 'factura' => $sale ? 'factura_out' : 'factura_in',
             $form === 'return' => $sale ? 'return_to_supplier' : 'return_from_customer',
             $form === 'invoice' => $sale ? 'invoice_out' : 'invoice',
-            $form === 'act' || $itemsKind === 'services' => $sale ? 'sale_services' : 'receipt_services',
+            $services => $sale ? 'sale_services' : 'receipt_services',
             default => $sale ? 'sale' : 'receipt',
         };
     }
