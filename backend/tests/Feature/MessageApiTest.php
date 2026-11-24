@@ -453,6 +453,7 @@ class MessageApiTest extends TestCase
 
     public function test_usage_is_recorded_for_a_plain_completion(): void
     {
+        $this->travelTo('2026-11-21 12:00:00');
         $chat = $this->chatFor($this->company);
         Http::fake(['api.deepseek.com/*' => Http::response([
             'id' => 'completion-1',
