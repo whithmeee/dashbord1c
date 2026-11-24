@@ -19,8 +19,7 @@ class DocumentWarehouses
 
         $schema = $this->schemaIndex->load($client);
         $references = $this->schemaIndex->warehouseCatalogs($client);
-        $rowType = "{$documentEntity}_Товары_RowType";
-        $itemCatalog = $this->catalog($references[$rowType] ?? null, $schema);
+        $itemCatalog = $this->catalog($references["{$documentEntity}_Товары"] ?? $references["{$documentEntity}_Товары_RowType"] ?? null, $schema);
         $headerCatalog = isset($schema[$documentEntity]['Склад_Key'])
             ? $this->catalog($references[$documentEntity] ?? null, $schema)
             : null;

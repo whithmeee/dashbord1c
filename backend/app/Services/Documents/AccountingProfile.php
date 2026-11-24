@@ -50,6 +50,7 @@ class AccountingProfile implements ConfigurationProfile
             'Контрагент_Key' => $refs['counterparty'],
             'ДоговорКонтрагента_Key' => $refs['contract'] ?? null,
             'Склад_Key' => ($data['warehouse_mode'] ?? 'none') === 'header' ? ($data['warehouse_key'] ?? null) : null,
+            'СкладВСписке' => ($data['warehouse_mode'] ?? 'none') === 'items' ? true : null,
             'НомерВходящегоДокумента' => $kind->incomingNumber ? $data['number'] : null,
             'ДатаВходящегоДокумента' => $kind->incomingNumber ? $date : null,
             'СуммаДокумента' => $data['total'],

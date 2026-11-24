@@ -20,6 +20,8 @@ class DocumentWarehousesTest extends TestCase
 
     private Integration $integration;
 
+    private string $rowTypeName = 'Document_ПоступлениеТоваровУслуг_Товары';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -58,7 +60,17 @@ class DocumentWarehousesTest extends TestCase
 
         Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
             && ($request->data()['Товары'][0]['Склад_Key'] ?? null) === 'warehouse-1'
-            && ($request->data()['Товары'][1]['Склад_Key'] ?? null) === 'warehouse-2');
+            && ($request->data()['Товары'][1]['Склад_Key'] ?? null) === 'warehouse-2'
+            && ($request->data()['СкладВСписке'] ?? null) === true);
+    }
+
+    public function test_the_older_name_of_the_goods_table_type_is_understood_too(): void
+    {
+        $this->rowTypeName = 'Document_ПоступлениеТоваровУслуг_Товары_RowType';
+
+        $documentId = $this->upload('items');
+
+        $this->getJson("/api/documents/{$documentId}")->assertJsonPath('data.warehouse_mode', 'items');
     }
 
     public function test_header_only_schemas_use_one_warehouse_for_the_receipt(): void
@@ -119,7 +131,12 @@ class DocumentWarehousesTest extends TestCase
         );
 
         if ($mode === 'items') {
-            $owner = 'Document_ПоступлениеТоваровУслуг_Товары_RowType';
+            $metadata = str_replace(
+                '<EntityType Name="Document_ПоступлениеТоваровУслуг">',
+                '<EntityType Name="Document_ПоступлениеТоваровУслуг"><Property Name="СкладВСписке" Type="Edm.Boolean"/>',
+                $metadata,
+            );
+            $owner = $this->rowTypeName;
             $metadata = str_replace(
                 '<EntityContainer Name="Container">',
                 "<EntityType Name=\"{$owner}\"><Property Name=\"Склад_Key\" Type=\"Edm.Guid\"/>"
