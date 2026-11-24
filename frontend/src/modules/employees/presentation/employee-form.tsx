@@ -96,6 +96,9 @@ const sectionLabels: Record<EmployeeSection, string> = {
   system_status: 'Состояние системы',
   chat: 'ИИ-ассистент',
   data_quality: 'Контроль данных',
+  documents: 'Входящие документы',
+  month_close: 'Закрытие месяца',
+  receivables: 'Дебиторка',
 }
 
 function PermissionCheckbox({ section, checked, onChange }: { section: EmployeeSection; checked: boolean; onChange: (checked: boolean) => void }) {

@@ -42,6 +42,15 @@ describe('section access', () => {
     expect(access('integrations')).toBe(false)
   })
 
+  it('keeps documents, month close and receivables apart from the assistant', () => {
+    const access = sectionAccessFor(employee(['documents']))
+
+    expect(access('documents')).toBe(true)
+    expect(access('month_close')).toBe(false)
+    expect(access('receivables')).toBe(false)
+    expect(access('chat')).toBe(false)
+  })
+
   it('opens every section for an employee when the backend sends no list', () => {
     expect(sectionAccessFor(employee())('analytics')).toBe(true)
   })

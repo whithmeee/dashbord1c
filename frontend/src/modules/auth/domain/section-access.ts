@@ -8,6 +8,9 @@ export const sectionKeys = [
   'system_status',
   'chat',
   'data_quality',
+  'documents',
+  'month_close',
+  'receivables',
 ] as const
 
 export type SectionKey = (typeof sectionKeys)[number]

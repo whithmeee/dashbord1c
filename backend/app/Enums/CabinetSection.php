@@ -11,6 +11,9 @@ enum CabinetSection: string
     case SystemStatus = 'system_status';
     case Chat = 'chat';
     case DataQuality = 'data_quality';
+    case Documents = 'documents';
+    case MonthClose = 'month_close';
+    case Receivables = 'receivables';
 
     public static function values(): array
     {

@@ -7,11 +7,6 @@ use App\Http\Controllers\Api\MonthCloseController;
 use App\Http\Controllers\Api\ReceivablesController;
 use Illuminate\Support\Facades\Route;
 
-/*
-| The "Chat" section: conversations answered by DeepSeek using data read from the company's 1C.
-| Available to a company and its employees with a confirmed email and an active subscription.
-| Authenticated by the same session cookie as the web routes (Sanctum stateful SPA).
-*/
 Route::middleware(['auth:sanctum', 'last.seen', 'company.access:subscription', 'section:chat'])->group(function () {
     Route::get('/chats', [ChatController::class, 'index']);
     Route::post('/chats', [ChatController::class, 'store']);
@@ -22,6 +17,9 @@ Route::middleware(['auth:sanctum', 'last.seen', 'company.access:subscription', '
     Route::post('/chats/{chat}/messages', [MessageController::class, 'store'])->middleware('throttle:20,1');
     Route::get('/chats/{chat}/message-requests/{requestId}', [MessageController::class, 'status']);
 
+});
+
+Route::middleware(['auth:sanctum', 'last.seen', 'company.access:subscription', 'section:documents'])->group(function () {
     Route::get('/documents', [DocumentDraftController::class, 'index']);
     Route::post('/documents', [DocumentDraftController::class, 'store'])->middleware('throttle:10,1');
     Route::get('/documents/{document}', [DocumentDraftController::class, 'show']);
@@ -33,9 +31,14 @@ Route::middleware(['auth:sanctum', 'last.seen', 'company.access:subscription', '
     Route::post('/documents/{document}/write', [DocumentDraftController::class, 'write'])->middleware('throttle:10,1');
     Route::delete('/documents/{document}', [DocumentDraftController::class, 'destroy']);
 
+});
+
+Route::middleware(['auth:sanctum', 'last.seen', 'company.access:subscription', 'section:month_close'])->group(function () {
     Route::get('/month-close', [MonthCloseController::class, 'summary']);
     Route::get('/month-close/checks/{check}', [MonthCloseController::class, 'details']);
+});
 
+Route::middleware(['auth:sanctum', 'last.seen', 'company.access:subscription', 'section:receivables'])->group(function () {
     Route::get('/receivables', [ReceivablesController::class, 'summary']);
     Route::get('/receivables/checks/{check}', [ReceivablesController::class, 'details']);
 });

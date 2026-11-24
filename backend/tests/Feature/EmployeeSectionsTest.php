@@ -72,6 +72,41 @@ class EmployeeSectionsTest extends TestCase
         $this->getJson('/api/chats')->assertNotFound();
     }
 
+    public function test_documents_month_close_and_receivables_are_separate_sections(): void
+    {
+        $employee = Employee::factory()->for($this->company)->create(['sections' => ['documents']]);
+        $this->actingAs($employee, 'employee');
+
+        $this->getJson('/api/documents')->assertOk();
+        $this->getJson('/api/month-close')->assertNotFound();
+        $this->getJson('/api/receivables')->assertNotFound();
+        $this->getJson('/api/chats')->assertNotFound();
+    }
+
+    public function test_the_assistant_section_alone_does_not_open_documents(): void
+    {
+        $employee = Employee::factory()->for($this->company)->create(['sections' => ['chat']]);
+        $this->actingAs($employee, 'employee');
+
+        $this->getJson('/api/chats')->assertOk();
+        $this->getJson('/api/documents')->assertNotFound();
+        $this->getJson('/api/month-close')->assertNotFound();
+        $this->getJson('/api/receivables')->assertNotFound();
+    }
+
+    public function test_the_migration_keeps_the_access_of_employees_who_had_the_assistant(): void
+    {
+        $withChat = Employee::factory()->for($this->company)->create(['sections' => ['chat', 'finance']]);
+        $withoutChat = Employee::factory()->for($this->company)->create(['sections' => ['finance']]);
+        $migration = require database_path('migrations/2026_11_24_120000_split_chat_section_into_documents_month_close_receivables.php');
+
+        $migration->up();
+        $migration->up();
+
+        $this->assertSame(['chat', 'finance', 'documents', 'month_close', 'receivables'], $withChat->fresh()->sections);
+        $this->assertSame(['finance'], $withoutChat->fresh()->sections);
+    }
+
     public function test_dashboard_hides_blocks_of_closed_sections(): void
     {
         $employee = Employee::factory()->for($this->company)->create(['sections' => ['chat']]);
