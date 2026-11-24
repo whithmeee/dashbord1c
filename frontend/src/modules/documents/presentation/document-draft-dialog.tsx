@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { AlertTriangle, CheckCircle2, PackagePlus, RotateCcw, Send, Trash2, UserPlus } from 'lucide-react'
 import './document-dialog.css'
+import { ConfirmDialog } from '../../../shared/ui/confirm-dialog'
 import { Dialog, DialogContent, DialogFooter } from '../../../shared/ui/dialog'
 import type { DocumentData, DocumentDraft } from '../domain/document-draft'
 import type { DocumentOperation } from '../application/document-store'
 import type { NomenclatureOptions, NomenclatureSpec } from '../domain/nomenclature'
 import { canCreateCounterparty } from '../domain/counterparty-rules'
 import { CounterpartyDialog } from './counterparty-dialog'
+import { confirmationFor, type ConfirmableAction } from './document-confirmations'
 import { DocumentEditor } from './document-editor'
 import { DocumentPreview } from './document-preview'
 import { NomenclatureDialog } from './nomenclature-dialog'
@@ -27,12 +29,31 @@ export function DocumentDraftDialog({ document, pending, onClose, onUpdate, onRe
   const [creatingNomenclature, setCreatingNomenclature] = useState(false)
   const [creatingCounterparty, setCreatingCounterparty] = useState(false)
   const [view, setView] = useState<'edit' | 'preview'>('preview')
+  const [asked, setAsked] = useState<{ readonly id: number; readonly action: ConfirmableAction }>()
   const busy = document !== undefined && pending?.id === document.id
   const missingIndexes = document?.data.items.flatMap((item, index) => item.match === 'missing' && item.name !== '' ? [index] : []) ?? []
   const missingItems = missingIndexes.length
   const status = document ? documentStatus(document) : undefined
 
+  const confirming = document && asked?.id === document.id ? asked.action : undefined
+  const confirmation = document && confirming ? confirmationFor(confirming, document) : undefined
+
   useEffect(() => setView('preview'), [document?.id])
+
+  function ask(action: ConfirmableAction) {
+    if (document) setAsked({ id: document.id, action })
+  }
+
+  function confirm() {
+    if (!document || !confirming) return
+    setAsked(undefined)
+    if (confirming === 'write') onWrite(document.id)
+    if (confirming === 'retry') onRetry(document.id)
+    if (confirming === 'remove') {
+      onRemove(document.id)
+      onClose()
+    }
+  }
 
   return (
     <Dialog open={document !== undefined} onOpenChange={(open) => { if (!open) onClose() }}>
@@ -77,15 +98,26 @@ export function DocumentDraftDialog({ document, pending, onClose, onUpdate, onRe
               <button className="cabinet-button" type="button" disabled={busy} onClick={() => setCreatingNomenclature(true)}><PackagePlus size={16} />Создать номенклатуру ({missingItems})</button>
             )}
             {document.status === 'draft' && (
-              <button className="cabinet-button" type="button" disabled={busy} onClick={() => onRetry(document.id)}><RotateCcw size={16} />Распознать снова</button>
+              <button className="cabinet-button" type="button" disabled={busy} onClick={() => ask('retry')}><RotateCcw size={16} />Распознать снова</button>
             )}
-            <button className="cabinet-button document-delete" type="button" disabled={busy} onClick={() => { onRemove(document.id); onClose() }}><Trash2 size={16} />Удалить</button>
+            <button className="cabinet-button document-delete" type="button" disabled={busy} onClick={() => ask('remove')}><Trash2 size={16} />Удалить</button>
             {document.status === 'draft' && (
-              <button className="cabinet-button cabinet-button-primary" type="button" disabled={!document.ready || busy} onClick={() => onWrite(document.id)}><Send size={16} />Записать в 1С</button>
+              <button className="cabinet-button cabinet-button-primary" type="button" disabled={!document.ready || busy} onClick={() => ask('write')}><Send size={16} />Записать в 1С</button>
             )}
           </DialogFooter>
         </DialogContent>
       )}
+      <ConfirmDialog
+        open={confirmation !== undefined}
+        title={confirmation?.title ?? ''}
+        description={confirmation?.description ?? ''}
+        details={confirmation?.details}
+        confirmLabel={confirmation?.confirmLabel ?? ''}
+        tone={confirmation?.tone}
+        busy={busy}
+        onConfirm={confirm}
+        onCancel={() => setAsked(undefined)}
+      />
       {document && (
         <CounterpartyDialog
           open={creatingCounterparty}

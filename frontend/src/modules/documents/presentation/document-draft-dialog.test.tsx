@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { act, create } from 'react-test-renderer'
+import { act, create, type ReactTestInstance } from 'react-test-renderer'
 import { describe, expect, it, vi } from 'vitest'
 import { mapDocumentDraft } from '../domain/document-draft-mapper'
 import type { DocumentDraft } from '../domain/document-draft'
@@ -42,11 +42,73 @@ describe('document draft dialog', () => {
   })
 })
 
+describe('document draft dialog confirmations', () => {
+  it('does not write the document until the user confirms', () => {
+    const calls = { onWrite: vi.fn() }
+    const view = create(<DocumentDraftDialog {...props(draft, calls)} />)
+
+    act(() => button(view, 'Записать в 1С').props.onClick())
+
+    expect(calls.onWrite).not.toHaveBeenCalled()
+        expect(textOf(view.root)).toContain('Предупреждения')
+
+    act(() => confirmButton(view, 'Записать в 1С').props.onClick())
+
+    expect(calls.onWrite).toHaveBeenCalledExactlyOnceWith(12)
+    expect(textOf(view.root)).not.toContain('Предупреждения')
+  })
+
+  it('drops the write when the user cancels', () => {
+    const calls = { onWrite: vi.fn() }
+    const view = create(<DocumentDraftDialog {...props(draft, calls)} />)
+
+    act(() => button(view, 'Записать в 1С').props.onClick())
+    act(() => button(view, 'Отмена').props.onClick())
+
+    expect(calls.onWrite).not.toHaveBeenCalled()
+    expect(textOf(view.root)).not.toContain('Предупреждения')
+  })
+
+  it('asks before re-recognizing and before removing the document', () => {
+    const calls = { onRetry: vi.fn(), onRemove: vi.fn(), onClose: vi.fn() }
+    const view = create(<DocumentDraftDialog {...props(draft, calls)} />)
+
+    act(() => button(view, 'Распознать снова').props.onClick())
+    expect(calls.onRetry).not.toHaveBeenCalled()
+    act(() => confirmButton(view, 'Распознать снова').props.onClick())
+    expect(calls.onRetry).toHaveBeenCalledExactlyOnceWith(12)
+
+    act(() => button(view, 'Удалить').props.onClick())
+    expect(calls.onRemove).not.toHaveBeenCalled()
+    act(() => confirmButton(view, 'Удалить').props.onClick())
+    expect(calls.onRemove).toHaveBeenCalledExactlyOnceWith(12)
+    expect(calls.onClose).toHaveBeenCalledOnce()
+  })
+})
+
 function createDialog(document: DocumentDraft | undefined) {
   return create(<DocumentDraftDialog {...props(document)} />)
 }
 
-function props(document: DocumentDraft | undefined) {
+type View = ReturnType<typeof create>
+
+function textOf(node: ReactTestInstance | string): string {
+  return typeof node === 'string' ? node : node.children.map(textOf).join('')
+}
+
+function buttons(view: View, label: string) {
+  return view.root.findAll((node) => node.type === 'button' && textOf(node).includes(label))
+}
+
+function button(view: View, label: string) {
+  return buttons(view, label)[0]
+}
+
+function confirmButton(view: View, label: string) {
+  return buttons(view, label).at(-1)!
+}
+
+function props(document: DocumentDraft | undefined, calls: Partial<Record<'onWrite' | 'onRetry' | 'onRemove' | 'onClose', () => void>> = {}) {
   return {
     document,
     pending: undefined,
@@ -58,5 +120,6 @@ function props(document: DocumentDraft | undefined) {
     onCreateCounterparty: () => undefined,
     onWrite: () => undefined,
     onRemove: () => undefined,
+    ...calls,
   }
 }

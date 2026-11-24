@@ -1,0 +1,36 @@
+.ui-confirm-details {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0 0;
+}
+
+.ui-confirm-details div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--app-soft);
+}
+
+.ui-confirm-details dt {
+  color: var(--app-muted);
+}
+
+.ui-confirm-details dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.ui-confirm-danger {
+  border-color: var(--app-error);
+  background: var(--app-error);
+  color: var(--color-surface);
+}
+
+.ui-confirm-danger:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}

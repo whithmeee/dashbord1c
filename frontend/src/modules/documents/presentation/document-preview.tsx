@@ -1,6 +1,6 @@
 import type { DocumentData, DocumentMatch, DocumentParty } from '../domain/document-draft'
 import { kindOf } from '../domain/document-kinds'
-import { formatDocumentAmount } from './document-status'
+import { formatDocumentAmount, formatDocumentDate } from './document-status'
 import './document-preview.css'
 
 const matchLabels: Record<DocumentMatch, string> = {
@@ -20,7 +20,7 @@ export function DocumentPreview({ data }: { data: DocumentData }) {
     <article className="document-preview" data-testid="document-preview">
       <header>
         <span>{kind.label}</span>
-        <h3>№ {data.number || '—'} от {formatDate(data.date)}</h3>
+        <h3>№ {data.number || '—'} от {formatDocumentDate(data.date)}</h3>
       </header>
       <div className="document-preview-parties">
         <Party title={kind.counterpartyLabel} party={data.counterparty} />
@@ -31,7 +31,7 @@ export function DocumentPreview({ data }: { data: DocumentData }) {
       </p>
       {kind.correction && (
         <p className="document-preview-contract">
-          Исходный документ: № {data.baseDocument.number || '—'} от {formatDate(data.baseDocument.date)} <MatchBadge match={data.baseDocument.match} />
+          Исходный документ: № {data.baseDocument.number || '—'} от {formatDocumentDate(data.baseDocument.date)} <MatchBadge match={data.baseDocument.match} />
         </p>
       )}
       {kind.hasItems && (
@@ -81,9 +81,4 @@ function Party({ title, party }: { title: string; party: DocumentParty }) {
 
 function MatchBadge({ match }: { match: DocumentMatch }) {
   return <em className={`document-preview-match document-preview-match-${match}`}>{matchLabels[match]}</em>
-}
-
-function formatDate(value: string): string {
-  const [year, month, day] = value.split('-')
-  return year && month && day ? `${day}.${month}.${year}` : '—'
 }

@@ -12,6 +12,11 @@ export function documentStatus(document: DocumentDraft): { label: string; tone: 
   return { label: 'Готов к записи', tone: 'ready' }
 }
 
+export function formatDocumentDate(value: string): string {
+  const [year, month, day] = value.split('-')
+  return year && month && day ? `${day}.${month}.${year}` : '—'
+}
+
 export function formatDocumentAmount(value: number): string {
   return new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value)
 }
