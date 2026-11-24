@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { AdminGateway } from '../domain/admin-gateway'
 import { AdminStore } from '../application/admin-store'
 import type { AdminRecord, Resource } from '../domain/admin'
+import { reportRows } from '../domain/connection-report'
 
 type Action =
   { kind: 'edit' | 'delete' | 'reset'; item: AdminRecord } | { kind: 'create' }
@@ -19,7 +20,7 @@ export function useAdminResource(
   const [params, setParams] = useState<Record<string, string>>({ page: '1' })
   const [action, setAction] = useState<Action>()
   const [secret, setSecret] = useState<string>()
-  const [info, setInfo] = useState<{ title: string; rows: string[] }>()
+  const [info, setInfo] = useState<{ title: string; rows: readonly string[] }>()
   const alive = useRef(true)
   const [lifecycle] = useState(() => ({ revision: 0 }))
   useEffect(() => {
@@ -74,9 +75,12 @@ export function useAdminResource(
   }
   function test(item: AdminRecord) {
     void run(async () => {
-      await gateway.test(item.id)
+      const report = await gateway.test(item.id)
       if (alive.current)
-        setInfo({ title: item.name, rows: ['Соединение с 1С подтверждено.'] })
+        setInfo({
+          title: `Проверка базы: ${item.name}`,
+          rows: reportRows(report),
+        })
     })
   }
   return {

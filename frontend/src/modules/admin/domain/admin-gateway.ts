@@ -1,3 +1,4 @@
+import type { ConnectionReport } from './connection-report'
 import type { AdminRecord, CompanyOption, Input, Page, Resource, Statistics } from './admin'
 
 export interface AdminGateway {
@@ -20,7 +21,7 @@ export interface AdminGateway {
     signal?: AbortSignal,
   ): Promise<(AdminRecord & { login: string; position: string })[]>
   companyOptions(signal?: AbortSignal): Promise<CompanyOption[]>
-  test(id: number): Promise<void>
+  test(id: number): Promise<ConnectionReport>
   statistics(
     params: Record<string, string>,
     signal?: AbortSignal,

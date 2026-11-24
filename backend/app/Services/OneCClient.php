@@ -73,7 +73,7 @@ class OneCClient
         }
 
         if ($response->failed()) {
-            throw new OneCException("1С ответила ошибкой {$response->status()} на запрос описания схемы.");
+            throw new OneCException("1С ответила ошибкой {$response->status()} на запрос описания схемы.", $response->status());
         }
     }
 
@@ -164,8 +164,8 @@ class OneCClient
             $message = "1С ответила ошибкой {$response->status()} на запрос {$entity}.";
 
             throw in_array($response->status(), [400, 404], true)
-                ? new OneCRejectedException($message)
-                : new OneCException($message);
+                ? new OneCRejectedException($message, $response->status())
+                : new OneCException($message, $response->status());
         }
 
         return $response->json('value') ?? [];

@@ -23,6 +23,19 @@ class OneCSchemaIndex
         return $this->loaded[$id] ??= $this->cached($client, "onec:{$id}:schema");
     }
 
+    public function refresh(OneCClient $client): array
+    {
+        $id = $client->integrationId();
+
+        foreach (['schema', 'schema-refs', 'schema-warehouse-refs-v1', 'schema-enums-v1'] as $suffix) {
+            Cache::forget("onec:{$id}:{$suffix}");
+        }
+
+        unset($this->loaded[$id]);
+
+        return $this->load($client);
+    }
+
     public function unitCatalogs(OneCClient $client): array
     {
         return $this->stored($client, 'schema-refs');

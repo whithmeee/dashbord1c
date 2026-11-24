@@ -23,6 +23,17 @@ class ConfigurationProfiles
     }
 
     /**
+     * What the closest known configuration still lacks in the schema.
+     *
+     * @param  array<string, array<string, string>>  $schema
+     * @return list<string>
+     */
+    public function missing(array $schema): array
+    {
+        return array_values(array_diff($this->all()[0]->requiredEntities(), array_keys($schema)));
+    }
+
+    /**
      * @throws DocumentException
      */
     public function byKey(string $key): ConfigurationProfile

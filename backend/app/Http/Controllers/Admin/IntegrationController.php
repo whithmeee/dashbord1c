@@ -7,10 +7,10 @@ use App\Http\Requests\Admin\StoreIntegrationRequest;
 use App\Http\Requests\Admin\UpdateIntegrationRequest;
 use App\Http\Resources\IntegrationResource;
 use App\Models\Integration;
+use App\Services\Connection\ConnectionInspector;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\Http;
 
 class IntegrationController extends Controller
 {
@@ -52,38 +52,8 @@ class IntegrationController extends Controller
         return response()->json(null, 204);
     }
 
-    public function testConnection(Integration $integration): JsonResponse
+    public function testConnection(Integration $integration, ConnectionInspector $inspector): JsonResponse
     {
-        try {
-            $url = rtrim($integration->odata_url, '/').'/Catalog_Номенклатура';
-
-            $response = Http::withBasicAuth($integration->login, $integration->password)
-                ->acceptJson()
-                ->get($url, [
-                    '$format' => 'json',
-                    '$top' => 5,
-                ]);
-
-            if ($response->successful()) {
-                return response()->json([
-                    'status' => 'success',
-                    'message' => 'Связь с 1С успешно установлена!',
-                    'data' => $response->json(),
-                ]);
-            }
-
-            return response()->json([
-                'status' => 'error',
-                'message' => '1С ответила с ошибкой',
-                'code' => $response->status(),
-                'body' => $response->body(),
-            ], 500);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Не удалось достучаться до 1С: '.$e->getMessage(),
-            ], 500);
-        }
+        return response()->json($inspector->inspect($integration));
     }
 }

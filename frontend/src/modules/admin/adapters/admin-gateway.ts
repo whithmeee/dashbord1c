@@ -8,6 +8,7 @@ import {
   type Page,
   type Statistics,
 } from '../domain/admin'
+import { mapConnectionReport } from '../domain/connection-report-mapper'
 
 export function createAdminGateway(client: ApiClient): AdminGateway {
   const path = (resource: Resource, id?: number) =>
@@ -106,11 +107,9 @@ export function createAdminGateway(client: ApiClient): AdminGateway {
       })
     },
     async test(id: number) {
-      const dto = record(
+      return mapConnectionReport(
         await client.get<unknown>(path('integrations', id) + '/test'),
       )
-      if (dto.status !== 'success')
-        throw new Error('Подключение не подтверждено')
     },
     async statistics(
       params: Record<string, string>,

@@ -89,13 +89,31 @@ it('covers company and user CRUD, details, credentials and employee listing', as
     signal: undefined,
   })
 })
-it('discards diagnostic bodies and uses only explicit GET for 1C test', async () => {
-  const get = vi
-    .fn()
-    .mockResolvedValue({ status: 'success', data: { secret: 'do not expose' } })
+it('reads the inspection report of the base with an explicit GET and keeps only its checks', async () => {
+  const get = vi.fn().mockResolvedValue({
+    status: 'warning',
+    configuration: { key: 'accounting', label: 'Бухгалтерия предприятия' },
+    secret: 'do not expose',
+    checks: [
+      { key: 'connection', level: 'ok', title: 'Связь с 1С', message: 'Схема получена.', secret: 'x' },
+      { key: 'units', level: 'warning', title: 'Единицы измерения', message: 'Не опубликован.' },
+    ],
+  })
   const gateway = createAdminGateway({ get } as unknown as ApiClient)
-  expect(await gateway.test(9)).toBeUndefined()
+  expect(await gateway.test(9)).toEqual({
+    status: 'warning',
+    configuration: 'Бухгалтерия предприятия',
+    checks: [
+      { level: 'ok', title: 'Связь с 1С', message: 'Схема получена.' },
+      { level: 'warning', title: 'Единицы измерения', message: 'Не опубликован.' },
+    ],
+  })
   expect(get).toHaveBeenCalledExactlyOnceWith(
     '/admin-panel/integrations/9/test',
   )
+})
+it('rejects a malformed inspection report', async () => {
+  const get = vi.fn().mockResolvedValue({ status: 'success' })
+  const gateway = createAdminGateway({ get } as unknown as ApiClient)
+  await expect(gateway.test(9)).rejects.toThrow('Некорректный отчёт о подключении')
 })

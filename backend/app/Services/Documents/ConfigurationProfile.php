@@ -9,6 +9,11 @@ interface ConfigurationProfile
     public function label(): string;
 
     /**
+     * @return list<string>
+     */
+    public function requiredEntities(): array;
+
+    /**
      * @param  array<string, array<string, string>>  $schema
      */
     public function supports(array $schema): bool;

@@ -29,9 +29,14 @@ class AccountingProfile implements ConfigurationProfile
         return 'Бухгалтерия предприятия';
     }
 
+    public function requiredEntities(): array
+    {
+        return [self::ENTITIES['receipt'], 'Catalog_Контрагенты', 'Catalog_Организации'];
+    }
+
     public function supports(array $schema): bool
     {
-        return isset($schema[self::ENTITIES['receipt']], $schema['Catalog_Контрагенты'], $schema['Catalog_Организации']);
+        return array_diff($this->requiredEntities(), array_keys($schema)) === [];
     }
 
     public function entity(string $type, array $schema): ?string
