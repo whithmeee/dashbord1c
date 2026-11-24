@@ -93,7 +93,8 @@
   color: #79500d;
 }
 
-.document-preview-match-missing {
+.document-preview-match-missing,
+.document-preview-match-ambiguous {
   color: #8e3935;
 }
 

@@ -17,10 +17,24 @@ class UpdateDocumentDraftRequest extends FormRequest
             'data.date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'data.total' => ['sometimes', 'nullable', 'numeric'],
             'data.warehouse_key' => ['sometimes', 'nullable', 'string'],
-            'data.counterparty' => ['sometimes', 'array'],
-            'data.buyer' => ['sometimes', 'array'],
+            ...$this->partyRules('counterparty'),
+            ...$this->partyRules('buyer'),
             'data.items' => ['sometimes', 'array', 'max:50'],
             'data.items.*' => ['array'],
+        ];
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    private function partyRules(string $party): array
+    {
+        return [
+            "data.{$party}" => ['sometimes', 'array'],
+            "data.{$party}.name" => ['sometimes', 'nullable', 'string'],
+            "data.{$party}.inn" => ['sometimes', 'nullable', 'string'],
+            "data.{$party}.kpp" => ['sometimes', 'nullable', 'string'],
+            "data.{$party}.chosen_key" => ['sometimes', 'nullable', 'string', 'max:64'],
         ];
     }
 }

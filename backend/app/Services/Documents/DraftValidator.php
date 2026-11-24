@@ -50,6 +50,7 @@ class DraftValidator
     {
         return match ($party['match']) {
             'missing' => [$this->error($field, "{$label} «{$party['name']}» не найден в 1С. Нажмите «Создать контрагента» или добавьте его в справочник в 1С, затем нажмите «Сохранить и проверить».")],
+            PartyMatcher::AMBIGUOUS => [$this->error($field, "{$label} «{$party['name']}»: в 1С найдено несколько подходящих записей (дубли). Выберите нужную в списке под полями стороны.")],
             'matched' => [['level' => 'warning', 'field' => $field, 'message' => "{$label} подобран по неполному совпадению, проверьте."]],
             default => [],
         };

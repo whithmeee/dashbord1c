@@ -1,7 +1,7 @@
-import type { DocumentContract, DocumentData, DocumentKind, DocumentDraft, DocumentIssue, DocumentItem, DocumentMatch, DocumentParty, UnitChoice, WarehouseChoice } from './document-draft'
+import type { DocumentContract, DocumentData, DocumentKind, DocumentDraft, DocumentIssue, DocumentItem, DocumentMatch, DocumentParty, PartyCandidate, UnitChoice, WarehouseChoice } from './document-draft'
 import { array, boolean, choice, integer, nullableString, number, record, string } from './document-draft-reader'
 
-const matches = ['found', 'matched', 'missing'] as const
+const matches = ['found', 'matched', 'missing', 'ambiguous'] as const
 
 export function mapDocumentDrafts(value: unknown): readonly DocumentDraft[] {
   return array(value, 'documents').map(mapDocumentDraft)
@@ -82,7 +82,19 @@ function mapParty(value: unknown, path: string): DocumentParty {
     kpp: string(source.kpp, `${path}.kpp`),
     refKey: nullableString(source.ref_key, `${path}.ref_key`),
     catalogName: source.catalog_name === undefined ? null : nullableString(source.catalog_name, `${path}.catalog_name`),
+    chosenKey: optionalKey(source.chosen_key, `${path}.chosen_key`),
+    candidates: source.candidates === undefined ? [] : array(source.candidates, `${path}.candidates`).map((entry, index) => mapCandidate(entry, `${path}.candidates.${index}`)),
     match: mapMatch(source.match, `${path}.match`),
+  }
+}
+
+function mapCandidate(value: unknown, path: string): PartyCandidate {
+  const source = record(value, path)
+  return {
+    key: string(source.key, `${path}.key`),
+    name: string(source.name, `${path}.name`),
+    inn: string(source.inn, `${path}.inn`),
+    kpp: string(source.kpp, `${path}.kpp`),
   }
 }
 

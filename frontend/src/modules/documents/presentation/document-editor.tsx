@@ -7,7 +7,9 @@ import { assignWarehouse, NO_WAREHOUSE, warehouseOptions } from '../domain/docum
 import { kindOf } from '../domain/document-kinds'
 import { choicesOf, NO_UNIT, unitDiffers, unitOptions, withUnit } from '../domain/item-units'
 import { Select } from '../../../shared/ui/select'
+import { needsChoice, withChosen } from '../domain/party-candidates'
 import { DocumentAmountsFix } from './document-amounts-fix'
+import { PartyCandidates } from './party-candidates'
 
 export function DocumentEditor({ data, disabled, onSave }: {
   data: DocumentData
@@ -20,6 +22,12 @@ export function DocumentEditor({ data, disabled, onSave }: {
 
   function party(key: 'counterparty' | 'buyer', field: keyof Pick<DocumentParty, 'name' | 'inn' | 'kpp'>, next: string) {
     setValue((current) => ({ ...current, [key]: { ...current[key], [field]: next } }))
+  }
+
+  function choose(key: 'counterparty' | 'buyer', chosenKey: string) {
+    const next = { ...value, [key]: withChosen(value[key], chosenKey) }
+    setValue(next)
+    onSave(next)
   }
 
   function item(index: number, field: keyof Pick<DocumentItem, 'name' | 'quantity' | 'price' | 'amount'>, next: string) {
@@ -72,8 +80,8 @@ export function DocumentEditor({ data, disabled, onSave }: {
         <Field label="Дата"><DatePicker ariaLabel="Дата документа" value={value.date} onValueChange={(date) => setValue({ ...value, date })} /></Field>
         <Field label="Сумма"><input type="number" min="0" step="0.01" value={value.total} onChange={(event) => setValue({ ...value, total: numeric(event.target.value) })} /></Field>
       </div>
-      <PartyFields title={kindOf(value).counterpartyLabel} party={value.counterparty} onChange={(field, next) => party('counterparty', field, next)} />
-      <PartyFields title={kindOf(value).organizationLabel} party={value.buyer} onChange={(field, next) => party('buyer', field, next)} />
+      <PartyFields title={kindOf(value).counterpartyLabel} party={value.counterparty} onChange={(field, next) => party('counterparty', field, next)} onChoose={(chosen) => choose('counterparty', chosen)} />
+      <PartyFields title={kindOf(value).organizationLabel} party={value.buyer} onChange={(field, next) => party('buyer', field, next)} onChoose={(chosen) => choose('buyer', chosen)} />
       {value.warehouseMode === 'header' && (
         <WarehouseField
           label="Склад для всех позиций"
@@ -146,10 +154,11 @@ function UnitField({ item, index, editable, options, onChange }: {
   )
 }
 
-function PartyFields({ title, party, onChange }: {
+function PartyFields({ title, party, onChange, onChoose }: {
   title: string
   party: DocumentParty
   onChange: (field: 'name' | 'inn' | 'kpp', value: string) => void
+  onChoose: (key: string) => void
 }) {
   return (
     <section className="document-editor-party">
@@ -159,6 +168,7 @@ function PartyFields({ title, party, onChange }: {
         <Field label="ИНН"><input value={party.inn} onChange={(event) => onChange('inn', event.target.value)} /></Field>
         <Field label="КПП"><input value={party.kpp} onChange={(event) => onChange('kpp', event.target.value)} /></Field>
       </div>
+      {needsChoice(party) && <PartyCandidates party={party} onChoose={onChoose} />}
     </section>
   )
 }

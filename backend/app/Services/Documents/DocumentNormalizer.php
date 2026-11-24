@@ -32,6 +32,7 @@ class DocumentNormalizer
             'name' => $this->text($party['name'] ?? null),
             'inn' => preg_replace('/\D/', '', $this->text($party['inn'] ?? null)),
             'kpp' => preg_replace('/\D/', '', $this->text($party['kpp'] ?? null)),
+            'chosen_key' => $this->key($party['chosen_key'] ?? null),
             'ref_key' => null,
             'match' => 'missing',
         ];

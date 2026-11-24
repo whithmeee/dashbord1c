@@ -7,6 +7,7 @@ const matchLabels: Record<DocumentMatch, string> = {
   found: 'Найден в 1С',
   matched: 'Подобран, проверьте',
   missing: 'Нет в 1С',
+  ambiguous: 'Несколько в 1С, выберите',
 }
 
 export function DocumentPreview({ data }: { data: DocumentData }) {

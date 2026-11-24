@@ -34,8 +34,8 @@ describe('document HTTP gateway', () => {
         date: '2026-11-10',
         total: 1000,
         warehouse_key: null,
-        counterparty: { name: 'ООО Ромашка', inn: '7701234567', kpp: '' },
-        buyer: { name: 'ООО Осминог', inn: '7799999999', kpp: '' },
+        counterparty: { name: 'ООО Ромашка', inn: '7701234567', kpp: '', chosen_key: null },
+        buyer: { name: 'ООО Осминог', inn: '7799999999', kpp: '', chosen_key: null },
         items: [{
           name: 'Болт М8',
           quantity: 10,

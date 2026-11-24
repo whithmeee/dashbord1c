@@ -77,8 +77,8 @@ function toSpecRequest(spec: NomenclatureSpec): Record<string, unknown> {
   return { index: spec.index, kind_key: spec.kindKey, unit_key: spec.unitKey, vat_rate: spec.vatRate }
 }
 
-function toParty(party: DocumentData['counterparty']): Record<string, string> {
-  return { name: party.name, inn: party.inn, kpp: party.kpp }
+function toParty(party: DocumentData['counterparty']): Record<string, string | null> {
+  return { name: party.name, inn: party.inn, kpp: party.kpp, chosen_key: party.chosenKey }
 }
 
 export const documentGateway = createHttpDocumentGateway(api)

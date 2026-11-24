@@ -13,7 +13,7 @@ class CounterpartyCreator
 
     public function __construct(
         private readonly OneCSchemaIndex $schemaIndex,
-        private readonly DocumentResolver $resolver,
+        private readonly PartyMatcher $parties,
         private readonly CounterpartyLegalTypes $legalTypes,
     ) {}
 
@@ -36,7 +36,7 @@ class CounterpartyCreator
             throw new DocumentException('В базе 1С нет справочника контрагентов.');
         }
 
-        if ($this->resolver->counterparty($client, $party)['match'] !== 'missing') {
+        if ($this->parties->counterparty($client, $party)['match'] !== 'missing') {
             return;
         }
 

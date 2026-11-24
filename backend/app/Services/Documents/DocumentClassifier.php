@@ -18,7 +18,7 @@ class DocumentClassifier
         'act' => '/\bакт\b/iu',
     ];
 
-    public function __construct(private readonly DocumentResolver $resolver) {}
+    public function __construct(private readonly PartyMatcher $parties) {}
 
     /**
      * Decide the kind of the document and orient its parties towards the organization of the base.
@@ -34,8 +34,8 @@ class DocumentClassifier
 
         $seller = (array) ($raw['seller'] ?? []);
         $buyer = (array) ($raw['buyer'] ?? []);
-        $sellerOwn = $this->resolver->isOwnOrganization($client, $seller);
-        $buyerOwn = $this->resolver->isOwnOrganization($client, $buyer);
+        $sellerOwn = $this->parties->isOwnOrganization($client, $seller);
+        $buyerOwn = $this->parties->isOwnOrganization($client, $buyer);
         $direction = $sellerOwn && ! $buyerOwn ? DocumentKind::SALE : DocumentKind::PURCHASE;
         $kind = $this->kind($this->form($text, (string) ($raw['form'] ?? '')), (string) ($raw['items_kind'] ?? ''), $direction);
 

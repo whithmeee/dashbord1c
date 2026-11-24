@@ -1,8 +1,15 @@
 export type DocumentStatus = 'draft' | 'written'
 export type DocumentType = string
-export type DocumentMatch = 'found' | 'matched' | 'missing'
+export type DocumentMatch = 'found' | 'matched' | 'missing' | 'ambiguous'
 export type DocumentIssueLevel = 'error' | 'warning'
 export type WarehouseMode = 'none' | 'items' | 'header'
+
+export type PartyCandidate = {
+  readonly key: string
+  readonly name: string
+  readonly inn: string
+  readonly kpp: string
+}
 
 export type DocumentParty = {
   readonly name: string
@@ -10,6 +17,8 @@ export type DocumentParty = {
   readonly kpp: string
   readonly refKey: string | null
   readonly catalogName: string | null
+  readonly chosenKey: string | null
+  readonly candidates: readonly PartyCandidate[]
   readonly match: DocumentMatch
 }
 

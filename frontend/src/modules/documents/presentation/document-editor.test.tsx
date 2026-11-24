@@ -18,6 +18,32 @@ describe('document editor calendar', () => {
   })
 })
 
+describe('document editor duplicates', () => {
+  const duplicates = {
+    ...draftResponse.data.counterparty,
+    ref_key: null,
+    match: 'ambiguous',
+    candidates: [
+      { key: 'supplier-1', name: 'Ромашка', inn: '7701234567', kpp: '' },
+      { key: 'supplier-2', name: 'Ромашка (старая)', inn: '7701234567', kpp: '' },
+    ],
+  }
+
+  it('offers the records of the base when the supplier is duplicated', () => {
+    const draft = mapDocumentDraft({ ...draftResponse, data: { ...draftResponse.data, counterparty: duplicates } })
+    const html = renderToStaticMarkup(<DocumentEditor data={draft.data} disabled={false} onSave={() => undefined} />)
+
+    expect(html).toContain('В 1С найдено несколько записей')
+    expect(html).toContain('Выбрать запись из 1С')
+  })
+
+  it('does not offer a choice when every party is found once', () => {
+    const html = renderToStaticMarkup(<DocumentEditor data={mapDocumentDraft(draftResponse).data} disabled={false} onSave={() => undefined} />)
+
+    expect(html).not.toContain('Выбрать запись из 1С')
+  })
+})
+
 describe('document editor units', () => {
   it('renders a unit select for every item and the unit written in the document when it differs', () => {
     const draft = mapDocumentDraft({
