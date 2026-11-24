@@ -15,6 +15,8 @@ class AccountingProfile implements ConfigurationProfile
         'sale' => 'Document_РеализацияТоваровУслуг',
         'sale_services' => 'Document_РеализацияТоваровУслуг',
         'invoice_out' => 'Document_СчетНаОплатуПокупателю',
+        'return_to_supplier' => 'Document_ВозвратТоваровПоставщику',
+        'return_from_customer' => 'Document_ВозвратТоваровОтПокупателя',
     ];
 
     public function key(): string

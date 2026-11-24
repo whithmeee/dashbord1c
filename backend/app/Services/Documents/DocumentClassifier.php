@@ -11,6 +11,7 @@ class DocumentClassifier
     private const HEAD_LENGTH = 400;
 
     private const FORM_PATTERNS = [
+        'return' => '/возврат/iu',
         'upd' => '/универсальн\S*\s+передаточн\S*\s+документ|\bУПД\b/iu',
         'torg12' => '/товарн\S*\s+накладн\S*|торг-?\s?12/iu',
         'invoice' => '/сч[её]т\s+(на\s+оплату|№|\d)/iu',
@@ -65,6 +66,7 @@ class DocumentClassifier
         $sale = $direction === DocumentKind::SALE;
 
         return match (true) {
+            $form === 'return' => $sale ? 'return_to_supplier' : 'return_from_customer',
             $form === 'invoice' => $sale ? 'invoice_out' : 'invoice',
             $form === 'act' || $itemsKind === 'services' => $sale ? 'sale_services' : 'receipt_services',
             default => $sale ? 'sale' : 'receipt',

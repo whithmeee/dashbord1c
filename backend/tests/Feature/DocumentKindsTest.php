@@ -39,8 +39,12 @@ class DocumentKindsTest extends TestCase
             .'<Property Name="Организация_Key" Type="Edm.Guid"/><Property Name="Контрагент_Key" Type="Edm.Guid"/>'
             .'<Property Name="СуммаДокумента" Type="Edm.Decimal"/><Property Name="Комментарий" Type="Edm.String"/>';
         $types = '<EntityType Name="Document_РеализацияТоваровУслуг">'.$header.'<Property Name="НомерВходящегоДокумента" Type="Edm.String"/><Property Name="Склад_Key" Type="Edm.Guid"/></EntityType>'
+            .'<EntityType Name="Document_ВозвратТоваровПоставщику">'.$header.'<Property Name="Склад_Key" Type="Edm.Guid"/></EntityType>'
+            .'<EntityType Name="Document_ВозвратТоваровОтПокупателя">'.$header.'<Property Name="Склад_Key" Type="Edm.Guid"/></EntityType>'
             .'<EntityType Name="Document_СчетНаОплатуПокупателю">'.$header.'</EntityType>';
         $sets = '<EntitySet Name="Document_РеализацияТоваровУслуг" EntityType="StandardODATA.Document_РеализацияТоваровУслуг"/>'
+            .'<EntitySet Name="Document_ВозвратТоваровПоставщику" EntityType="StandardODATA.Document_ВозвратТоваровПоставщику"/>'
+            .'<EntitySet Name="Document_ВозвратТоваровОтПокупателя" EntityType="StandardODATA.Document_ВозвратТоваровОтПокупателя"/>'
             .'<EntitySet Name="Document_СчетНаОплатуПокупателю" EntityType="StandardODATA.Document_СчетНаОплатуПокупателю"/></EntityContainer>';
 
         return str_replace(['</EntityContainer>', '<EntityContainer'], [$sets, $types.'<EntityContainer'], FakeAccountingBase::METADATA);
@@ -221,5 +225,37 @@ class DocumentKindsTest extends TestCase
         $this->assertSame(1000, $body['СуммаДокумента']);
         $this->assertArrayNotHasKey('Товары', $body);
         $this->assertArrayNotHasKey('Услуги', $body);
+    }
+
+    public function test_a_return_note_issued_by_the_organization_is_a_return_to_the_supplier(): void
+    {
+        $this->fakeBase($this->reply('return', 'goods', self::OWN_INN, self::OTHER_INN));
+
+        $this->upload('Накладная на возврат товара № 4')
+            ->assertJsonPath('data.type', 'return_to_supplier')
+            ->assertJsonPath('data.counterparty.inn', self::OTHER_INN)
+            ->assertJsonPath('kind.counterparty_label', 'Поставщик')
+            ->assertJsonPath('kind.has_items', true);
+    }
+
+    public function test_a_return_note_sent_to_the_organization_is_a_return_from_the_customer(): void
+    {
+        $this->fakeBase($this->reply('return', 'goods', self::OTHER_INN, self::OWN_INN));
+
+        $this->upload('Накладная на возврат товара № 4')
+            ->assertJsonPath('data.type', 'return_from_customer')
+            ->assertJsonPath('data.counterparty.inn', self::OTHER_INN)
+            ->assertJsonPath('kind.counterparty_label', 'Покупатель');
+    }
+
+    public function test_a_return_to_the_supplier_is_written_into_its_own_document_with_the_goods_table(): void
+    {
+        $body = $this->written('Накладная на возврат товара № 4', $this->reply('return', 'goods', self::OWN_INN, self::OTHER_INN));
+
+        $this->assertSame('supplier-1', $body['Контрагент_Key']);
+        $this->assertSame('item-1', $body['Товары'][0]['Номенклатура_Key']);
+        $this->assertArrayNotHasKey('НомерВходящегоДокумента', $body);
+        $this->assertSame('Создан ассистентом из файла (№ 2 от 05.11.2026)', $body['Комментарий']);
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST' && str_contains(urldecode($request->url()), 'Document_ВозвратТоваровПоставщику'));
     }
 }

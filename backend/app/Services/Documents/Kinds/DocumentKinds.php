@@ -48,6 +48,8 @@ final class DocumentKinds
             new DocumentKind('invoice', 'Счёт на оплату от поставщика', 'Счёт', DocumentKind::PURCHASE, null, 'Поставщик', 'Организация-покупатель', false, false, true),
             new DocumentKind('sale', 'Реализация (УПД, накладная)', 'Реализация', DocumentKind::SALE, 'Товары', 'Покупатель', 'Организация-продавец', true, true, false),
             new DocumentKind('sale_services', 'Реализация услуг (акт)', 'Акт', DocumentKind::SALE, 'Услуги', 'Покупатель', 'Организация-продавец', false, false, false),
+            new DocumentKind('return_to_supplier', 'Возврат товаров поставщику', 'Возврат', DocumentKind::SALE, 'Товары', 'Поставщик', 'Организация-отправитель', true, true, false),
+            new DocumentKind('return_from_customer', 'Возврат товаров от покупателя', 'Возврат', DocumentKind::PURCHASE, 'Товары', 'Покупатель', 'Организация-получатель', true, true, false),
             new DocumentKind('invoice_out', 'Счёт на оплату покупателю', 'Счёт', DocumentKind::SALE, null, 'Покупатель', 'Организация-продавец', false, false, false),
         ];
 
