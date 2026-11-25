@@ -1,8 +1,4 @@
-www.assistent-ai.online {
-    redir https://assistent-ai.online{uri} permanent
-}
-
-assistent-ai.online {
+:80 {
     encode zstd gzip
     reverse_proxy app:10000
 }
