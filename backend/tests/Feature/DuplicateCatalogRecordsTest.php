@@ -115,6 +115,18 @@ class DuplicateCatalogRecordsTest extends TestCase
             && ($request->data()['ДоговорКонтрагента_Key'] ?? null) === 'contract-2');
     }
 
+    public function test_a_missing_contract_is_explained_with_the_parties_and_what_to_do(): void
+    {
+        $issues = $this->upload([self::ITEMS[0]], [])->assertCreated()->json('issues');
+        $warning = collect($issues)->firstWhere('field', 'contract');
+
+        $this->assertSame('warning', $warning['level']);
+        $this->assertStringContainsString('Договор контрагента не найден', $warning['message']);
+        $this->assertStringContainsString('«Ромашка»', $warning['message']);
+        $this->assertStringContainsString('«Наш»', $warning['message']);
+        $this->assertStringContainsString('Документ запишется без договора', $warning['message']);
+    }
+
     public function test_a_single_contract_is_linked_without_a_question(): void
     {
         $this->upload([self::ITEMS[0]], [self::CONTRACTS[0]])->assertCreated()

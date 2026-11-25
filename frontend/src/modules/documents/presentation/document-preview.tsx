@@ -27,7 +27,7 @@ export function DocumentPreview({ data }: { data: DocumentData }) {
         <Party title={kind.organizationLabel} party={data.buyer} />
       </div>
       <p className="document-preview-contract">
-        Договор: <MatchBadge match={data.contract.match} />
+        Договор контрагента: <MatchBadge match={data.contract.match} />
       </p>
       {kind.correction && (
         <p className="document-preview-contract">

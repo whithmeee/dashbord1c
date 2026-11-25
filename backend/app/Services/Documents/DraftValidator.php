@@ -38,16 +38,23 @@ class DraftValidator
         }
 
         if (($data['contract']['match'] ?? 'missing') === 'missing') {
-            $issues[] = ['level' => 'warning', 'field' => 'contract', 'message' => 'Договор не найден: создайте его в карточке контрагента в 1С и укажите в документе после записи.'];
+            $issues[] = ['level' => 'warning', 'field' => 'contract', 'message' => "Договор контрагента не найден. В справочнике 1С («Контрагенты → Договоры») нет договора между {$this->partyName($data['counterparty'])} и вашей организацией {$this->partyName($data['buyer'])}. Документ запишется без договора: перед проведением выберите договор в самом документе в 1С или заранее создайте его в карточке контрагента."];
         }
         if (($data['contract']['match'] ?? '') === CatalogLookup::AMBIGUOUS) {
-            $issues[] = $this->error('contract', 'У контрагента несколько договоров с этой организацией. Выберите нужный в списке под полями сторон.');
+            $issues[] = $this->error('contract', "У {$this->partyName($data['counterparty'])} несколько договоров с вашей организацией. Выберите нужный в списке «Договор» под полями сторон.");
         }
         if (($data['warehouse_invalid'] ?? false) === true) {
             $issues[] = $this->error('warehouse', 'Выбранный склад больше недоступен в 1С. Выберите склад заново.');
         }
 
         return $issues;
+    }
+
+    private function partyName(array $party): string
+    {
+        $name = trim((string) ($party['catalog_name'] ?? '')) ?: trim((string) ($party['name'] ?? ''));
+
+        return $name === '' ? 'стороной документа' : "«{$name}»";
     }
 
     private function basis(array $data): array
