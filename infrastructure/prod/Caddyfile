@@ -1,4 +1,17 @@
+{
+    auto_https disable_redirects
+}
+
 :80 {
     encode zstd gzip
     reverse_proxy app:10000
+}
+
+assistent-ai.online {
+    encode zstd gzip
+    reverse_proxy app:10000
+}
+
+www.assistent-ai.online {
+    redir https://assistent-ai.online{uri} permanent
 }
