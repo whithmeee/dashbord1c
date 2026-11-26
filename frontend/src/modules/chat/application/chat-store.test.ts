@@ -119,6 +119,55 @@ describe('createChatStore', () => {
     expect(store.getSnapshot().sending).toEqual({ status: 'idle' })
   })
 
+  it('keeps the history on screen and remembers the question while the answer is pending', async () => {
+    const pending = deferred<ChatMessage>()
+    const api = gateway({
+      listMessages: vi.fn().mockResolvedValue([userMessage]),
+      sendMessage: vi.fn().mockReturnValue(pending.promise),
+    })
+    const store = createChatStore(api)
+    await store.loadChats()
+    await store.selectChat(1)
+
+    const sending = store.sendMessage({ content: '  Покажи продажи  ' })
+
+    expect(store.getSnapshot().sending).toMatchObject({ status: 'sending', content: 'Покажи продажи', baseline: 1 })
+    expect(store.getSnapshot().messages).toMatchObject({ status: 'success', items: [userMessage] })
+
+    pending.resolve(assistantMessage)
+    await sending
+  })
+
+  it('refreshes the history after the answer without hiding the messages', async () => {
+    const reload = deferred<ChatMessage[]>()
+    const listMessages = vi.fn().mockResolvedValueOnce([]).mockReturnValueOnce(reload.promise)
+    const store = createChatStore(gateway({ listMessages }))
+    await store.loadChats()
+    await store.selectChat(1)
+
+    const sending = store.sendMessage({ content: 'Покажи продажи' })
+    await vi.waitFor(() => expect(listMessages).toHaveBeenCalledTimes(2))
+
+    expect(store.getSnapshot().messages.status).toBe('success')
+
+    reload.resolve([userMessage, assistantMessage])
+    await sending
+
+    expect(store.getSnapshot().messages).toMatchObject({ status: 'success', items: [userMessage, assistantMessage] })
+  })
+
+  it('reloads the history when the result of a sent question is unknown', async () => {
+    const error = new ApiError('Unknown result', { kind: 'network' })
+    const listMessages = vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([userMessage])
+    const store = createChatStore(gateway({ sendMessage: vi.fn().mockRejectedValue(error), listMessages }))
+    await store.loadChats()
+    await store.selectChat(1)
+
+    await store.sendMessage({ content: 'Покажи продажи' })
+
+    await vi.waitFor(() => expect(store.getSnapshot().messages).toMatchObject({ items: [userMessage] }))
+  })
+
   it('blocks duplicate sends and empty messages', async () => {
     const pending = deferred<ChatMessage>()
     const api = gateway({ sendMessage: vi.fn().mockReturnValue(pending.promise) })

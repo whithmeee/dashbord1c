@@ -125,13 +125,14 @@ export function createChatStore(
       : loadMessages(state.selectedChatId).then(() => undefined)
   }
 
-  function loadMessages(chatId: number): Promise<boolean> {
+  function loadMessages(chatId: number, silent = false): Promise<boolean> {
     const operationRevision = revision
     const selectionRevision = ++messageRevision
     messageController?.abort()
     const controller = new AbortController()
     messageController = controller
-    publish({ ...state, messages: { status: 'loading', chatId } })
+    const keepsMessages = silent && state.messages.status === 'success' && state.messages.chatId === chatId
+    if (!keepsMessages) publish({ ...state, messages: { status: 'loading', chatId } })
     const request = gateway.listMessages(chatId, { signal: controller.signal })
       .then((items) => {
         if (!current(operationRevision) || selectionRevision !== messageRevision || state.selectedChatId !== chatId) return false

@@ -10,7 +10,7 @@ type SendingContext = {
   revision(): number
   reset(): void
   session: { expireSession(): void }
-  loadMessages(id: number): Promise<boolean>
+  loadMessages(id: number, silent?: boolean): Promise<boolean>
   messageError(): Error
 }
 
@@ -28,7 +28,13 @@ export function createChatSending(gateway: ChatGateway, context: SendingContext)
     const operationRevision = context.revision()
     controller = new AbortController()
     const requestId = createRequestId()
-    context.publish({ ...context.getState(), sending: { status: 'sending', requestId } })
+    const loaded = context.getState().messages
+    context.publish({ ...context.getState(), sending: {
+      status: 'sending',
+      requestId,
+      content,
+      baseline: loaded.status === 'success' ? loaded.items.length : 0,
+    } })
     const activeController = controller
     const activeRequest = gateway.sendMessage(chatId, { content }, {
       signal: activeController.signal,
@@ -36,7 +42,7 @@ export function createChatSending(gateway: ChatGateway, context: SendingContext)
     })
       .then(async () => {
         if (!context.current(operationRevision) || context.getState().selectedChatId !== chatId) return
-        const loaded = await context.loadMessages(chatId)
+        const loaded = await context.loadMessages(chatId, true)
         if (context.current(operationRevision) && context.getState().selectedChatId === chatId) {
           context.publish({
             ...context.getState(),
@@ -57,6 +63,7 @@ export function createChatSending(gateway: ChatGateway, context: SendingContext)
           requestId,
           operationStatus: operationStatus(error),
         } })
+        if (operationStatus(error) !== undefined) void context.loadMessages(chatId, true)
       })
       .finally(() => {
         if (request === activeRequest) {

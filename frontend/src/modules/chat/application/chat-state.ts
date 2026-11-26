@@ -15,7 +15,12 @@ export type ChatMessagesState =
 
 export type ChatSendingState =
   | { readonly status: 'idle' }
-  | { readonly status: 'sending'; readonly requestId: string }
+  | {
+      readonly status: 'sending'
+      readonly requestId: string
+      readonly content: string
+      readonly baseline: number
+    }
   | {
       readonly status: 'error'
       readonly error: Error

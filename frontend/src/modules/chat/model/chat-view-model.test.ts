@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../../../shared/api'
 import type { ChatMessage } from '../domain/chat'
-import { getChatErrorMessage, mapChatMessagesToView } from './chat-view-model'
+import { getChatErrorMessage, mapChatMessagesToView, mapChatStateToView } from './chat-view-model'
 
 const message: ChatMessage = {
   id: 4,
@@ -41,5 +41,26 @@ describe('chat view model', () => {
     [502, 'Не удалось получить ответ. Обновите историю позже.'],
   ])('maps HTTP %s to a safe message', (status, expected) => {
     expect(getChatErrorMessage(new ApiError('technical', { kind: 'http', status }))).toBe(expected)
+  })
+})
+
+describe('chat state view with a pending question', () => {
+  const sent = { ...message, id: 3, role: 'user' as const, content: 'Раньше', widget: null }
+  const sending = { status: 'sending' as const, requestId: 'req-1', content: 'График доходов за 2026 год', baseline: 1 }
+
+  it('shows the question as a user message right after sending', () => {
+    const view = mapChatStateToView({ messages: { status: 'success', chatId: 2, items: [sent] }, sending })
+
+    expect(view.map((item) => [item.author, item.text])).toEqual([['user', 'Раньше'], ['user', 'График доходов за 2026 год']])
+  })
+
+  it('does not duplicate the question once the history contains it', () => {
+    const view = mapChatStateToView({ messages: { status: 'success', chatId: 2, items: [sent, { ...sent, id: 4, content: 'График доходов за 2026 год' }, message] }, sending })
+
+    expect(view.map((item) => item.text)).toEqual(['Раньше', 'График доходов за 2026 год', 'Готово'])
+  })
+
+  it('shows only the history when nothing is being sent', () => {
+    expect(mapChatStateToView({ messages: { status: 'success', chatId: 2, items: [sent] }, sending: { status: 'idle' } })).toHaveLength(1)
   })
 })

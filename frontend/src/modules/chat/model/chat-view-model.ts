@@ -1,4 +1,5 @@
 import { ApiError, describeError } from '../../../shared/api'
+import type { ChatState } from '../application/chat-state'
 import type { ChatMessage as DomainChatMessage } from '../domain/chat'
 
 export type ChatMessageAuthor = 'assistant' | 'user'
@@ -21,6 +22,18 @@ export function mapChatMessagesToView(messages: readonly DomainChatMessage[]): r
     text: message.content ?? '',
     ...(message.role === 'assistant' ? { widget: message.widget } : {}),
   }))
+}
+
+export function mapChatStateToView(state: Pick<ChatState, 'messages' | 'sending'>): readonly ChatMessage[] {
+  const loaded = state.messages.status === 'success' ? state.messages.items : []
+  const view = mapChatMessagesToView(loaded)
+  const { sending } = state
+
+  if (sending.status !== 'sending' || state.messages.status !== 'success' || loaded.length !== sending.baseline) {
+    return view
+  }
+
+  return [...view, { id: `pending-${sending.requestId}`, author: 'user', text: sending.content }]
 }
 
 export function prepareChatDraft(draft: string): ChatDraftDecision {

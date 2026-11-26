@@ -12,7 +12,7 @@ import { integrationsStore, resetIntegrations } from '../../integrations/integra
 import type { IntegrationsState } from '../../integrations/application/integrations-store'
 import { chatStore } from '../chat-runtime'
 import type { ChatState } from '../application/chat-store'
-import { mapChatMessagesToView, prepareChatDraft } from '../model/chat-view-model'
+import { mapChatStateToView, prepareChatDraft } from '../model/chat-view-model'
 import type { ChatMessage } from '../model/chat-message'
 
 export function useChat(enabled = true) {
@@ -58,13 +58,22 @@ export function useChat(enabled = true) {
   const sendMessage = useCallback(async () => {
     const decision = prepareChatDraft(draft)
     if (decision.kind === 'empty') return
-    if (chatStore.getSnapshot().selectedChatId === undefined) {
-      if (selectedIntegrationId === undefined) return
-      await chatStore.createChat({ integrationId: selectedIntegrationId })
-      if (chatStore.getSnapshot().selectedChatId === undefined) return
+    const needsChat = chatStore.getSnapshot().selectedChatId === undefined
+    if (needsChat && selectedIntegrationId === undefined) return
+
+    setDraft('')
+    const restoreDraft = () => setDraft((current) => current || decision.text)
+    if (needsChat) {
+      await chatStore.createChat({ integrationId: selectedIntegrationId! })
+      if (chatStore.getSnapshot().selectedChatId === undefined) {
+        restoreDraft()
+        return
+      }
     }
+
     await chatStore.sendMessage({ content: decision.text })
-    if (chatStore.getSnapshot().sending.status === 'idle') setDraft('')
+    const { sending } = chatStore.getSnapshot()
+    if (sending.status === 'error' && sending.operationStatus === undefined) restoreDraft()
   }, [draft, selectedIntegrationId])
 
   const submitMessage = useCallback((event: FormEvent<HTMLFormElement>) => {
@@ -117,7 +126,7 @@ function chatItems(state: ChatState) {
 }
 
 function viewMessages(state: ChatState): readonly ChatMessage[] {
-  return state.messages.status === 'success' ? mapChatMessagesToView(state.messages.items) : []
+  return mapChatStateToView(state)
 }
 
 function getSessionKey(state: ReturnType<typeof authSessionStore.getSnapshot>): string | undefined {
