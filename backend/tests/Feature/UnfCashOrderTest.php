@@ -63,6 +63,51 @@ class UnfCashOrderTest extends TestCase
         Http::assertNotSent(fn (Request $request): bool => $request->method() === 'POST' && str_contains(urldecode($request->url()), 'Document_'));
     }
 
+    public function test_cash_drafts_use_only_the_selected_company_database(): void
+    {
+        $entity = 'Document_ПоступлениеВКассу';
+        $this->fakeBase(true, $entity, 'ОтПокупателя');
+        $first = Integration::factory()->for(Company::factory())->create(['odata_url' => 'https://first.test/odata']);
+        $second = Integration::factory()->for(Company::factory())->create(['odata_url' => 'https://second.test/odata']);
+        $firstId = $this->upload('Приходный кассовый ордер', $first)->assertAccepted()->assertJsonPath('data.cash.cash_key', 'cash-1')->json('id');
+        $this->postJson("/api/documents/{$firstId}/write")->assertOk();
+        $secondId = $this->upload('Приходный кассовый ордер', $second)->assertAccepted()->assertJsonPath('data.cash.cash_key', 'second-cash-1')->json('id');
+        $this->postJson("/api/documents/{$firstId}/write")->assertForbidden();
+        $this->postJson('/api/documents', ['integration_id' => $first->id])->assertJsonValidationErrors('integration_id');
+        $this->postJson("/api/documents/{$secondId}/write")->assertOk();
+
+        foreach (['first.test' => '', 'second.test' => 'second-'] as $host => $prefix) {
+            [$request] = Http::recorded(fn (Request $request): bool => $request->method() === 'POST'
+                && parse_url($request->url(), PHP_URL_HOST) === $host
+                && str_contains(urldecode($request->url()), $entity.'?'))->sole();
+            $this->assertSame($prefix.'org', $request['Организация_Key']);
+            $this->assertSame($prefix.'party', $request['Контрагент_Key']);
+            $this->assertSame($prefix.'cash-1', $request['Касса_Key']);
+            $this->assertSame($prefix.'rub', $request['ВалютаДенежныхСредств_Key']);
+            $this->assertSame($prefix.'contract', $request['РасшифровкаПлатежа'][0]['Договор_Key']);
+            $this->assertSame($prefix.'vat-20', $request['РасшифровкаПлатежа'][0]['СтавкаНДС_Key']);
+        }
+    }
+
+    public function test_cash_draft_requires_recheck_after_switching_the_connection(): void
+    {
+        $this->fakeBase(true, 'Document_ПоступлениеВКассу', 'ОтПокупателя');
+        $integration = Integration::factory()->for(Company::factory())->create();
+        $draft = $this->upload('Приходный кассовый ордер', $integration)->assertAccepted()
+            ->assertJsonMissingPath('data.cash_connection')->assertJsonPath('ready', true)->json();
+        $integration->update(['odata_url' => 'https://second.test/odata']);
+        $url = '/api/documents/'.$draft['id'];
+
+        $this->postJson($url.'/write')->assertUnprocessable()
+            ->assertJsonPath('message', 'Подключение к 1С изменилось. Сохраните и проверьте черновик заново.');
+        $this->postJson($url.'/contract')->assertUnprocessable()->assertJsonPath('message', 'Подключение к 1С изменилось. Сохраните и проверьте черновик заново.');
+        Http::assertNotSent(fn (Request $request): bool => $request->method() === 'POST' && parse_url($request->url(), PHP_URL_HOST) === 'second.test');
+
+        $this->patchJson($url, ['data' => $draft['data']])->assertOk()
+            ->assertJsonPath('ready', true)->assertJsonPath('data.cash.cash_key', 'second-cash-1');
+        $this->postJson($url.'/write')->assertOk();
+    }
+
     public static function orders(): array
     {
         return [
@@ -71,11 +116,11 @@ class UnfCashOrderTest extends TestCase
         ];
     }
 
-    private function upload(string $title)
+    private function upload(string $title, ?Integration $integration = null)
     {
-        $company = Company::factory()->create();
-        $integration = Integration::factory()->for($company)->create();
-        $this->actingAs($company, 'company');
+        $integration ??= Integration::factory()->for(Company::factory())->create();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($integration->company, 'company');
 
         return $this->post('/api/documents', [
             'integration_id' => $integration->id,
@@ -105,8 +150,10 @@ class UnfCashOrderTest extends TestCase
                 'vat_rate' => '20%',
             ],
         ];
-        Http::fake(function (Request $request) use ($metadata, $document, $cashCount) {
+        $cashOnly = preg_replace('/<EntitySet Name="(?:Catalog_Номенклатура|Document_ПриходнаяНакладная)"[^>]*\/>/u', '', $metadata);
+        Http::fake(function (Request $request) use ($metadata, $cashOnly, $document, $cashCount) {
             $url = urldecode($request->url());
+            $second = parse_url($url, PHP_URL_HOST) === 'second.test';
             $rows = match (true) {
                 str_contains($url, 'Catalog_Организации?') => [['Ref_Key' => 'org', 'Description' => 'Своя организация']],
                 str_contains($url, 'Catalog_Контрагенты?') => [['Ref_Key' => 'party', 'Description' => 'Контрагент']],
@@ -117,8 +164,12 @@ class UnfCashOrderTest extends TestCase
                 default => [],
             };
 
+            if ($second) {
+                $rows = array_map(fn (array $row): array => ['Ref_Key' => 'second-'.$row['Ref_Key']] + $row, $rows);
+            }
+
             return match (true) {
-                str_contains($url, '$metadata') => Http::response($metadata),
+                str_contains($url, '$metadata') => Http::response($second ? $cashOnly : $metadata),
                 str_contains($url, 'deepseek') => Http::response(['choices' => [['message' => ['content' => json_encode($document, JSON_THROW_ON_ERROR)]]]]),
                 $request->method() === 'POST' => Http::response(['Ref_Key' => 'created', 'Number' => '001'], 201),
                 default => Http::response(['value' => $rows]),
@@ -137,7 +188,7 @@ class UnfCashOrderTest extends TestCase
             $entity.'_РасшифровкаПлатежа' => ['Договор_Key', 'LineNumber', 'СуммаПлатежа', 'СуммаРасчетов', 'СтавкаНДС_Key', 'СуммаНДС'],
             'Catalog_Кассы' => ['Ref_Key', 'Description', 'DeletionMark'],
             'Catalog_Валюты' => ['Ref_Key', 'Code'],
-            'Catalog_СтавкиНДС' => ['Ref_Key'],
+            'Catalog_СтавкиНДС' => ['Ref_Key'], 'Catalog_ДоговорыКонтрагентов' => ['Ref_Key'],
         ] as $name => $properties) {
             $types .= "<EntityType Name=\"{$name}\">".implode('', array_map(fn ($property) => "<Property Name=\"{$property}\" Type=\"Edm.String\"/>", $properties)).'</EntityType>';
             $sets .= "<EntitySet Name=\"{$name}\" EntityType=\"StandardODATA.{$name}\"/>";

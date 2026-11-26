@@ -37,12 +37,14 @@ class UnfProfile implements ConfigurationProfile
 
     public function supports(array $schema): bool
     {
-        if (OneCConfiguration::detect($schema) !== OneCConfiguration::Unf) {
-            return false;
+        if (isset($schema['Catalog_Организации'], $schema['Catalog_Контрагенты'], $schema['Catalog_СтавкиНДС'], $schema['Catalog_ДоговорыКонтрагентов'])
+            && ($this->cash->entity(CashOrder::Receipt, $schema) !== null || $this->cash->entity(CashOrder::Expense, $schema) !== null)) {
+            return true;
         }
 
-        return array_diff($this->requiredEntities(), array_keys($schema)) === []
-            && collect([...array_keys(self::TYPES), CashOrder::Receipt->value, CashOrder::Expense->value])->contains(fn (string $type): bool => $this->entity($type, $schema) !== null);
+        return OneCConfiguration::detect($schema) === OneCConfiguration::Unf
+            && array_diff($this->requiredEntities(), array_keys($schema)) === []
+            && collect(array_keys(self::TYPES))->contains(fn (string $type): bool => $this->entity($type, $schema) !== null);
     }
 
     public function entity(string $type, array $schema): ?string

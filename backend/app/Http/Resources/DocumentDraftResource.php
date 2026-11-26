@@ -6,6 +6,7 @@ use App\Services\Documents\Kinds\DocumentKind;
 use App\Services\Documents\Kinds\DocumentKinds;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Arr;
 
 class DocumentDraftResource extends JsonResource
 {
@@ -22,7 +23,7 @@ class DocumentDraftResource extends JsonResource
             'ready' => $this->isProcessed() && ! $this->isWritten() && ! $this->hasErrors(),
             'kind' => DocumentKinds::find((string) ($this->data['type'] ?? ''), $this->profile)->toArray(),
             'kinds' => array_map(fn (DocumentKind $kind): array => $kind->toArray(), array_values(DocumentKinds::all($this->profile))),
-            'data' => $this->isProcessed() ? $this->data : null,
+            'data' => $this->isProcessed() && $this->data !== null ? Arr::except($this->data, ['cash_connection']) : null,
             'issues' => $this->issues,
             'onec_number' => $this->onec_number,
             'written_at' => $this->written_at?->toIso8601String(),

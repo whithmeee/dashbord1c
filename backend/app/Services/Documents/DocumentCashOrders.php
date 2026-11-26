@@ -2,6 +2,7 @@
 
 namespace App\Services\Documents;
 
+use App\Exceptions\DocumentException;
 use App\Services\OneCClient;
 use App\Services\OneCSchemaIndex;
 
@@ -10,6 +11,28 @@ class DocumentCashOrders
     private const EMPTY_REF = '00000000-0000-0000-0000-000000000000';
 
     public function __construct(private readonly OneCSchemaIndex $schemaIndex) {}
+
+    public function assertCurrentConnection(OneCClient $client, array $data): void
+    {
+        if ($this->needsRecheck($client, $data)) {
+            throw new DocumentException('Подключение к 1С изменилось. Сохраните и проверьте черновик заново.');
+        }
+    }
+
+    public function clearStaleSelections(OneCClient $client, array $saved, array $data): array
+    {
+        if (isset($data['cash']) && $this->needsRecheck($client, $saved)) {
+            unset($data['cash']['cash_key'], $data['buyer']['chosen_key'], $data['counterparty']['chosen_key'], $data['contract']['chosen_key']);
+        }
+
+        return $data;
+    }
+
+    private function needsRecheck(OneCClient $client, array $data): bool
+    {
+        return CashOrder::tryFrom($data['type'] ?? '') !== null
+            && ($data['cash_connection'] ?? null) !== $client->cacheKey('cash-draft');
+    }
 
     public function apply(OneCClient $client, array $data, ?string $entity): array
     {
@@ -44,11 +67,12 @@ class DocumentCashOrders
             }
         }
 
-        $selected = $cash['cash_key'] === null
+        $selected = ($cash['cash_key'] ?? null) === null
             ? (count($options) === 1 ? reset($options) : null)
             : ($options[$cash['cash_key']] ?? null);
         $members = $this->schemaIndex->enumMembers($client, $order->unfEnum()) ?? [];
 
+        $data['cash_connection'] = $client->cacheKey('cash-draft');
         $data['cash'] = [
             ...$cash,
             'available' => true,

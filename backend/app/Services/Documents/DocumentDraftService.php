@@ -86,6 +86,7 @@ class DocumentDraftService
         $this->assertEditable($draft);
         $client = new OneCClient($draft->integration);
         $data = $draft->data;
+        $this->cashOrders->assertCurrentConnection($client, $data);
         $data['contract'] = $this->contractReference->read($draft->source_text, $data['contract'] ?? []);
         $this->contracts->create($client, $data, DocumentKinds::find($data['type'], $draft->profile));
 
@@ -112,9 +113,10 @@ class DocumentDraftService
             }
 
             $client = new OneCClient($locked->integration);
+            $data = $locked->data;
+            $this->cashOrders->assertCurrentConnection($client, $data);
             $schema = $this->schemaIndex->load($client);
             $profile = $this->profiles->byKey($locked->profile);
-            $data = $locked->data;
             $entity = $profile->entity($data['type'], $schema);
 
             if ($entity === null) {
@@ -148,6 +150,7 @@ class DocumentDraftService
 
     private function resolve(DocumentDraft $draft, OneCClient $client, array $data): array
     {
+        $data = $this->cashOrders->clearStaleSelections($client, $draft->data ?? [], $data);
         $kind = DocumentKinds::find($data['type'], $draft->profile);
         $data['contract'] = $this->contractReference->read($draft->source_text, $data['contract'] ?? []);
         $resolved = $this->resolver->resolve($client, $this->vat->correct($data, $kind));
