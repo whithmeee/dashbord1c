@@ -18,6 +18,8 @@ class ContractCreationTest extends TestCase
 
     private bool $contractExists = false;
 
+    private bool $smallBusiness = false;
+
     private int $documentId;
 
     protected function setUp(): void
@@ -31,10 +33,27 @@ class ContractCreationTest extends TestCase
 
     private function metadata(): string
     {
+        if ($this->smallBusiness) {
+            return $this->smallBusinessMetadata();
+        }
+
         $contracts = '<EnumType Name="ВидыДоговоровКонтрагентов" UnderlyingType="Edm.Int32"><Member Name="СПокупателем"/><Member Name="СПоставщиком"/></EnumType>'
             .'<EntityType Name="Catalog_ДоговорыКонтрагентов"><Property Name="Ref_Key" Type="Edm.Guid"/><Property Name="Owner_Key" Type="Edm.Guid"/>'
             .'<Property Name="Организация_Key" Type="Edm.Guid"/><Property Name="ВидДоговора" Type="Edm.String"/><Property Name="Дата" Type="Edm.DateTime"/>'
             .'<Property Name="ВалютаВзаиморасчетов_Key" Type="Edm.Guid"/><Property Name="Недействителен" Type="Edm.Boolean"/></EntityType>'
+            .'<EntityType Name="Catalog_Валюты"><Property Name="Ref_Key" Type="Edm.Guid"/><Property Name="Code" Type="Edm.String"/></EntityType>'
+            .'<EntityContainer Name="Container"><EntitySet Name="Catalog_ДоговорыКонтрагентов" EntityType="StandardODATA.Catalog_ДоговорыКонтрагентов"/>'
+            .'<EntitySet Name="Catalog_Валюты" EntityType="StandardODATA.Catalog_Валюты"/>';
+
+        return str_replace('<EntityContainer Name="Container">', $contracts, FakeAccountingBase::METADATA);
+    }
+
+    private function smallBusinessMetadata(): string
+    {
+        $contracts = '<EnumType Name="ВидыДоговоров" UnderlyingType="Edm.Int32"><Member Name="Прочее"/><Member Name="СПокупателем"/><Member Name="СПоставщиком"/></EnumType>'
+            .'<EntityType Name="Catalog_ДоговорыКонтрагентов"><Property Name="Ref_Key" Type="Edm.Guid"/><Property Name="Owner" Type="Edm.String"/>'
+            .'<Property Name="Owner_Type" Type="Edm.String"/><Property Name="Организация_Key" Type="Edm.Guid"/><Property Name="ВидДоговора" Type="Edm.String"/>'
+            .'<Property Name="ДатаДоговора" Type="Edm.DateTime"/><Property Name="ВалютаРасчетов_Key" Type="Edm.Guid"/><Property Name="Недействителен" Type="Edm.Boolean"/></EntityType>'
             .'<EntityType Name="Catalog_Валюты"><Property Name="Ref_Key" Type="Edm.Guid"/><Property Name="Code" Type="Edm.String"/></EntityType>'
             .'<EntityContainer Name="Container"><EntitySet Name="Catalog_ДоговорыКонтрагентов" EntityType="StandardODATA.Catalog_ДоговорыКонтрагентов"/>'
             .'<EntitySet Name="Catalog_Валюты" EntityType="StandardODATA.Catalog_Валюты"/>';
@@ -96,6 +115,26 @@ class ContractCreationTest extends TestCase
                 'Дата' => '2026-11-10T00:00:00',
                 'ВалютаВзаиморасчетов_Key' => 'rub-1',
                 'Owner_Key' => 'supplier-1',
+            ]);
+    }
+
+    public function test_contract_follows_the_fields_of_the_small_business_schema(): void
+    {
+        $this->smallBusiness = true;
+        $this->upload();
+
+        $this->postJson("/api/documents/{$this->documentId}/contract")->assertOk();
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
+            && str_contains(urldecode($request->url()), 'Catalog_ДоговорыКонтрагентов')
+            && $request->data() === [
+                'Description' => 'Основной договор',
+                'Организация_Key' => 'org-1',
+                'ВидДоговора' => 'СПоставщиком',
+                'ДатаДоговора' => '2026-11-10T00:00:00',
+                'ВалютаРасчетов_Key' => 'rub-1',
+                'Owner' => 'supplier-1',
+                'Owner_Type' => 'StandardODATA.Catalog_Контрагенты',
             ]);
     }
 

@@ -12,7 +12,11 @@ class ContractCreator
 {
     private const ENTITY = 'Catalog_ДоговорыКонтрагентов';
 
-    private const KIND_ENUM = 'ВидыДоговоровКонтрагентов';
+    private const KIND_ENUMS = ['ВидыДоговоровКонтрагентов', 'ВидыДоговоров'];
+
+    private const DATE_FIELDS = ['Дата', 'ДатаДоговора'];
+
+    private const OWNER_TYPE = 'StandardODATA.Catalog_Контрагенты';
 
     private const KIND_NAMES = [
         DocumentKind::PURCHASE => 'СПоставщиком',
@@ -67,8 +71,11 @@ class ContractCreator
         $values = [
             'Организация_Key' => $organization,
             'ВидДоговора' => $this->kindName($client, $kind),
-            'Дата' => $this->date($data['date'] ?? ''),
         ];
+
+        foreach (self::DATE_FIELDS as $field) {
+            $values[$field] = $this->date($data['date'] ?? '');
+        }
 
         $currencyField = collect(self::CURRENCY_FIELDS)->first(fn (string $field): bool => isset($fields[$field]));
 
@@ -76,21 +83,22 @@ class ContractCreator
             $values[$currencyField] = $this->ruble($client);
         }
 
-        $values += isset($fields['Owner_Key']) || ! isset($fields['Owner'])
-            ? ['Owner_Key' => $owner]
-            : ['Owner' => $owner];
+        $stringOwner = ! isset($fields['Owner_Key']) && isset($fields['Owner']);
+        $values[$stringOwner ? 'Owner' : 'Owner_Key'] = $owner;
 
         return ['Description' => 'Основной договор'] + array_filter(
             $values,
             fn (mixed $value, string $field): bool => isset($fields[$field]) && $value !== null,
             ARRAY_FILTER_USE_BOTH,
-        );
+        ) + ($stringOwner ? ['Owner_Type' => self::OWNER_TYPE] : []);
     }
 
     private function kindName(OneCClient $client, DocumentKind $kind): ?string
     {
         $wanted = self::KIND_NAMES[$kind->direction];
-        $members = $this->schemaIndex->enumMembers($client, self::KIND_ENUM) ?? [];
+        $members = collect(self::KIND_ENUMS)
+            ->map(fn (string $enum): ?array => $this->schemaIndex->enumMembers($client, $enum))
+            ->first(fn (?array $found): bool => $found !== null) ?? [];
 
         return in_array($wanted, $members, true) || $members === [] ? $wanted : null;
     }
