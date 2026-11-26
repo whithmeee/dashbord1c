@@ -30,20 +30,13 @@
 }
 
 .sidebar-slot {
-  width: 302px;
-  overflow: clip;
+  width: 286px;
+  margin-inline-end: 16px;
   flex-shrink: 0;
   min-height: 0;
 }
 
-.sidebar-frame {
-  box-sizing: border-box;
-  width: 302px;
-  height: 100%;
-  padding-right: 16px;
-}
-
-.sidebar-frame > .sidebar {
+.sidebar-slot > .sidebar {
   box-sizing: border-box;
   height: 100%;
 }
@@ -53,20 +46,12 @@
 }
 
 .sidebar-slot[data-open='false'] {
-  width: 0;
-}
-
-.sidebar-reopen {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex-shrink: 0;
-  padding-right: 8px;
+  width: 64px;
+  margin-inline-end: 8px;
 }
 
 @media (max-width: 760px) {
-  .sidebar-slot,
-  .sidebar-reopen {
+  .sidebar-slot {
     display: none;
   }
 }

@@ -1,4 +1,3 @@
-import type { MouseEvent } from 'react'
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 
 export function SidebarToggle({
@@ -8,26 +7,14 @@ export function SidebarToggle({
   open: boolean
   onToggle: () => void
 }) {
-  const label = open ? 'Скрыть боковую панель' : 'Показать боковую панель'
-
-  function handleToggle(event: MouseEvent<HTMLButtonElement>) {
-    const restoreFocus = document.activeElement === event.currentTarget
-    onToggle()
-    if (restoreFocus) {
-      requestAnimationFrame(() => {
-        document
-          .getElementById('sidebar-toggle')
-          ?.focus({ preventScroll: true })
-      })
-    }
-  }
+  const label = open ? 'Свернуть боковую панель' : 'Развернуть боковую панель'
 
   return (
     <button
       id="sidebar-toggle"
       className="sidebar-toggle"
       type="button"
-      onClick={handleToggle}
+      onClick={onToggle}
       aria-label={label}
       title={label}
       aria-expanded={open}

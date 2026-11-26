@@ -1,12 +1,10 @@
 .animated-theme-toggler {
-  display: inline-flex;
+  display: inline-grid;
   flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 10px;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 1px solid var(--app-border);
   border-radius: var(--app-control-radius);
   background: var(--app-panel);

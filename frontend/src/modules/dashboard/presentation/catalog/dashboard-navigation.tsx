@@ -73,7 +73,7 @@ export function DashboardNavigation({
         data-testid="dashboard-expand"
       >
         {expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
-        {expanded ? 'Свернуть' : 'На всю ширину'}
+        {expanded ? 'Развернуть панель' : 'Свернуть панель'}
       </button>
     </div>
   )

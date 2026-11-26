@@ -18,6 +18,8 @@ type SidebarProps = {
 export function Sidebar({ controller, onLogout, logoutError }: SidebarProps) {
   const { movement, reducedMotion } = useInterfaceMotion()
   const [loggingOut, setLoggingOut] = useState(false)
+  const { isSidebarOpen } = controller
+  const logoutLabel = loggingOut ? 'Выходим…' : 'Выйти'
 
   async function logout() {
     if (loggingOut) {
@@ -32,9 +34,7 @@ export function Sidebar({ controller, onLogout, logoutError }: SidebarProps) {
     <aside className="sidebar">
       <div className="sidebar-brand">
         <OsminogLogo size={192} />
-        {controller.isSidebarOpen && (
-          <SidebarToggle open onToggle={controller.toggleSidebar} />
-        )}
+        <SidebarToggle open={isSidebarOpen} onToggle={controller.toggleSidebar} />
       </div>
 
       <LayoutGroup id="sidebar">
@@ -43,6 +43,8 @@ export function Sidebar({ controller, onLogout, logoutError }: SidebarProps) {
             <button
               className="sidebar-navigation-item"
               type="button"
+              aria-label={label}
+              title={isSidebarOpen ? undefined : label}
               aria-current={controller.isSectionActive(id) ? 'page' : undefined}
               onClick={() => controller.selectSection(id)}
               key={id}
@@ -61,7 +63,7 @@ export function Sidebar({ controller, onLogout, logoutError }: SidebarProps) {
                 animate={{ transform: controller.isSectionActive(id) && !reducedMotion ? 'scale(1.04)' : 'scale(1)' }}
                 transition={movement}
               >
-                <Icon size={20} />
+                <Icon size={20} aria-hidden="true" />
               </motion.span>
               <span className="sidebar-navigation-label">
                 {label}
@@ -73,18 +75,21 @@ export function Sidebar({ controller, onLogout, logoutError }: SidebarProps) {
         </nav>
       </LayoutGroup>
       <div className="sidebar-footer">
-        {controller.isSidebarOpen && <AnimatedThemeToggler labeled />}
-        <button
-          className="sidebar-logout"
-          type="button"
-          disabled={loggingOut}
-          onClick={logout}
-          data-testid="logout"
-        >
-          <LogOut size={18} aria-hidden="true" />
-          <span>{loggingOut ? 'Выходим…' : 'Выйти'}</span>
-        </button>
-        {logoutError && <p className="sidebar-logout-error">{logoutError}</p>}
+        <div className="sidebar-footer-actions">
+          <AnimatedThemeToggler />
+          <button
+            className="sidebar-logout"
+            type="button"
+            aria-label={logoutLabel}
+            title={logoutLabel}
+            disabled={loggingOut}
+            onClick={logout}
+            data-testid="logout"
+          >
+            <LogOut size={18} aria-hidden="true" />
+          </button>
+        </div>
+        {logoutError && <p className="sidebar-logout-error" role="alert">{logoutError}</p>}
       </div>
     </aside>
   )

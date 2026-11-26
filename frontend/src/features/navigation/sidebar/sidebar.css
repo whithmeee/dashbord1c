@@ -78,15 +78,32 @@
   width: min(100%, 228px);
 }
 
-.sidebar-logout {
-  @apply flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-xl border-0 border-t bg-transparent px-3 pt-3;
-  border-color: var(--app-border);
-  color: var(--app-muted);
+.sidebar-footer-actions {
+  display: flex;
+  gap: 8px;
 }
 
-.sidebar-logout:hover {
-  color: var(--app-text);
-  background: var(--app-soft);
+.sidebar-logout {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-control-radius);
+  background: var(--app-panel);
+  color: var(--app-error);
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sidebar-logout:enabled:hover {
+    background: var(--app-error-soft, color-mix(in srgb, var(--app-error) 10%, var(--app-panel)));
+  }
+}
+
+.sidebar-logout:focus-visible {
+  outline: 2px solid var(--app-error);
+  outline-offset: 2px;
 }
 
 .sidebar-logout:disabled {
@@ -99,4 +116,65 @@
   color: var(--app-error);
   font-size: 0.75rem;
   line-height: 1.4;
+}
+
+.sidebar-slot[data-open='false'] .sidebar {
+  padding: 12px 5px;
+}
+
+.sidebar-slot[data-open='false'] .sidebar-brand {
+  padding: 0 0 4px;
+}
+
+.sidebar-slot[data-open='false'] .sidebar-brand > button {
+  position: static;
+}
+
+.sidebar-slot[data-open='false'] :is(
+  .osminog-logo,
+  .sidebar-navigation-label,
+  .sidebar-active-dot
+) {
+  display: none;
+}
+
+.sidebar-slot[data-open='false'] .sidebar-navigation {
+  justify-items: center;
+  padding-block: 3px;
+  scrollbar-width: thin;
+}
+
+.sidebar-slot[data-open='false'] .sidebar-navigation-item {
+  grid-template-columns: 1fr;
+  place-items: center;
+  width: 44px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border-radius: var(--app-control-radius);
+}
+
+.sidebar-slot[data-open='false'] .sidebar-navigation-item:focus-visible {
+  outline-offset: 2px;
+}
+
+.sidebar-slot[data-open='false'] .sidebar-footer {
+  justify-items: center;
+}
+
+.sidebar-slot[data-open='false'] .sidebar-footer-actions {
+  flex-direction: column;
+}
+
+.sidebar-slot[data-open='false'] .sidebar-logout-error {
+  position: absolute;
+  z-index: 3;
+  inset-inline-start: calc(100% + 8px);
+  bottom: 0;
+  width: 200px;
+  padding: 10px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-control-radius);
+  background: var(--app-panel-solid);
+  overflow-wrap: anywhere;
 }

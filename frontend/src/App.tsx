@@ -1,7 +1,5 @@
 import { SidebarLayout } from './features/navigation/sidebar/sidebar-layout'
-import { SidebarToggle } from './features/navigation/sidebar/sidebar-toggle'
 import { MobileNavigation } from './features/navigation/sidebar/mobile-navigation'
-import { AnimatedThemeToggler } from './shared/ui/animated-theme-toggler'
 import { Sidebar } from './features/navigation/sidebar/sidebar'
 import { useSectionAccess } from './modules/auth/react/use-section-access'
 import { SectionNotFound } from './features/navigation/section-not-found'
@@ -44,12 +42,6 @@ function App({ onLogout, logoutError }: AppProps) {
   return (
     <div className="application-shell">
       <div className="application-body">
-        {!sidebar.isSidebarOpen && (
-          <div className="sidebar-reopen">
-            <SidebarToggle open={false} onToggle={sidebar.toggleSidebar} />
-            <AnimatedThemeToggler />
-          </div>
-        )}
         <SidebarLayout open={sidebar.isSidebarOpen}>
           <Sidebar
             controller={sidebar}
