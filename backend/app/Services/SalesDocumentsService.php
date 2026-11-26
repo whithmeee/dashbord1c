@@ -8,7 +8,10 @@ use Carbon\CarbonImmutable;
 
 class SalesDocumentsService
 {
-    public function __construct(private readonly OneCSalesReader $reader) {}
+    public function __construct(
+        private readonly OneCSalesReader $reader,
+        private readonly OneCCatalogNames $names,
+    ) {}
 
     /** @return array<string, mixed> */
     public function list(
@@ -29,8 +32,8 @@ class SalesDocumentsService
         usort($documents, fn (array $left, array $right): int => strcmp((string) $right['Date'], (string) $left['Date']));
         $total = count($documents);
         $items = array_slice($documents, ($page - 1) * $perPage, $perPage);
-        $customers = $client->completeNames('Catalog_Контрагенты', $client->catalogNames('Catalog_Контрагенты'), array_column($items, 'Контрагент_Key'));
-        $organizations = $client->completeNames('Catalog_Организации', $client->catalogNames('Catalog_Организации'), array_column($items, 'Организация_Key'));
+        $customers = $this->names->complete($client, 'Catalog_Контрагенты', $client->catalogNames('Catalog_Контрагенты'), array_column($items, 'Контрагент_Key'));
+        $organizations = $this->names->complete($client, 'Catalog_Организации', $client->catalogNames('Catalog_Организации'), array_column($items, 'Организация_Key'));
 
         return [
             'items' => array_map(fn (array $item): array => $this->map($item, $customers, $organizations), $items),

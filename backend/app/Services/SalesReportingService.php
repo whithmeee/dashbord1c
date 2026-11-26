@@ -11,6 +11,7 @@ class SalesReportingService
     public function __construct(
         private readonly OneCSalesReader $salesReader,
         private readonly OneCCashFlowReader $cashFlowReader,
+        private readonly OneCCatalogNames $names,
     ) {}
 
     /** @return array<string, mixed> */
@@ -61,8 +62,8 @@ class SalesReportingService
                 'organizations' => count($this->keys($selected, 'Организация_Key')),
             ],
             'monthly' => $this->monthly($selected, $from, $to),
-            'customers' => $this->ranked($selected, 'Контрагент_Key', $customerNames, 10, fn (array $keys): array => $client->completeNames('Catalog_Контрагенты', $customerNames, $keys)),
-            'organizations' => $this->ranked($selected, 'Организация_Key', $organizationNames, 10, fn (array $keys): array => $client->completeNames('Catalog_Организации', $organizationNames, $keys)),
+            'customers' => $this->ranked($selected, 'Контрагент_Key', $customerNames, 10, fn (array $keys): array => $this->names->complete($client, 'Catalog_Контрагенты', $customerNames, $keys)),
+            'organizations' => $this->ranked($selected, 'Организация_Key', $organizationNames, 10, fn (array $keys): array => $this->names->complete($client, 'Catalog_Организации', $organizationNames, $keys)),
             'receipts' => $this->monthly($this->forCurrency($cash['receipts'], $currencyKey), $from, $to),
             'payments' => $this->monthly($this->forCurrency($cash['payments'], $currencyKey), $from, $to),
             'total_amount' => $this->sum($selected),
