@@ -11,7 +11,7 @@ export function mapDocumentDrafts(value: unknown): readonly DocumentDraft[] {
 
 export function mapDocumentDraft(value: unknown): DocumentDraft {
   const source = record(value, 'document')
-  const processingStatus = source.processing_status == null
+  const processingStatus = source.processing_status === null || source.processing_status === undefined
     ? 'completed'
     : choice(source.processing_status, processingStatuses, 'document.processing_status')
   return {
