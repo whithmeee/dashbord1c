@@ -1,0 +1,33 @@
+.data-quality-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.data-quality-pager span {
+  min-width: 96px;
+  color: var(--app-muted);
+  text-align: center;
+}
+
+.data-quality-pager button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-panel);
+  color: var(--app-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.data-quality-pager button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

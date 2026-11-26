@@ -1,11 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, ChevronRight, CircleAlert, Database, RefreshCw, ScanSearch } from 'lucide-react'
 import { Select } from '../../../shared/ui/select'
 import type { DataQualityIssue, DataQualityReport } from '../domain/data-quality'
+import { issuePage } from '../domain/data-quality-pages'
 import { resolutionOf, type CounterpartyChange } from '../domain/data-quality-resolution'
 import { filterDataQualityIssues, type CategoryFilter, type SeverityFilter } from './data-quality-filter'
 import { DataQualityHint } from './data-quality-hint'
 import { DataQualityIssueDialog } from './data-quality-issue-dialog'
+import { DataQualityPager } from './data-quality-pager'
 import { categoryLabels, severityLabels } from './data-quality-labels'
 
 type IntegrationOption = { readonly id: number; readonly name: string }
@@ -33,7 +35,22 @@ export function DataQualityReportView({ report, integrations, selectedIntegratio
   const [severity, setSeverity] = useState<SeverityFilter>('all')
   const [category, setCategory] = useState<CategoryFilter>('all')
   const [selectedIssue, setSelectedIssue] = useState<DataQualityIssue>()
+  const [requestedPage, setRequestedPage] = useState(1)
+  const listTop = useRef<HTMLDivElement>(null)
   const issues = filterDataQualityIssues(report.issues, severity, category)
+  const page = issuePage(issues, requestedPage)
+
+  useEffect(() => setRequestedPage(1), [selectedIntegrationId])
+
+  function filterBy<T>(set: (value: T) => void, value: T) {
+    set(value)
+    setRequestedPage(1)
+  }
+
+  function goTo(next: number) {
+    setRequestedPage(next)
+    listTop.current?.scrollIntoView?.({ block: 'start' })
+  }
 
   return (
     <section className="data-quality-page" data-testid="data-quality-page">
@@ -51,11 +68,14 @@ export function DataQualityReportView({ report, integrations, selectedIntegratio
         <SummaryCard icon={<Database />} label="Проверено объектов" value={report.summary.totals.checkedObjects} />
       </div>
       <div className="data-quality-toolbar">
-        <label>Важность<Select ariaLabel="Важность" value={severity} options={severityOptions} onValueChange={(value) => setSeverity(value as SeverityFilter)} /></label>
-        <label>Категория<Select ariaLabel="Категория" value={category} options={categoryOptions} onValueChange={(value) => setCategory(value as CategoryFilter)} /></label>
+        <label>Важность<Select ariaLabel="Важность" value={severity} options={severityOptions} onValueChange={(value) => filterBy(setSeverity, value as SeverityFilter)} /></label>
+        <label>Категория<Select ariaLabel="Категория" value={category} options={categoryOptions} onValueChange={(value) => filterBy(setCategory, value as CategoryFilter)} /></label>
         <time dateTime={report.summary.checkedAt}>Проверено {formatDate(report.summary.checkedAt)}</time>
       </div>
-      <IssueList issues={issues} onSelect={setSelectedIssue} />
+      <div ref={listTop}>
+        <IssueList issues={page.items} onSelect={setSelectedIssue} />
+      </div>
+      <DataQualityPager page={page} onPage={goTo} />
       <DataQualityIssueDialog issue={selectedIssue} onClose={() => setSelectedIssue(undefined)} onFix={onFix} />
     </section>
   )
