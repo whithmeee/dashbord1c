@@ -11,7 +11,7 @@ class OneCQueryTool
     public function __construct(
         private readonly OneCSchemaIndex $index,
         private readonly OneCPlanFactory $planFactory,
-        private readonly OneCFilterBuilder $filterBuilder,
+        private readonly OneCQueryRows $queryRows,
         private readonly OneCAggregator $aggregator,
         private readonly OneCReferenceResolver $resolver,
         private readonly OneCQueryWidget $widget,
@@ -28,21 +28,13 @@ class OneCQueryTool
         $schema = $this->index->load($client);
         $plan = $this->planFactory->make($arguments, $schema);
         $types = $schema[$plan->entity];
-        $options = $this->options($plan, $types);
 
         if ($plan->isAggregate()) {
-            $fetched = [];
-            foreach ($plan->monthWindows() as $window) {
-                $fetched = array_merge($fetched, $client->fetchAll(
-                    $plan->entity,
-                    $this->options($window, $types),
-                    (int) config('services.onec.query_aggregate_max_pages'),
-                ));
-            }
+            $fetched = $this->queryRows->aggregate($client, $plan, $types);
             $rows = $this->aggregator->run($plan, $fetched);
             $columns = $plan->groupBy;
         } else {
-            $fetched = $client->fetchTop($plan->entity, $options + $this->ordering($plan), $plan->limit);
+            $fetched = $client->fetchTop($plan->entity, $this->queryRows->options($plan, $types) + $this->ordering($plan), $plan->limit);
             $rows = array_map(fn (array $row): array => array_intersect_key($row, array_flip($plan->fields)), $fetched);
             $columns = $plan->fields;
         }
@@ -51,24 +43,6 @@ class OneCQueryTool
         $rows = $plan->isAggregate() ? $this->sorted($plan, $rows) : $rows;
 
         return $this->widget->build($plan, $rows, count($fetched));
-    }
-
-    /**
-     * @param  array<string, string>  $types
-     * @return array<string, string>
-     */
-    private function options(OneCQueryPlan $plan, array $types): array
-    {
-        $options = [];
-        $select = $plan->selectedFields() ?: [(string) array_key_first($types)];
-        $options['$select'] = implode(',', $select);
-
-        $filter = $this->filterBuilder->build($plan, $types);
-        if ($filter !== '') {
-            $options['$filter'] = $filter;
-        }
-
-        return $options;
     }
 
     /**

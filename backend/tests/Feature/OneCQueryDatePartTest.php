@@ -7,6 +7,7 @@ use App\Models\Integration;
 use App\Services\OneCToolsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
 use Tests\Support\FakeOneCBase;
@@ -97,8 +98,8 @@ class OneCQueryDatePartTest extends TestCase
             $this->aggregate(['group_by' => ['Date:month']]);
             $this->fail('Endless paging was not stopped');
         } catch (OneCRejectedException) {
-            $pages = collect(Http::recorded())->filter(fn (array $pair): bool => str_contains(urldecode($pair[0]->url()), 'Document_РеализацияТоваровУслуг'));
-            $this->assertCount(3, $pages);
+            $january = collect(Http::recorded())->filter(fn (array $pair): bool => str_contains(urldecode($pair[0]->url()), "Date ge datetime'2026-01-01T00:00:00'"));
+            $this->assertCount(3, $january);
         }
     }
 
@@ -125,6 +126,7 @@ class OneCQueryDatePartTest extends TestCase
         $this->assertSame(['2026-01-01', '2026-01-31'], $windows[0]);
         $this->assertSame(['2026-12-01', '2026-12-31'], $windows[11]);
 
+        Cache::flush();
         $this->fakeSales();
         $this->aggregate(['group_by' => ['Date:day'], 'period' => ['from' => '2026-02-01', 'to' => '2026-02-28']]);
 

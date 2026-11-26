@@ -7,11 +7,8 @@ use App\Exceptions\OneCRejectedException;
 use App\Models\Integration;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
-use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
-use Throwable;
 
 class OneCClient
 {
@@ -21,25 +18,20 @@ class OneCClient
 
     public function __construct(private readonly Integration $integration) {}
 
+    private ?OneCPages $pages = null;
+
     public function fetchAll(string $entity, array $query = [], int $maxPages = self::MAX_PAGES, string $virtualTable = ''): array
     {
-        $pageSize = (int) config('services.onec.page_size');
-        $rows = [];
+        return $this->pages()->all($entity, $query, $maxPages, $virtualTable);
+    }
 
-        for ($page = 0; $page < $maxPages; $page++) {
-            $chunk = $this->fetchPage($entity, $query + [
-                '$top' => $pageSize,
-                '$skip' => $page * $pageSize,
-            ], $virtualTable);
-
-            array_push($rows, ...$chunk);
-
-            if (count($chunk) < $pageSize) {
-                return $rows;
-            }
-        }
-
-        throw new OneCRejectedException("1С вернула слишком много записей для {$entity}, сузьте период или добавьте отбор.");
+    /**
+     * @param  array<int, array<string, mixed>>  $queries  independent selections of one object
+     * @return array<int, list<array<string, mixed>>> the rows of every selection, read a few requests at a time
+     */
+    public function fetchWindows(string $entity, array $queries, int $maxPages, int $concurrency): array
+    {
+        return $this->pages()->windows($entity, $queries, $maxPages, $concurrency);
     }
 
     public function cacheKey(string $suffix): string
@@ -68,7 +60,7 @@ class OneCClient
 
     public function fetchOne(string $entity, array $query = []): ?array
     {
-        return $this->fetchPage($entity, $query + ['$top' => 1, '$skip' => 0])[0] ?? null;
+        return $this->pages()->page($entity, $query + ['$top' => 1, '$skip' => 0])[0] ?? null;
     }
 
     public function catalogNames(string $catalog): array
@@ -111,59 +103,9 @@ class OneCClient
         }
     }
 
-    private function fetchPage(string $entity, array $query, string $virtualTable = ''): array
-    {
-        $filter = (string) ($query['$filter'] ?? '');
-        $lookup = match (true) {
-            str_contains($filter, 'substringof(') => 'substring',
-            str_contains($filter, 'Description eq ') => 'exact',
-            $filter !== '' => 'filtered',
-            default => 'unfiltered',
-        };
-        $url = rtrim($this->integration->odata_url, '/').'/'.rawurlencode($entity).$virtualTable
-            .'?'.http_build_query($query + ['$format' => 'json'], '', '&', PHP_QUERY_RFC3986);
-
-        $started = hrtime(true);
-
-        try {
-            $request = $this->request();
-            if ($entity === 'Catalog_Организации') {
-                $request->retry(2, 150, fn (Throwable $error): bool => $error instanceof RequestException
-                    && $error->response->status() === 500, throw: false);
-            }
-
-            $response = $request->get($url);
-        } catch (ConnectionException $exception) {
-            Log::warning('onec.timing', ['entity' => $entity, 'lookup' => $lookup, 'ms' => (int) ((hrtime(true) - $started) / 1_000_000), 'status' => 'connection_error']);
-
-            throw (new OneCException('Не удалось подключиться к 1С: '.$exception->getMessage(), 0, $exception))->duringRead($entity, $lookup);
-        }
-
-        Log::info('onec.timing', [
-            'entity' => $entity,
-            'lookup' => $lookup,
-            'skip' => $query['$skip'] ?? 0,
-            'rows' => count($response->json('value') ?? []),
-            'bytes' => strlen($response->body()),
-            'ms' => (int) ((hrtime(true) - $started) / 1_000_000),
-            'status' => $response->status(),
-        ]);
-
-        if ($response->failed()) {
-            $message = "1С ответила ошибкой {$response->status()} на запрос {$entity}.";
-            $error = in_array($response->status(), [400, 404], true)
-                ? new OneCRejectedException($message, $response->status())
-                : new OneCException($message, $response->status());
-
-            throw $error->duringRead($entity, $lookup);
-        }
-
-        return $response->json('value') ?? [];
-    }
-
     public function fetchTop(string $entity, array $query, int $top): array
     {
-        return $this->fetchPage($entity, $query + ['$top' => $top]);
+        return $this->pages()->page($entity, $query + ['$top' => $top]);
     }
 
     public function create(string $entity, array $body): array
@@ -204,6 +146,11 @@ class OneCClient
                 ? new OneCRejectedException("1С отклонила изменение: {$reason}")
                 : new OneCException("1С ответила ошибкой {$response->status()} при изменении {$entity}.");
         }
+    }
+
+    private function pages(): OneCPages
+    {
+        return $this->pages ??= new OneCPages($this->integration);
     }
 
     private function request(): PendingRequest
