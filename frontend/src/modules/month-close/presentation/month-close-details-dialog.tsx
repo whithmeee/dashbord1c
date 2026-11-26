@@ -1,19 +1,21 @@
-import { AlertCircle, LoaderCircle } from 'lucide-react'
+import { AlertCircle, Download, ExternalLink, LoaderCircle } from 'lucide-react'
 import { Dialog, DialogContent } from '../../../shared/ui/dialog'
 import type { MonthCloseDetailsState } from '../application/month-close-store'
-import { UNPAID_SALES_CHECK, type MonthCloseTurnoverIssue } from '../domain/month-close'
+import { UNPAID_SALES_CHECK, type MonthCloseDocumentIssue, type MonthCloseTurnoverIssue } from '../domain/month-close'
 
 const turnoverDescription = 'Сверка оборотов за месяц. Оплаты могут относиться к отгрузкам прошлых периодов.'
 const formatAmount = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 })
 
-export function MonthCloseDetailsDialog({ state, title, onClose }: {
+export function MonthCloseDetailsDialog({ state, title, exportUrl, onClose }: {
   state: MonthCloseDetailsState
   title: string
+  exportUrl: (check: string) => string
   onClose: () => void
 }) {
   if (state.status === 'idle') return null
 
-  const turnover = (state.status === 'success' ? state.value.check : state.check) === UNPAID_SALES_CHECK
+  const check = state.status === 'success' ? state.value.check : state.check
+  const turnover = check === UNPAID_SALES_CHECK
   const description = turnover ? turnoverDescription : 'Документы 1С, которые требуют внимания перед закрытием месяца.'
 
   return (
@@ -23,20 +25,35 @@ export function MonthCloseDetailsDialog({ state, title, onClose }: {
         {state.status === 'error' && <div className="month-close-dialog-state month-close-dialog-error"><AlertCircle /><span>{state.error.message}</span></div>}
         {state.status === 'success' && state.value.items.length === 0 && <div className="month-close-dialog-state"><span>{turnover ? 'Расхождений выше порога нет.' : 'Проблемных документов нет.'}</span></div>}
         {state.status === 'success' && state.value.items.length > 0 && (
-          <div className="month-close-detail-list">
-            {state.value.items.map((item) => 'difference' in item ? (
-              <TurnoverDetail key={JSON.stringify([item.organizationKey, item.counterpartyKey, item.currencyKey])} item={item} />
-            ) : (
-              <article className="month-close-detail" key={`${item.entity}-${item.refKey}`}>
-                <div><strong>{item.entityLabel}</strong><span>{item.number ? `№ ${item.number}` : 'Без номера'}{item.date ? ` · ${item.date}` : ''}</span></div>
-                <p>{item.message}</p>
-                {item.amount !== null && <small>Сумма документа: {new Intl.NumberFormat('ru-RU').format(item.amount)}</small>}
-              </article>
-            ))}
-          </div>
+          <>
+            <div className="month-close-detail-toolbar">
+              <span>{state.value.total > state.value.items.length ? `Показано ${state.value.items.length} из ${state.value.total}, в файл попадут все.` : `Найдено: ${state.value.total}`}</span>
+              <a className="cabinet-button" href={exportUrl(state.value.check)} download><Download size={16} />Скачать CSV</a>
+            </div>
+            <div className="month-close-detail-list">
+              {state.value.items.map((item) => 'difference' in item ? (
+                <TurnoverDetail key={JSON.stringify([item.organizationKey, item.counterpartyKey, item.currencyKey])} item={item} />
+              ) : (
+                <DocumentDetail key={`${item.entity}-${item.refKey}`} item={item} />
+              ))}
+            </div>
+          </>
         )}
       </DialogContent>
     </Dialog>
+  )
+}
+
+function DocumentDetail({ item }: { item: MonthCloseDocumentIssue }) {
+  return (
+    <article className="month-close-detail">
+      <div><strong>{item.entityLabel}</strong><span>{item.number ? `№ ${item.number}` : 'Без номера'}{item.date ? ` · ${item.date}` : ''}</span></div>
+      <p>{item.message}</p>
+      {item.amount !== null && <small>Сумма документа: {new Intl.NumberFormat('ru-RU').format(item.amount)}</small>}
+      {item.openUrl !== null && (
+        <a className="month-close-open-link" href={item.openUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} />Открыть в 1С</a>
+      )}
+    </article>
   )
 }
 

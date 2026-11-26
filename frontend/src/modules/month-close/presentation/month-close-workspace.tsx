@@ -4,6 +4,7 @@ import { MonthPicker } from '../../../shared/ui/calendar-field'
 import { Select } from '../../../shared/ui/select'
 import type { MonthCloseDetailsState } from '../application/month-close-store'
 import type { MonthCloseSummary } from '../domain/month-close'
+import { monthCloseExportUrl } from '../adapters/http-month-close-gateway'
 import { MonthCloseChecks } from './month-close-checks'
 import { MonthCloseDetailsDialog } from './month-close-details-dialog'
 
@@ -46,7 +47,7 @@ export function MonthCloseWorkspace({ summary, integrations, integrationId, mont
         <article><CalendarCheck2 size={22} /><strong>{formatMonth(summary.month)}</strong><span>Проверяемый период</span></article>
       </section>
       <MonthCloseChecks checks={summary.checks} onOpen={onOpenCheck} />
-      <MonthCloseDetailsDialog state={details} title={detailTitle} onClose={onCloseDetails} />
+      <MonthCloseDetailsDialog state={details} title={detailTitle} exportUrl={(check) => monthCloseExportUrl(integrationId, month, check)} onClose={onCloseDetails} />
     </section>
   )
 }

@@ -62,6 +62,7 @@ function mapIssue(value: unknown, index: number): MonthCloseIssue {
     date: nullableText(source.date, `${path}.date`),
     amount: nullableNumber(source.amount, `${path}.amount`),
     message: text(source.message, `${path}.message`),
+    openUrl: nullableText(source.open_url ?? null, `${path}.open_url`),
   }
 }
 

@@ -10,13 +10,13 @@ use App\Services\MonthClose\MonthCloseInvoices;
 use App\Services\MonthClose\MonthCloseRules;
 use App\Services\MonthClose\MonthCloseService;
 use App\Services\MonthClose\MonthCloseTurnover;
-use Illuminate\Http\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class MonthCloseController extends Controller
 {
     public function __construct(private readonly MonthCloseService $service) {}
 
-    public function summary(MonthCloseRequest $request): JsonResponse
+    public function summary(MonthCloseRequest $request): Response
     {
         return $this->respond($request, fn ($integration): array => $this->service->summary(
             $integration,
@@ -25,9 +25,9 @@ class MonthCloseController extends Controller
         ));
     }
 
-    public function details(MonthCloseRequest $request, string $check): JsonResponse
+    public function details(MonthCloseRequest $request, string $check): Response
     {
-        abort_unless(isset(MonthCloseRules::CHECKS[$check]) || in_array($check, [MonthCloseTurnover::CHECK, MonthCloseInvoices::CHECK], true), 404);
+        abort_unless($this->knownCheck($check), 404);
 
         return $this->respond($request, fn ($integration): array => $this->service->details(
             $integration,
@@ -36,7 +36,28 @@ class MonthCloseController extends Controller
         ));
     }
 
-    private function respond(MonthCloseRequest $request, callable $action): JsonResponse
+    public function export(MonthCloseRequest $request, string $check): Response
+    {
+        abort_unless($this->knownCheck($check), 404);
+        $month = $request->string('month')->toString();
+
+        return $this->respond(
+            $request,
+            fn ($integration): string => $this->service->export($integration, $month, $check),
+            fn (string $csv): Response => response($csv, 200, [
+                'Content-Type' => 'text/csv; charset=UTF-8',
+                'Content-Disposition' => 'attachment; filename="month-close-'.$check.'-'.$month.'.csv"',
+            ]),
+        );
+    }
+
+    private function knownCheck(string $check): bool
+    {
+        return isset(MonthCloseRules::CHECKS[$check])
+            || in_array($check, [MonthCloseTurnover::CHECK, MonthCloseInvoices::CHECK], true);
+    }
+
+    private function respond(MonthCloseRequest $request, callable $action, ?callable $present = null): Response
     {
         $integration = $request->user()->ownerCompany()->integrations()->findOrFail($request->integer('integration_id'));
 
@@ -45,7 +66,9 @@ class MonthCloseController extends Controller
         }
 
         try {
-            return response()->json($action($integration));
+            $result = $action($integration);
+
+            return $present === null ? response()->json($result) : $present($result);
         } catch (OneCRejectedException $exception) {
             return response()->json(['message' => $exception->getMessage(), 'code' => 'onec_rejected'], 422);
         } catch (OneCException $exception) {

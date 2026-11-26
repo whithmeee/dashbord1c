@@ -28,6 +28,7 @@ export type MonthCloseDocumentIssue = {
   readonly date: string | null
   readonly amount: number | null
   readonly message: string
+  readonly openUrl: string | null
 }
 
 export type MonthCloseTurnoverIssue = {

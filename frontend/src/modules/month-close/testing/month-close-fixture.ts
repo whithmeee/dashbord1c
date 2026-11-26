@@ -42,5 +42,6 @@ export const monthCloseDetailsResponse = {
     date: '2026-10-10',
     amount: 45630,
     message: 'Документ не проведён.',
+    open_url: 'http://base.test/InfoBase/#e1cib/data/Document.ПоступлениеТоваровУслуг?ref=abc',
   }],
 }

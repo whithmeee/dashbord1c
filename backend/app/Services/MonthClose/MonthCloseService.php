@@ -16,6 +16,7 @@ class MonthCloseService
     public function __construct(
         private readonly MonthCloseInspector $inspector,
         private readonly MonthCloseTurnoverLabels $turnoverLabels,
+        private readonly MonthCloseCsv $csv,
     ) {}
 
     public function summary(Integration $integration, string $month, bool $refresh): array
@@ -28,26 +29,46 @@ class MonthCloseService
 
     public function details(Integration $integration, string $month, string $check): array
     {
-        $snapshot = $this->snapshot($integration, $month, false);
-        abort_unless(in_array($check, array_column($snapshot['checks'], 'key'), true), 404);
-
-        $items = array_values(array_filter(
-            $snapshot['issues'],
-            fn (array $issue): bool => $issue['check'] === $check,
-        ));
-
-        $limited = array_slice($items, 0, self::DETAILS_LIMIT);
+        $items = $this->issues($integration, $month, $check);
 
         return [
             'check' => $check,
             'total' => count($items),
-            'items' => $check === MonthCloseTurnover::CHECK ? $this->turnoverLabels->describe(new OneCClient($integration), $limited) : $limited,
+            'items' => $this->labelled($integration, $check, array_slice($items, 0, self::DETAILS_LIMIT)),
         ];
+    }
+
+    public function export(Integration $integration, string $month, string $check): string
+    {
+        return $this->csv->render($check, $this->labelled($integration, $check, $this->issues($integration, $month, $check)));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function issues(Integration $integration, string $month, string $check): array
+    {
+        $snapshot = $this->snapshot($integration, $month, false);
+        abort_unless(in_array($check, array_column($snapshot['checks'], 'key'), true), 404);
+
+        return array_values(array_filter(
+            $snapshot['issues'],
+            fn (array $issue): bool => $issue['check'] === $check,
+        ));
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
+     */
+    private function labelled(Integration $integration, string $check, array $items): array
+    {
+        return $check === MonthCloseTurnover::CHECK ? $this->turnoverLabels->describe(new OneCClient($integration), $items) : $items;
     }
 
     private function snapshot(Integration $integration, string $month, bool $refresh): array
     {
-        $key = $integration->onecCacheKey("month-close:v2:{$month}");
+        $key = $integration->onecCacheKey("month-close:v3:{$month}");
 
         if ($refresh) {
             Cache::forget($key);

@@ -6,6 +6,7 @@ use App\Exceptions\OneCRejectedException;
 use App\Models\Integration;
 use App\Services\OneCClient;
 use App\Services\OneCConfiguration;
+use App\Services\OneCDocumentLink;
 use App\Services\OneCSchemaIndex;
 use Carbon\CarbonImmutable;
 
@@ -41,6 +42,7 @@ class MonthCloseInspector
         private readonly MonthCloseRules $rules,
         private readonly MonthCloseTurnover $turnover,
         private readonly MonthCloseInvoices $invoices,
+        private readonly OneCDocumentLink $links,
     ) {}
 
     public function inspect(Integration $integration, CarbonImmutable $month): array
@@ -74,7 +76,7 @@ class MonthCloseInspector
 
             foreach ($this->rules->analyze($rows) as $found) {
                 $flagged[$entity][$found['row']['Ref_Key']] = true;
-                $issues[] = $this->describe($found, $entity, $label);
+                $issues[] = $this->describe($integration, $found, $entity, $label);
             }
         }
 
@@ -95,7 +97,7 @@ class MonthCloseInspector
             foreach ($missing ?? [] as $entity => $rows) {
                 foreach ($rows as $row) {
                     $flagged[$entity][$row['Ref_Key']] = true;
-                    $issues[] = $this->describe(['check' => MonthCloseInvoices::CHECK, 'row' => $row, 'message' => 'Для проведённого документа нет счёта-фактуры.'], $entity, $entities[$entity]);
+                    $issues[] = $this->describe($integration, ['check' => MonthCloseInvoices::CHECK, 'row' => $row, 'message' => 'Для проведённого документа нет счёта-фактуры.'], $entity, $entities[$entity]);
                 }
             }
         }
@@ -137,7 +139,7 @@ class MonthCloseInspector
         ] + ($extra === [] ? [] : ['$orderby' => 'Ref_Key']), (int) config('services.onec.query_max_pages'));
     }
 
-    private function describe(array $found, string $entity, string $label): array
+    private function describe(Integration $integration, array $found, string $entity, string $label): array
     {
         return [
             'check' => $found['check'],
@@ -148,6 +150,7 @@ class MonthCloseInspector
             'date' => isset($found['row']['Date']) ? substr((string) $found['row']['Date'], 0, 10) : null,
             'amount' => $found['row']['СуммаДокумента'] ?? null,
             'message' => $found['message'],
+            'open_url' => $this->links->document($integration, $entity, (string) $found['row']['Ref_Key']),
         ];
     }
 

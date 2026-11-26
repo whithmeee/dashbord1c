@@ -37,6 +37,7 @@ Route::middleware(['auth:sanctum', 'last.seen', 'company.access:subscription', '
 Route::middleware(['auth:sanctum', 'last.seen', 'company.access:subscription', 'section:month_close'])->group(function () {
     Route::get('/month-close', [MonthCloseController::class, 'summary']);
     Route::get('/month-close/checks/{check}', [MonthCloseController::class, 'details']);
+    Route::get('/month-close/checks/{check}/export', [MonthCloseController::class, 'export']);
 });
 
 Route::middleware(['auth:sanctum', 'last.seen', 'company.access:subscription', 'section:receivables'])->group(function () {

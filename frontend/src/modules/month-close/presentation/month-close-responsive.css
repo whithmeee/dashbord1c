@@ -161,3 +161,22 @@
     animation: none;
   }
 }
+
+.month-close-detail-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  color: var(--app-muted);
+}
+
+.month-close-open-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  color: var(--app-text);
+  font-weight: 600;
+  text-decoration: underline;
+}
