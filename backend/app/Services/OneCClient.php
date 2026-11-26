@@ -7,8 +7,10 @@ use App\Exceptions\OneCRejectedException;
 use App\Models\Integration;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Throwable;
 
 class OneCClient
 {
@@ -114,7 +116,13 @@ class OneCClient
             .'?'.http_build_query($query + ['$format' => 'json'], '', '&', PHP_QUERY_RFC3986);
 
         try {
-            $response = $this->request()->get($url);
+            $request = $this->request();
+            if ($entity === 'Catalog_Организации') {
+                $request->retry(2, 150, fn (Throwable $error): bool => $error instanceof RequestException
+                    && $error->response->status() === 500, throw: false);
+            }
+
+            $response = $request->get($url);
         } catch (ConnectionException $exception) {
             throw new OneCException('Не удалось подключиться к 1С: '.$exception->getMessage(), 0, $exception);
         }

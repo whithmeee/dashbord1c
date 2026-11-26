@@ -8,6 +8,8 @@ use App\Services\OneCConfiguration;
 class UnfProfile implements ConfigurationProfile
 {
     private const TYPES = [
+        'invoice' => ['Document_СчетНаОплатуПоставщика', 'Запасы', null],
+        'invoice_out' => ['Document_СчетНаОплату', 'Запасы', null],
         'receipt' => [OneCConfiguration::UNF_RECEIPT, 'Запасы', 'ПоступлениеОтПоставщика'],
         'receipt_services' => [OneCConfiguration::UNF_RECEIPT, 'Расходы', 'ПоступлениеОтПоставщика'],
         'sale' => [OneCConfiguration::UNF_SALE, 'Запасы', 'ПродажаПокупателю'],
@@ -64,6 +66,7 @@ class UnfProfile implements ConfigurationProfile
     {
         [$entity, $part, $operation] = self::TYPES[$type];
         $date = $data['date'].'T00:00:00';
+        $incoming = $entity === OneCConfiguration::UNF_RECEIPT || $type === 'invoice';
         $warehouse = $data['warehouse_key'] ?? null;
         $vat = $this->vat->prepare($client, $data);
         $values = [
@@ -75,8 +78,8 @@ class UnfProfile implements ConfigurationProfile
             'ВалютаДокумента_Key' => $data['contract']['currency_key'] ?? null,
             'СтруктурнаяЕдиница_Key' => $warehouse,
             'ВидОперации' => $operation,
-            'НомерВходящегоДокумента' => $entity === OneCConfiguration::UNF_RECEIPT ? $data['number'] : null,
-            'ДатаВходящегоДокумента' => $entity === OneCConfiguration::UNF_RECEIPT ? $date : null,
+            'НомерВходящегоДокумента' => $incoming ? $data['number'] : null,
+            'ДатаВходящегоДокумента' => $incoming ? $date : null,
             'СуммаДокумента' => $data['total'],
             'СуммаВключаетНДС' => false,
             'НалогообложениеНДС' => $vat['taxation'],
@@ -112,14 +115,6 @@ class UnfProfile implements ConfigurationProfile
         ];
         if ($part !== 'РаботыИУслуги' && $warehouse !== null) {
             $row['СтруктурнаяЕдиница_Key'] = $warehouse;
-        }
-        if (isset($item['unit_key'], $item['unit_type'])) {
-            $row['ЕдиницаИзмерения'] = $item['unit_key'];
-            $row['ЕдиницаИзмерения_Type'] = $item['unit_type'];
-        }
-        if (isset($item['unit_key'], $item['unit_type'])) {
-            $row['ЕдиницаИзмерения'] = $item['unit_key'];
-            $row['ЕдиницаИзмерения_Type'] = $item['unit_type'];
         }
         if (isset($item['unit_key'], $item['unit_type'])) {
             $row['ЕдиницаИзмерения'] = $item['unit_key'];

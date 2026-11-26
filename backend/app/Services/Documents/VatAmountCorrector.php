@@ -2,6 +2,7 @@
 
 namespace App\Services\Documents;
 
+use App\Services\Documents\Kinds\DocumentKind;
 use App\Services\Documents\Kinds\DocumentKinds;
 
 class VatAmountCorrector
@@ -10,17 +11,12 @@ class VatAmountCorrector
 
     private const CENT = 0.01;
 
-    /**
-     * Item amounts given without VAT while the document total includes it are raised to the total with VAT.
-     *
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
-    public function correct(array $data): array
+    public function correct(array $data, ?DocumentKind $kind = null): array
     {
         unset($data['vat_adjusted']);
 
-        if (! DocumentKinds::find($data['type'])->comparesTotal() || $data['items'] === [] || $data['total'] <= 0) {
+        $kind ??= DocumentKinds::find($data['type']);
+        if (! $kind->comparesTotal() || $data['items'] === [] || $data['total'] <= 0) {
             return $data;
         }
 
@@ -39,18 +35,11 @@ class VatAmountCorrector
         return $data;
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $items
-     */
     private function tolerance(array $items): float
     {
         return self::CENT + self::CENT / 2 * count($items);
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
     private function withVat(array $data, int $rate): array
     {
         $factor = 1 + $rate / 100;

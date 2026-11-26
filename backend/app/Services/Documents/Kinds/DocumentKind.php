@@ -43,9 +43,23 @@ final class DocumentKind
         return $this->hasItems() && ! $this->isCorrection();
     }
 
-    /**
-     * @return array{key: string, label: string, short_label: string, direction: string, items_part: ?string, counterparty_label: string, organization_label: string, uses_units: bool, uses_warehouse: bool, has_items: bool, correction: bool, vat_total: bool}
-     */
+    public function asItemizedInvoice(): self
+    {
+        return new self(
+            $this->key,
+            $this->label,
+            $this->shortLabel,
+            $this->direction,
+            'Запасы',
+            $this->counterpartyLabel,
+            $this->organizationLabel,
+            true,
+            false,
+            $this->incomingNumber,
+            vatTotal: true,
+        );
+    }
+
     public function toArray(): array
     {
         return [

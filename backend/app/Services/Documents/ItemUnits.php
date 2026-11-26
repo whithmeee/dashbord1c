@@ -4,6 +4,7 @@ namespace App\Services\Documents;
 
 use App\Exceptions\OneCException;
 use App\Exceptions\OneCRejectedException;
+use App\Services\Documents\Kinds\DocumentKind;
 use App\Services\Documents\Kinds\DocumentKinds;
 use App\Services\OneCClient;
 use App\Services\OneCSchemaIndex;
@@ -24,9 +25,10 @@ class ItemUnits
         private readonly NomenclatureDefaults $defaults,
     ) {}
 
-    public function apply(OneCClient $client, array $data, ?string $documentEntity = null): array
+    public function apply(OneCClient $client, array $data, ?string $documentEntity = null, ?DocumentKind $kind = null): array
     {
-        if (! DocumentKinds::find($data['type'])->usesUnits) {
+        $kind ??= DocumentKinds::find($data['type']);
+        if (! $kind->usesUnits) {
             return [...$data, 'units' => [], 'unit_mode' => 'none'];
         }
 
@@ -50,8 +52,6 @@ class ItemUnits
                 ...$item,
                 'unit_key' => $key,
                 'unit_name' => $key === null ? null : ($names[$key] ?? null),
-                'unit_type' => $key !== null && $plan['catalog'] !== null ? 'StandardODATA.'.$plan['catalog'] : null,
-                'unit_type' => $key !== null && $plan['catalog'] !== null ? 'StandardODATA.'.$plan['catalog'] : null,
                 'unit_type' => $key !== null && $plan['catalog'] !== null ? 'StandardODATA.'.$plan['catalog'] : null,
                 'catalog_unit_key' => $card,
                 'unit_choices' => $plan['owned'] && $plan['editable'] ? $choices : null,
@@ -83,12 +83,6 @@ class ItemUnits
         $targets = $this->schemaIndex->unitCatalogs($client);
         $catalog = $targets[self::NOMENCLATURE] ?? null;
         $row = $documentEntity === null ? null : ($targets["{$documentEntity}_Товары"] ?? $targets["{$documentEntity}_Товары_RowType"] ?? null);
-        if ($documentEntity !== null && isset($schema[$documentEntity]['Запасы']) && $catalog === 'Catalog_КлассификаторЕдиницИзмерения') {
-            $row = $catalog;
-        }
-        if ($documentEntity !== null && isset($schema[$documentEntity]['Запасы']) && $catalog === 'Catalog_КлассификаторЕдиницИзмерения') {
-            $row = $catalog;
-        }
         if ($documentEntity !== null && isset($schema[$documentEntity]['Запасы']) && $catalog === 'Catalog_КлассификаторЕдиницИзмерения') {
             $row = $catalog;
         }

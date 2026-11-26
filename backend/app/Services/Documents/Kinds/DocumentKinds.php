@@ -2,18 +2,19 @@
 
 namespace App\Services\Documents\Kinds;
 
+use App\Services\OneCConfiguration;
+
 final class DocumentKinds
 {
     public const DEFAULT = 'receipt';
 
-    /**
-     * @var array<string, DocumentKind>|null
-     */
     private static ?array $kinds = null;
 
-    public static function find(string $key): DocumentKind
+    public static function find(string $key, ?string $profile = null): DocumentKind
     {
-        return self::all()[$key] ?? self::all()[self::DEFAULT];
+        $kinds = self::all($profile);
+
+        return $kinds[$key] ?? $kinds[self::DEFAULT];
     }
 
     public static function has(string $key): bool
@@ -21,25 +22,22 @@ final class DocumentKinds
         return isset(self::all()[$key]);
     }
 
-    /**
-     * @return list<string>
-     */
     public static function keys(): array
     {
         return array_keys(self::all());
     }
 
-    /**
-     * @return array<string, DocumentKind>
-     */
-    public static function all(): array
+    public static function all(?string $profile = null): array
     {
-        return self::$kinds ??= self::build();
+        $kinds = self::$kinds ??= self::build();
+        if ($profile === OneCConfiguration::Unf->value) {
+            $kinds['invoice'] = $kinds['invoice']->asItemizedInvoice();
+            $kinds['invoice_out'] = $kinds['invoice_out']->asItemizedInvoice();
+        }
+
+        return $kinds;
     }
 
-    /**
-     * @return array<string, DocumentKind>
-     */
     private static function build(): array
     {
         $kinds = [

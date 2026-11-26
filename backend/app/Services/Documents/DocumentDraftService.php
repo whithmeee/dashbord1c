@@ -131,13 +131,14 @@ class DocumentDraftService
 
     private function fill(DocumentDraft $draft, OneCClient $client, array $data): DocumentDraft
     {
-        $resolved = $this->resolver->resolve($client, $this->vat->correct($data));
+        $kind = DocumentKinds::find($data['type'], $draft->profile);
+        $resolved = $this->resolver->resolve($client, $this->vat->correct($data, $kind));
         $entity = $this->documentEntity($draft, $client, $resolved['type']);
-        $basisKind = DocumentKinds::find($resolved['type'])->basisKind;
+        $basisKind = $kind->basisKind;
         $resolved = $this->basis->apply($client, $resolved, $basisKind === null ? null : $this->documentEntity($draft, $client, $basisKind));
-        $resolved = $this->units->apply($client, $resolved, $entity);
+        $resolved = $this->units->apply($client, $resolved, $entity, $kind);
         $resolved = $this->warehouses->apply($client, $resolved, $entity);
-        $issues = $this->validator->validate($resolved);
+        $issues = $this->validator->validate($resolved, $kind);
         if ($entity === null && $draft->profile === 'unf') {
             $issues[] = ['level' => 'error', 'field' => 'type', 'message' => 'Этот тип документа недоступен для записи в подключённую УНФ.'];
         }

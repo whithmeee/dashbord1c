@@ -2,13 +2,14 @@
 
 namespace App\Services\Documents;
 
+use App\Services\Documents\Kinds\DocumentKind;
 use App\Services\Documents\Kinds\DocumentKinds;
 
 class DraftValidator
 {
     private const TOLERANCE = 0.01;
 
-    public function validate(array $data): array
+    public function validate(array $data, ?DocumentKind $kind = null): array
     {
         $issues = [];
 
@@ -19,13 +20,13 @@ class DraftValidator
             $issues[] = $this->error('date', 'Не найдена дата документа. Укажите её в поле «Дата».');
         }
 
-        $kind = DocumentKinds::find($data['type']);
+        $kind ??= DocumentKinds::find($data['type']);
 
         array_push(
             $issues,
             ...$this->party($data['counterparty'], 'counterparty', $kind->counterpartyLabel),
             ...$this->party($data['buyer'], 'buyer', $kind->organizationLabel),
-            ...$this->items($data),
+            ...$this->items($data, $kind),
             ...$this->basis($data),
         );
 
@@ -94,10 +95,10 @@ class DraftValidator
         };
     }
 
-    private function items(array $data): array
+    private function items(array $data, DocumentKind $kind): array
     {
-        if (! DocumentKinds::find($data['type'])->hasItems()) {
-            return $this->total($data);
+        if (! $kind->hasItems()) {
+            return $this->total($data, $kind);
         }
         if ($data['items'] === []) {
             return [$this->error('items', 'В документе не найдено ни одной позиции. Нажмите «Распознать снова» или проверьте, что файл читаемый.')];
@@ -122,7 +123,7 @@ class DraftValidator
             }
         }
 
-        return [...$issues, ...$this->total($data)];
+        return [...$issues, ...$this->total($data, $kind)];
     }
 
     private function unitDiffers(array $item): bool
@@ -133,10 +134,8 @@ class DraftValidator
         return $document !== '' && $base !== '' && ! NomenclatureDefaults::sameUnit($document, $base);
     }
 
-    private function total(array $data): array
+    private function total(array $data, DocumentKind $kind): array
     {
-        $kind = DocumentKinds::find($data['type']);
-
         if ($data['total'] <= 0 && ! $kind->isCorrection()) {
             return [$this->error('total', 'Не найдена сумма документа. Впишите её вручную в поле «Сумма».')];
         }
