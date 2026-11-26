@@ -10,14 +10,7 @@ class UnfDocumentVat
 {
     public function prepare(OneCClient $client, array $data): array
     {
-        $catalog = Cache::remember(
-            $client->cacheKey('unf-vat-rates'),
-            (int) config('services.onec.reference_cache_ttl'),
-            fn (): array => $client->fetchAll('Catalog_СтавкиНДС', [
-                '$select' => 'Ref_Key,Ставка,НеОблагается,Расчетная,Predefined',
-                '$filter' => 'DeletionMark eq false',
-            ]),
-        );
+        $catalog = $this->catalog($client);
         $rows = [];
         $taxed = false;
         foreach ($data['items'] as $item) {
@@ -39,6 +32,49 @@ class UnfDocumentVat
         }
 
         return ['taxation' => $taxed ? 'ОблагаетсяНДС' : 'НеОблагаетсяНДС', 'rows' => $rows];
+    }
+
+    public function payment(OneCClient $client, float $gross, float $amount, string $rateText): array
+    {
+        $catalog = $this->catalog($client);
+        if ($rateText === '' && $amount > 0.0) {
+            $rates = [];
+            foreach ($catalog as $row) {
+                if (isset($row['Ставка']) && ! ($row['НеОблагается'] ?? false) && ! ($row['Расчетная'] ?? false)) {
+                    $rate = (float) $row['Ставка'];
+                    if ($rate > 0 && abs(round($gross - $gross / (1 + $rate / 100), 2) - $amount) < 0.011) {
+                        $rates[(string) $rate] = $rate;
+                    }
+                }
+            }
+            if (count($rates) !== 1) {
+                throw new DocumentException('Не удалось определить ставку НДС по сумме ордера. Укажите ставку в редакторе.');
+            }
+            $rateText = (string) reset($rates);
+        }
+
+        $rate = $this->rate($rateText, $amount);
+        $expected = round($gross - $gross / (1 + ($rate ?? 0) / 100), 2);
+        if (abs($expected - $amount) > 0.011) {
+            throw new DocumentException('Сумма НДС не совпадает с указанной ставкой и суммой ордера.');
+        }
+
+        return [
+            'taxation' => $rate === null ? 'НеОблагаетсяНДС' : 'ОблагаетсяНДС',
+            'row' => ['key' => $this->findRate($catalog, $rate), 'amount' => $amount],
+        ];
+    }
+
+    private function catalog(OneCClient $client): array
+    {
+        return Cache::remember(
+            $client->cacheKey('unf-vat-rates'),
+            (int) config('services.onec.reference_cache_ttl'),
+            fn (): array => $client->fetchAll('Catalog_СтавкиНДС', [
+                '$select' => 'Ref_Key,Ставка,НеОблагается,Расчетная,Predefined',
+                '$filter' => 'DeletionMark eq false',
+            ]),
+        );
     }
 
     private function rate(string $text, float $vatTotal): ?float

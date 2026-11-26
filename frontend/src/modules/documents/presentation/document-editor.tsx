@@ -11,6 +11,7 @@ import { withChosen } from '../domain/party-candidates'
 import { needsRecordChoice, recordOptions, withChosenRecord } from '../domain/record-candidates'
 import { CandidatePicker } from './candidate-picker'
 import { BaseDocumentFields, BeforeFields, type BeforeField } from './correction-fields'
+import { CashOrderFields } from './cash-order-fields'
 import { DocumentAmountsFix } from './document-amounts-fix'
 import { Field, PartyFields, UnitField, WarehouseField } from './document-editor-fields'
 import { numeric } from '../domain/numeric-input'
@@ -113,6 +114,7 @@ export function DocumentEditor({ data, disabled, onSave }: {
           <Field label="Сумма НДС"><input type="number" min="0" step="0.01" value={value.vatTotal} onChange={(event) => setValue({ ...value, vatTotal: numeric(event.target.value) })} /></Field>
         )}
       </div>
+      <CashOrderFields type={value.type} cash={value.cash} onChange={(cash) => setValue((current) => ({ ...current, cash }))} />
       {kindOf(value).correction && <BaseDocumentFields base={value.baseDocument} onChange={baseDocument} onChoose={chooseBaseDocument} />}
       <PartyFields title={kindOf(value).counterpartyLabel} party={value.counterparty} onChange={(field, next) => party('counterparty', field, next)} onChoose={(chosen) => chooseParty('counterparty', chosen)} />
       <PartyFields title={kindOf(value).organizationLabel} party={value.buyer} onChange={(field, next) => party('buyer', field, next)} onChoose={(chosen) => chooseParty('buyer', chosen)} />
@@ -152,7 +154,8 @@ export function DocumentEditor({ data, disabled, onSave }: {
                 <Field label="Цена"><input type="number" min="0" step="0.01" value={entry.price} onChange={(event) => item(index, 'price', event.target.value)} /></Field>
                 <Field label="Сумма"><input type="number" min="0" step="0.01" value={entry.amount} onChange={(event) => item(index, 'amount', event.target.value)} /></Field>
               </div>
-              {kindOf(value).correction && <BeforeFields item={entry} index={index} onChange={(field, next) => before(index, field, next)} />}
+              <CashOrderFields type={value.type} cash={value.cash} onChange={(cash) => setValue((current) => ({ ...current, cash }))} />
+      {kindOf(value).correction && <BeforeFields item={entry} index={index} onChange={(field, next) => before(index, field, next)} />}
               {needsRecordChoice(entry) && (
                 <CandidatePicker options={recordOptions(entry)} value={entry.chosenKey} ariaLabel={`Выбрать запись, позиция ${index + 1}`} onChoose={(chosen) => chooseItem(index, chosen)} />
               )}

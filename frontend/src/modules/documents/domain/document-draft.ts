@@ -1,3 +1,5 @@
+import type { DocumentCash } from './document-cash'
+
 export type DocumentStatus = 'draft' | 'written'
 export type DocumentProcessingStatus = 'queued' | 'processing' | 'retry_wait' | 'completed' | 'failed'
 export type DocumentType = string
@@ -99,6 +101,7 @@ export type DocumentBaseDocument = {
 }
 
 export type DocumentData = {
+  readonly cash?: DocumentCash
   readonly type: DocumentType
   readonly kinds: readonly DocumentKind[]
   readonly number: string

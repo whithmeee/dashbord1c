@@ -28,6 +28,7 @@ class DocumentDraftService
         private readonly VatAmountCorrector $vat,
         private readonly ItemUnits $units,
         private readonly DocumentWarehouses $warehouses,
+        private readonly DocumentCashOrders $cashOrders,
     ) {}
 
     public function detectProfile(DocumentDraft $draft): string
@@ -154,10 +155,10 @@ class DocumentDraftService
         $basisKind = $kind->basisKind;
         $resolved = $this->basis->apply($client, $resolved, $basisKind === null ? null : $this->documentEntity($draft, $client, $basisKind));
         $resolved = $this->units->apply($client, $resolved, $entity, $kind);
-        $resolved = $this->warehouses->apply($client, $resolved, $entity);
+        $resolved = $this->cashOrders->apply($client, $this->warehouses->apply($client, $resolved, $entity), $entity);
         $issues = $this->validator->validate($resolved, $kind);
-        if ($entity === null && $draft->profile === 'unf') {
-            $issues[] = ['level' => 'error', 'field' => 'type', 'message' => 'Этот тип документа недоступен для записи в подключённую УНФ.'];
+        if ($entity === null && ($draft->profile === 'unf' || CashOrder::tryFrom($resolved['type']) !== null)) {
+            $issues[] = ['level' => 'error', 'field' => 'type', 'message' => 'Этот тип документа недоступен для записи в подключённую конфигурацию 1С.'];
         }
 
         return ['data' => $resolved, 'issues' => $issues];

@@ -18,7 +18,7 @@ class UnfProfile implements ConfigurationProfile
         'return_from_customer' => [OneCConfiguration::UNF_RECEIPT, 'Запасы', 'ВозвратОтПокупателя'],
     ];
 
-    public function __construct(private readonly UnfDocumentVat $vat) {}
+    public function __construct(private readonly UnfDocumentVat $vat, private readonly UnfCashPayment $cash) {}
 
     public function key(): string
     {
@@ -42,11 +42,16 @@ class UnfProfile implements ConfigurationProfile
         }
 
         return array_diff($this->requiredEntities(), array_keys($schema)) === []
-            && collect(array_keys(self::TYPES))->contains(fn (string $type): bool => $this->entity($type, $schema) !== null);
+            && collect([...array_keys(self::TYPES), CashOrder::Receipt->value, CashOrder::Expense->value])->contains(fn (string $type): bool => $this->entity($type, $schema) !== null);
     }
 
     public function entity(string $type, array $schema): ?string
     {
+        $order = CashOrder::tryFrom($type);
+        if ($order !== null) {
+            return $this->cash->entity($order, $schema);
+        }
+
         $mapping = self::TYPES[$type] ?? null;
         if ($mapping === null) {
             return null;
@@ -64,6 +69,11 @@ class UnfProfile implements ConfigurationProfile
 
     public function payload(OneCClient $client, string $type, array $data, array $fields, array $refs): array
     {
+        $order = CashOrder::tryFrom($type);
+        if ($order !== null) {
+            return $this->cash->payload($client, $order, $data, $fields, $refs);
+        }
+
         [$entity, $part, $operation] = self::TYPES[$type];
         $date = $data['date'].'T00:00:00';
         $incoming = $entity === OneCConfiguration::UNF_RECEIPT || $type === 'invoice';

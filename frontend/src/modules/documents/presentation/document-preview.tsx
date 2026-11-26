@@ -33,6 +33,14 @@ export function DocumentPreview({ data }: { data: DocumentData }) {
         {data.contract.date && `от ${formatDocumentDate(data.contract.date)} `}
         {data.contract.catalogName && `· В 1С: «${data.contract.catalogName}» `}<MatchBadge match={data.contract.match} />
       </p>
+      {data.cash && (
+        <div className="document-preview-contract">
+          {data.cash.cashName && <p>Касса {data.cash.cashName}</p>}
+          {data.cash.base && <p>Основание — {data.cash.base}</p>}
+          {data.cash.purpose && <p>Назначение — {data.cash.purpose}</p>}
+          {data.cash.application && <p>Приложение — {data.cash.application}</p>}
+        </div>
+      )}
       {kind.correction && (
         <p className="document-preview-contract">
           Исходный документ: № {data.baseDocument.number || '—'} от {formatDocumentDate(data.baseDocument.date)} <MatchBadge match={data.baseDocument.match} />

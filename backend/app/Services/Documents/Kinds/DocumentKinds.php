@@ -41,6 +41,8 @@ final class DocumentKinds
     private static function build(): array
     {
         $kinds = [
+            new DocumentKind('cash_receipt', 'Приходный кассовый ордер', 'ПКО', DocumentKind::SALE, null, 'Принято от', 'Организация', false, false, false, vatTotal: true),
+            new DocumentKind('cash_expense', 'Расходный кассовый ордер', 'РКО', DocumentKind::PURCHASE, null, 'Получатель', 'Организация', false, false, false, vatTotal: true),
             new DocumentKind('receipt', 'Поступление (УПД, накладная)', 'УПД', DocumentKind::PURCHASE, 'Товары', 'Поставщик', 'Организация-покупатель', true, true, true),
             new DocumentKind('receipt_services', 'Поступление услуг (акт)', 'Акт', DocumentKind::PURCHASE, 'Услуги', 'Поставщик', 'Организация-покупатель', false, false, true),
             new DocumentKind('invoice', 'Счёт на оплату от поставщика', 'Счёт', DocumentKind::PURCHASE, null, 'Поставщик', 'Организация-покупатель', false, false, true),

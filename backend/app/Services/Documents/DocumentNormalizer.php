@@ -11,6 +11,7 @@ class DocumentNormalizer
     public function normalize(array $raw): array
     {
         $type = (string) ($raw['type'] ?? '');
+        $cash = CashOrder::tryFrom($type) === null ? [] : ['cash' => $this->cash($raw['cash'] ?? null)];
 
         return [
             'type' => DocumentKinds::has($type) ? $type : DocumentKinds::DEFAULT,
@@ -20,10 +21,24 @@ class DocumentNormalizer
             'buyer' => $this->party($raw['buyer'] ?? null),
             'contract' => $this->contract($raw['contract'] ?? null),
             'base_document' => $this->baseDocument($raw['base_document'] ?? null),
-            'items' => $this->items($raw['items'] ?? []),
+            'items' => $cash === [] ? $this->items($raw['items'] ?? []) : [],
             'total' => $this->number($raw['total'] ?? null),
             'vat_total' => $this->number($raw['vat_total'] ?? null),
             'warehouse_key' => $this->key($raw['warehouse_key'] ?? null),
+        ] + $cash;
+    }
+
+    private function cash(mixed $value): array
+    {
+        $value = is_array($value) ? $value : [];
+
+        return [
+            'base' => mb_substr($this->text($value['base'] ?? null), 0, 500),
+            'purpose' => mb_substr($this->text($value['purpose'] ?? null), 0, 500),
+            'application' => mb_substr($this->text($value['application'] ?? null), 0, 500),
+            'vat_rate' => mb_substr($this->text($value['vat_rate'] ?? null), 0, 20),
+            'operation' => mb_substr($this->text($value['operation'] ?? null), 0, 32),
+            'cash_key' => $this->key($value['cash_key'] ?? null),
         ];
     }
 

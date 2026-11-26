@@ -17,7 +17,7 @@ class DocumentResolver
     public function resolve(OneCClient $client, array $data): array
     {
         $data['counterparty'] = $this->parties->counterparty($client, $data['counterparty']);
-        $data['buyer'] = $this->parties->organization($client, $data['buyer']);
+        $data['buyer'] = $this->parties->organization($client, $data['buyer'], CashOrder::tryFrom($data['type']) !== null);
         $data = $this->contracts->resolve($client, $data);
         $found = [];
 

@@ -38,7 +38,12 @@ class DraftValidator
             $issues[] = ['level' => 'warning', 'field' => 'total', 'message' => "Суммы позиций в документе были без НДС: пересчитаны с НДС {$data['vat_adjusted']}. Проверьте."];
         }
 
-        if (($data['contract']['match'] ?? 'missing') === 'missing') {
+        $cash = CashOrder::tryFrom($kind->key);
+        if ($cash !== null) {
+            array_push($issues, ...$this->cash($data, $cash));
+        }
+
+        if ($cash === null && ($data['contract']['match'] ?? 'missing') === 'missing') {
             $issues[] = ['level' => 'warning', 'field' => 'contract', 'message' => "Договор контрагента не найден. В справочнике 1С («Контрагенты → Договоры») нет договора между {$this->partyName($data['counterparty'])} и вашей организацией {$this->partyName($data['buyer'])}. Документ запишется без договора: нажмите «Создать договор» или перед проведением выберите договор в самом документе в 1С."];
         }
         if (($data['contract']['match'] ?? '') === CatalogLookup::AMBIGUOUS) {
@@ -52,6 +57,33 @@ class DraftValidator
         }
         if (($data['warehouse_invalid'] ?? false) === true) {
             $issues[] = $this->error('warehouse', 'Выбранный склад больше недоступен в 1С. Выберите склад заново.');
+        }
+
+        return $issues;
+    }
+
+    private function cash(array $data, CashOrder $order): array
+    {
+        $cash = $data['cash'] ?? [];
+        if (empty($cash['available'])) {
+            return [];
+        }
+
+        $issues = [];
+        if (($cash['operation'] ?? '') !== $order->operation() || empty($cash['operation_available'])) {
+            $issues[] = $this->error('cash.operation', 'Для ПКО поддерживается оплата от покупателя, для РКО — оплата поставщику. Проверьте вид операции.');
+        }
+        if (empty($cash['cash_key'])) {
+            $issues[] = $this->error('cash.cash_key', 'Выберите действующую рублёвую кассу в редакторе.');
+        }
+        if (empty($cash['currency_key'])) {
+            $issues[] = $this->error('cash.currency', 'В опубликованном справочнике 1С не удалось однозначно найти рубль (код 643).');
+        }
+        if (empty($data['contract']['ref_key']) && ($data['contract']['match'] ?? '') !== CatalogLookup::AMBIGUOUS) {
+            $issues[] = $this->error('contract', 'Для оплаты в кассовом ордере выберите или создайте договор контрагента.');
+        }
+        if ($data['vat_total'] < 0 || ($data['vat_total'] > 0 && $data['vat_total'] >= $data['total'])) {
+            $issues[] = $this->error('vat_total', 'Сумма НДС должна быть неотрицательной и меньше суммы ордера.');
         }
 
         return $issues;

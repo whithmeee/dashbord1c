@@ -24,6 +24,13 @@ class UpdateDocumentDraftRequest extends FormRequest
             'data.base_document.chosen_key' => ['sometimes', 'nullable', 'string', 'max:64'],
             ...$this->partyRules('counterparty'),
             ...$this->partyRules('buyer'),
+            'data.cash' => ['sometimes', 'array'],
+            'data.cash.cash_key' => ['sometimes', 'nullable', 'string', 'max:64'],
+            'data.cash.operation' => ['sometimes', 'nullable', 'string', 'max:32'],
+            'data.cash.base' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'data.cash.purpose' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'data.cash.application' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'data.cash.vat_rate' => ['sometimes', 'nullable', 'string', 'max:20'],
             'data.contract' => ['sometimes', 'array'],
             'data.contract.chosen_key' => ['sometimes', 'nullable', 'string', 'max:64'],
             'data.items' => ['sometimes', 'array', 'max:50'],
@@ -31,9 +38,6 @@ class UpdateDocumentDraftRequest extends FormRequest
         ];
     }
 
-    /**
-     * @return array<string, list<string>>
-     */
     private function partyRules(string $party): array
     {
         return [

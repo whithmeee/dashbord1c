@@ -68,11 +68,7 @@ class PartyMatcher
         return $this->decide($party, $byName, 'matched');
     }
 
-    /**
-     * @param  array<string, mixed>  $party
-     * @return array<string, mixed>
-     */
-    public function organization(OneCClient $client, array $party): array
+    public function organization(OneCClient $client, array $party, bool $requireIdentity = false): array
     {
         $party = $this->fresh($party);
         $found = $party['inn'] !== '' ? $this->byInn($client, self::ORGANIZATIONS, $party['inn']) : [];
@@ -81,14 +77,19 @@ class PartyMatcher
             return $this->decide($party, $found, 'found');
         }
 
+        if ($requireIdentity) {
+            $named = $party['inn'] === '' && $party['name'] !== ''
+                ? $this->catalog->rows($client, self::ORGANIZATIONS, 'Description eq '.$this->catalog->literal($party['name']).' and DeletionMark eq false', self::CANDIDATE_LIMIT, self::SELECT)
+                : [];
+
+            return $this->decide($party, $named, 'matched');
+        }
+
         $all = $this->catalog->rows($client, self::ORGANIZATIONS, 'DeletionMark eq false');
 
         return $this->decide($party, count($all) === 1 ? $all : [], 'matched');
     }
 
-    /**
-     * @param  array<string, mixed>  $party
-     */
     public function isOwnOrganization(OneCClient $client, array $party): bool
     {
         $inn = preg_replace('/\D/', '', (string) ($party['inn'] ?? ''));
@@ -96,9 +97,6 @@ class PartyMatcher
         return $inn !== '' && $this->byInn($client, self::ORGANIZATIONS, $inn) !== [];
     }
 
-    /**
-     * @return list<array<string, mixed>>
-     */
     private function byInn(OneCClient $client, string $entity, string $inn, string $kpp = ''): array
     {
         $filter = "ИНН eq {$this->catalog->literal($inn)}";
@@ -110,11 +108,6 @@ class PartyMatcher
         return $this->catalog->rows($client, $entity, "{$filter} and DeletionMark eq false", self::CANDIDATE_LIMIT, self::SELECT);
     }
 
-    /**
-     * @param  array<string, mixed>  $party
-     * @param  list<array<string, mixed>>  $rows
-     * @return array<string, mixed>
-     */
     private function decide(array $party, array $rows, string $match): array
     {
         if ($rows === []) {
@@ -130,21 +123,11 @@ class PartyMatcher
         return $chosen !== null ? $this->link($party, $chosen, 'found') : $this->ambiguous($party, $rows);
     }
 
-    /**
-     * @param  array<string, mixed>  $party
-     * @param  array<string, mixed>  $row
-     * @return array<string, mixed>
-     */
     private function link(array $party, array $row, string $match): array
     {
         return ['ref_key' => $row['Ref_Key'], 'match' => $match, 'catalog_name' => (string) ($row['Description'] ?? '')] + $party;
     }
 
-    /**
-     * @param  array<string, mixed>  $party
-     * @param  list<array<string, mixed>>  $rows
-     * @return array<string, mixed>
-     */
     private function ambiguous(array $party, array $rows): array
     {
         $candidates = array_map(fn (array $row): array => [
@@ -157,10 +140,6 @@ class PartyMatcher
         return ['ref_key' => null, 'match' => self::AMBIGUOUS, 'candidates' => $candidates] + $party;
     }
 
-    /**
-     * @param  array<string, mixed>  $party
-     * @return array<string, mixed>
-     */
     private function fresh(array $party): array
     {
         unset($party['candidates'], $party['catalog_name']);

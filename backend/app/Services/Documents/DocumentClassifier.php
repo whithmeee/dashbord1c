@@ -11,6 +11,8 @@ class DocumentClassifier
     private const HEAD_LENGTH = 400;
 
     private const FORM_PATTERNS = [
+        'pko' => '/приходн\S*\s+кассов\S*\s+ордер|\bКО\s*[-–—]\s*1\b|\bПКО\b/iu',
+        'rko' => '/расходн\S*\s+кассов\S*\s+ордер|\bКО\s*[-–—]\s*2\b|\bРКО\b/iu',
         'ukd' => '/универсальн\S*\s+корректировочн\S*|корректировочн\S*\s+сч[её]т|\bУКД\b/iu',
         'return' => '/возврат/iu',
         'upd' => '/универсальн\S*\s+передаточн\S*\s+документ|\bУПД\b/iu',
@@ -22,12 +24,6 @@ class DocumentClassifier
 
     public function __construct(private readonly PartyMatcher $parties) {}
 
-    /**
-     * Decide the kind of the document and orient its parties towards the organization of the base.
-     *
-     * @param  array<string, mixed>  $raw
-     * @return array<string, mixed>
-     */
     public function classify(OneCClient $client, array $raw, string $text): array
     {
         if (isset($raw['counterparty']) && DocumentKinds::has((string) ($raw['type'] ?? ''))) {
@@ -36,10 +32,21 @@ class DocumentClassifier
 
         $seller = (array) ($raw['seller'] ?? []);
         $buyer = (array) ($raw['buyer'] ?? []);
+        $form = $this->form($text, (string) ($raw['form'] ?? ''));
+        if (in_array($form, ['pko', 'rko'], true)) {
+            return [
+                ...$raw,
+                'type' => $form === 'pko' ? CashOrder::Receipt->value : CashOrder::Expense->value,
+                'counterparty' => $form === 'pko' ? $buyer : $seller,
+                'buyer' => $form === 'pko' ? $seller : $buyer,
+                'direction_uncertain' => false,
+            ];
+        }
+
         $sellerOwn = $this->parties->isOwnOrganization($client, $seller);
         $buyerOwn = $this->parties->isOwnOrganization($client, $buyer);
         $direction = $sellerOwn && ! $buyerOwn ? DocumentKind::SALE : DocumentKind::PURCHASE;
-        $kind = $this->kind($this->form($text, (string) ($raw['form'] ?? '')), (string) ($raw['items_kind'] ?? ''), $direction);
+        $kind = $this->kind($form, (string) ($raw['items_kind'] ?? ''), $direction);
 
         return [
             ...$raw,
