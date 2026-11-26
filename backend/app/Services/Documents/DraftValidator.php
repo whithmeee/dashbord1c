@@ -39,7 +39,7 @@ class DraftValidator
         }
 
         if (($data['contract']['match'] ?? 'missing') === 'missing') {
-            $issues[] = ['level' => 'warning', 'field' => 'contract', 'message' => "Договор контрагента не найден. В справочнике 1С («Контрагенты → Договоры») нет договора между {$this->partyName($data['counterparty'])} и вашей организацией {$this->partyName($data['buyer'])}. Документ запишется без договора: перед проведением выберите договор в самом документе в 1С или заранее создайте его в карточке контрагента."];
+            $issues[] = ['level' => 'warning', 'field' => 'contract', 'message' => "Договор контрагента не найден. В справочнике 1С («Контрагенты → Договоры») нет договора между {$this->partyName($data['counterparty'])} и вашей организацией {$this->partyName($data['buyer'])}. Документ запишется без договора: нажмите «Создать договор» или перед проведением выберите договор в самом документе в 1С."];
         }
         if (($data['contract']['match'] ?? '') === CatalogLookup::AMBIGUOUS) {
             $issues[] = $this->error('contract', "У {$this->partyName($data['counterparty'])} несколько договоров с вашей организацией. Выберите нужный в списке «Договор» под полями сторон.");

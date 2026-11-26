@@ -11,7 +11,7 @@ import { isDocumentProcessed } from '../domain/document-processing'
 
 type IntegrationOption = { readonly id: number; readonly name: string }
 
-export function DocumentWorkspace({ documents, integrations, integrationId, pending, mutationError, onIntegrationChange, onUpload, onUpdate, onRetry, onLoadNomenclature, onCreateNomenclature, onCreateCounterparty, onWrite, onRemove }: {
+export function DocumentWorkspace({ documents, integrations, integrationId, pending, mutationError, onIntegrationChange, onUpload, onUpdate, onRetry, onLoadNomenclature, onCreateNomenclature, onCreateCounterparty, onCreateContract, onWrite, onRemove }: {
   documents: readonly DocumentDraft[]
   integrations: readonly IntegrationOption[]
   integrationId: number
@@ -24,6 +24,7 @@ export function DocumentWorkspace({ documents, integrations, integrationId, pend
   onLoadNomenclature: (id: number, signal: AbortSignal) => Promise<NomenclatureOptions>
   onCreateNomenclature: (id: number, specs: readonly NomenclatureSpec[]) => void
   onCreateCounterparty: (id: number) => void
+  onCreateContract: (id: number) => void
   onWrite: (id: number) => void
   onRemove: (id: number) => void
 }) {
@@ -57,7 +58,7 @@ export function DocumentWorkspace({ documents, integrations, integrationId, pend
       {selected && !isDocumentProcessed(selected) && (
         <DocumentProcessingDialog document={selected} busy={pending !== undefined} onClose={() => setSelectedId(undefined)} onRetry={onRetry} onRemove={(id) => { onRemove(id); setSelectedId(undefined) }} />
       )}
-      <DocumentDraftDialog document={selected && isDocumentProcessed(selected) ? selected : undefined} pending={pending} onClose={() => setSelectedId(undefined)} onUpdate={onUpdate} onRetry={onRetry} onLoadNomenclature={onLoadNomenclature} onCreateNomenclature={onCreateNomenclature} onCreateCounterparty={onCreateCounterparty} onWrite={onWrite} onRemove={onRemove} />
+      <DocumentDraftDialog document={selected && isDocumentProcessed(selected) ? selected : undefined} pending={pending} onClose={() => setSelectedId(undefined)} onUpdate={onUpdate} onRetry={onRetry} onLoadNomenclature={onLoadNomenclature} onCreateNomenclature={onCreateNomenclature} onCreateCounterparty={onCreateCounterparty} onCreateContract={onCreateContract} onWrite={onWrite} onRemove={onRemove} />
     </section>
   )
 }

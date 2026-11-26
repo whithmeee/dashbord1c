@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AlertTriangle, CheckCircle2, PackagePlus, RotateCcw, Send, Trash2, UserPlus } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, FilePlus2, PackagePlus, RotateCcw, Send, Trash2, UserPlus } from 'lucide-react'
 import './document-dialog.css'
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog'
 import { Dialog, DialogContent, DialogFooter } from '../../../shared/ui/dialog'
@@ -7,6 +7,9 @@ import type { DocumentData, DocumentDraft } from '../domain/document-draft'
 import type { DocumentOperation } from '../application/document-store'
 import type { NomenclatureOptions, NomenclatureSpec } from '../domain/nomenclature'
 import { canCreateCounterparty } from '../domain/counterparty-rules'
+import { canCreateContract } from '../domain/contract-rules'
+import { kindOf } from '../domain/document-kinds'
+import { ContractDialog } from './contract-dialog'
 import { CounterpartyDialog } from './counterparty-dialog'
 import { confirmationFor, type ConfirmableAction } from './document-confirmations'
 import { DocumentEditor } from './document-editor'
@@ -14,7 +17,7 @@ import { DocumentPreview } from './document-preview'
 import { NomenclatureDialog } from './nomenclature-dialog'
 import { documentStatus, documentTitle } from './document-status'
 
-export function DocumentDraftDialog({ document, pending, onClose, onUpdate, onRetry, onLoadNomenclature, onCreateNomenclature, onCreateCounterparty, onWrite, onRemove }: {
+export function DocumentDraftDialog({ document, pending, onClose, onUpdate, onRetry, onLoadNomenclature, onCreateNomenclature, onCreateCounterparty, onCreateContract, onWrite, onRemove }: {
   document: DocumentDraft | undefined
   pending: DocumentOperation | undefined
   onClose: () => void
@@ -23,11 +26,13 @@ export function DocumentDraftDialog({ document, pending, onClose, onUpdate, onRe
   onLoadNomenclature: (id: number, signal: AbortSignal) => Promise<NomenclatureOptions>
   onCreateNomenclature: (id: number, specs: readonly NomenclatureSpec[]) => void
   onCreateCounterparty: (id: number) => void
+  onCreateContract: (id: number) => void
   onWrite: (id: number) => void
   onRemove: (id: number) => void
 }) {
   const [creatingNomenclature, setCreatingNomenclature] = useState(false)
   const [creatingCounterparty, setCreatingCounterparty] = useState(false)
+  const [creatingContract, setCreatingContract] = useState(false)
   const [view, setView] = useState<'edit' | 'preview'>('preview')
   const [asked, setAsked] = useState<{ readonly id: number; readonly action: ConfirmableAction }>()
   const busy = document !== undefined && pending?.id === document.id
@@ -94,6 +99,9 @@ export function DocumentDraftDialog({ document, pending, onClose, onUpdate, onRe
             {document.status === 'draft' && canCreateCounterparty(document.data.counterparty) && (
               <button className="cabinet-button" type="button" disabled={busy} onClick={() => setCreatingCounterparty(true)}><UserPlus size={16} />Создать контрагента</button>
             )}
+            {document.status === 'draft' && canCreateContract(document.data) && (
+              <button className="cabinet-button" type="button" disabled={busy} onClick={() => setCreatingContract(true)}><FilePlus2 size={16} />Создать договор</button>
+            )}
             {document.status === 'draft' && missingItems > 0 && (
               <button className="cabinet-button" type="button" disabled={busy} onClick={() => setCreatingNomenclature(true)}><PackagePlus size={16} />Создать номенклатуру ({missingItems})</button>
             )}
@@ -125,6 +133,17 @@ export function DocumentDraftDialog({ document, pending, onClose, onUpdate, onRe
           busy={busy}
           onCreate={() => onCreateCounterparty(document.id)}
           onClose={() => setCreatingCounterparty(false)}
+        />
+      )}
+      {document && (
+        <ContractDialog
+          open={creatingContract}
+          data={document.data}
+          counterpartyLabel={kindOf(document.data).counterpartyLabel}
+          organizationLabel={kindOf(document.data).organizationLabel}
+          busy={busy}
+          onCreate={() => onCreateContract(document.id)}
+          onClose={() => setCreatingContract(false)}
         />
       )}
       {document && (

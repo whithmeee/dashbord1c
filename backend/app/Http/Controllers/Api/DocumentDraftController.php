@@ -104,6 +104,13 @@ class DocumentDraftController extends Controller
         return $this->respond(fn (): DocumentDraft => $this->drafts->createCounterparty($document));
     }
 
+    public function createContract(DocumentDraft $document): DocumentDraftResource|JsonResponse
+    {
+        Gate::authorize('view', $document);
+
+        return $this->respond(fn (): DocumentDraft => $this->drafts->createContract($document));
+    }
+
     public function destroy(DocumentDraft $document): Response|JsonResponse
     {
         Gate::authorize('view', $document);

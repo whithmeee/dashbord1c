@@ -15,6 +15,7 @@ function gateway(overrides: Partial<DocumentGateway> = {}): DocumentGateway {
     nomenclatureOptions: vi.fn().mockResolvedValue({ kinds: [], units: [], vatRates: [], items: [] }),
     createNomenclature: vi.fn().mockResolvedValue(draft),
     createCounterparty: vi.fn().mockResolvedValue(draft),
+    createContract: vi.fn().mockResolvedValue(draft),
     write: vi.fn().mockResolvedValue(written),
     remove: vi.fn().mockResolvedValue(undefined),
     ...overrides,
@@ -71,6 +72,18 @@ describe('document store', () => {
     await store.createCounterparty(12)
 
     expect(source.createCounterparty).toHaveBeenCalledWith(12, expect.anything())
+    expect(store.getSnapshot()).toMatchObject({ status: 'success', items: [rechecked] })
+  })
+
+  it('creates the contract and replaces the draft with the rechecked one', async () => {
+    const rechecked = { ...draft, ready: true, issues: [] } as unknown as DocumentDraft
+    const source = gateway({ createContract: vi.fn().mockResolvedValue(rechecked) })
+    const store = createDocumentStore(source, { expireSession: vi.fn() })
+
+    await store.load(7)
+    await store.createContract(12)
+
+    expect(source.createContract).toHaveBeenCalledWith(12, expect.anything())
     expect(store.getSnapshot()).toMatchObject({ status: 'success', items: [rechecked] })
   })
 

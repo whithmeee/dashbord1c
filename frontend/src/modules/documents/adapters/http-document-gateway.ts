@@ -12,6 +12,7 @@ export interface DocumentGateway {
   nomenclatureOptions(id: number, options?: RequestOptions): Promise<NomenclatureOptions>
   createNomenclature(id: number, specs: readonly NomenclatureSpec[], options?: RequestOptions): Promise<DocumentDraft>
   createCounterparty(id: number, options?: RequestOptions): Promise<DocumentDraft>
+  createContract(id: number, options?: RequestOptions): Promise<DocumentDraft>
   write(id: number, options?: RequestOptions): Promise<DocumentDraft>
   remove(id: number, options?: RequestOptions): Promise<void>
 }
@@ -41,6 +42,9 @@ export function createHttpDocumentGateway(client: ApiClient): DocumentGateway {
     },
     async createCounterparty(id, options = {}) {
       return mapDocumentDraft(await client.post<unknown>(`/api/documents/${id}/counterparty`, undefined, options))
+    },
+    async createContract(id, options = {}) {
+      return mapDocumentDraft(await client.post<unknown>(`/api/documents/${id}/contract`, undefined, options))
     },
     async write(id, options = {}) {
       return mapDocumentDraft(await client.post<unknown>(`/api/documents/${id}/write`, undefined, options))

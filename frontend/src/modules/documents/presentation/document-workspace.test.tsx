@@ -26,6 +26,7 @@ describe('document workspace', () => {
         onLoadNomenclature={() => Promise.resolve({ kinds: [], units: [], vatRates: [], items: [] })}
         onCreateNomenclature={() => undefined}
         onCreateCounterparty={() => undefined}
+        onCreateContract={() => undefined}
         onWrite={() => undefined}
         onRemove={() => undefined}
       />,
@@ -53,6 +54,7 @@ describe('document workspace', () => {
         onLoadNomenclature={() => Promise.resolve({ kinds: [], units: [], vatRates: [], items: [] })}
         onCreateNomenclature={() => undefined}
         onCreateCounterparty={() => undefined}
+        onCreateContract={() => undefined}
         onWrite={() => undefined}
         onRemove={() => undefined}
       />,
@@ -74,6 +76,7 @@ describe('document workspace', () => {
         onLoadNomenclature={() => Promise.resolve({ kinds: [], units: [], vatRates: [], items: [] })}
         onCreateNomenclature={() => undefined}
         onCreateCounterparty={() => undefined}
+        onCreateContract={() => undefined}
         onWrite={() => undefined}
         onRemove={() => undefined}
       />,
@@ -98,6 +101,7 @@ describe('document workspace', () => {
         onLoadNomenclature={() => Promise.resolve({ kinds: [], units: [], vatRates: [], items: [] })}
         onCreateNomenclature={() => undefined}
         onCreateCounterparty={() => undefined}
+        onCreateContract={() => undefined}
         onWrite={() => undefined}
         onRemove={() => undefined}
       />,

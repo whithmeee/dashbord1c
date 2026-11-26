@@ -23,6 +23,7 @@ class DocumentDraftService
         private readonly ConfigurationProfiles $profiles,
         private readonly NomenclatureCreator $nomenclature,
         private readonly CounterpartyCreator $counterparties,
+        private readonly ContractCreator $contracts,
         private readonly VatAmountCorrector $vat,
         private readonly ItemUnits $units,
         private readonly DocumentWarehouses $warehouses,
@@ -69,6 +70,15 @@ class DocumentDraftService
         $this->assertEditable($draft);
         $client = new OneCClient($draft->integration);
         $this->counterparties->create($client, $draft->data['counterparty']);
+
+        return $this->fill($draft, $client, $draft->data);
+    }
+
+    public function createContract(DocumentDraft $draft): DocumentDraft
+    {
+        $this->assertEditable($draft);
+        $client = new OneCClient($draft->integration);
+        $this->contracts->create($client, $draft->data, DocumentKinds::find($draft->data['type'], $draft->profile));
 
         return $this->fill($draft, $client, $draft->data);
     }

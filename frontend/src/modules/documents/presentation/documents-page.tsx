@@ -67,6 +67,7 @@ export function DocumentsPage() {
       onLoadNomenclature={documentStore.loadNomenclatureOptions}
       onCreateNomenclature={(id, specs) => void documentStore.createNomenclature(id, specs)}
       onCreateCounterparty={(id) => void documentStore.createCounterparty(id)}
+      onCreateContract={(id) => void documentStore.createContract(id)}
       onWrite={(id) => void documentStore.write(id)}
       onRemove={(id) => void documentStore.remove(id)}
     />
