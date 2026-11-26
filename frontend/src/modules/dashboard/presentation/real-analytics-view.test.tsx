@@ -35,11 +35,33 @@ describe('real analytics presentation', () => {
     expect(markup).toContain('Подробнее об организациях')
   })
 
+  it('keeps the overview compact and preserves every buyer and the selected currency in details', () => {
+    const customers = Array.from({ length: 6 }, (_, index) => ({
+      key: `buyer-${index + 1}`,
+      name: `Покупатель ${index + 1}`,
+      amount: 300.31 - index,
+      documentCount: 1,
+    }))
+    const markup = renderToStaticMarkup(<AnalyticsOverview report={{
+      ...report,
+      customers,
+      money: { ...report.money, currency: 'USD' },
+    }} />)
+
+    expect(markup.match(/data-slot="chart"/g)).toHaveLength(2)
+    expect(markup).toContain('Топ-5 из 6 · USD')
+    expect(markup).toContain('<th scope="row">Покупатель 6</th>')
+    expect(markup).toContain('295,31 USD')
+    expect(markup).not.toContain('₽')
+  })
+
   it('renders only confirmed real reports in the all-reports view', () => {
     const markup = renderToStaticMarkup(<AnalyticsCatalog report={report} />)
+    expect(markup.match(/data-slot="chart"/g)).toHaveLength(6)
     expect(markup).toContain('Поступления на расчётный счёт')
     expect(markup).toContain('Списания с расчётного счёта')
     expect(markup).toContain('Количество реализаций')
+    expect(markup).toContain('<th scope="col">Количество</th>')
     expect(markup).not.toContain('Финансовый результат')
   })
 })

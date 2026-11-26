@@ -1,0 +1,83 @@
+.dashboard-reports.analytics-overview,
+.dashboard-reports.financial-report-catalog {
+  grid-template-rows: none;
+}
+
+.analytics-overview-charts,
+.dashboard-reports.financial-report-catalog {
+  display: grid;
+  align-items: start;
+  gap: 14px;
+}
+
+.analytics-overview-charts {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+
+.dashboard-reports.financial-report-catalog {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(300px, calc((100% - 28px) / 3))), 1fr));
+}
+
+.dashboard-report.analytics-chart-card {
+  position: relative;
+  grid-column: auto;
+  padding: 14px 16px 12px;
+}
+
+.analytics-chart-card header {
+  display: grid;
+  gap: 3px;
+  padding-inline-end: 88px;
+}
+
+.analytics-chart-card h2 {
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.analytics-chart-card header p {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: 12px;
+}
+
+.analytics-chart,
+.analytics-chart-empty {
+  height: 184px;
+  min-width: 0;
+  margin-top: 8px;
+}
+
+.analytics-chart-empty {
+  display: grid;
+  place-items: center;
+  color: var(--app-muted);
+  font-size: 13px;
+}
+
+.analytics-chart-card .dashboard-details {
+  margin-top: 0;
+}
+
+.analytics-chart-card .report-details-toggle {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  background: var(--app-panel-solid);
+  font-size: 12px;
+}
+
+.analytics-chart-card .report-details-inner {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .analytics-chart-card .report-details-toggle {
+    min-height: 44px;
+  }
+}

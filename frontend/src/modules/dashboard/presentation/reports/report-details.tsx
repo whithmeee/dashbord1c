@@ -14,11 +14,13 @@ export function ReportDetails({
   onToggle,
   buttonLabel = 'Посмотреть данные',
   masked = false,
+  values = { heading: 'Сумма, ₽', format: formatMoney },
 }: {
   masked?: boolean
   buttonLabel?: string
   points: ReportPoint[]
   label: string
+  values?: { heading: string; format(value: number): string }
   open?: boolean
   onToggle?: (open: boolean) => void
 }) {
@@ -64,14 +66,14 @@ export function ReportDetails({
           <thead>
             <tr>
               <th scope="col">Наименование</th>
-              <th scope="col">Сумма, ₽</th>
+              <th scope="col">{values.heading}</th>
             </tr>
           </thead>
           <tbody>
             {points.map((point) => (
               <tr key={point.label}>
                 <th scope="row">{point.label}</th>
-                <td>{masked ? unavailableMark : formatMoney(point.amount)}</td>
+                <td>{masked ? unavailableMark : values.format(point.amount)}</td>
               </tr>
             ))}
           </tbody>

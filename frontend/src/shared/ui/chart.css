@@ -1,0 +1,38 @@
+.ui-chart-tooltip {
+  display: grid;
+  gap: 6px;
+  max-width: 260px;
+  padding: 8px 10px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-panel-solid);
+  box-shadow: 0 6px 20px rgb(16 29 59 / 10%);
+  color: var(--app-text);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.ui-chart-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--app-muted);
+}
+
+.ui-chart-tooltip-row b {
+  margin-inline-start: auto;
+  padding-inline-start: 8px;
+  color: var(--app-text);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-chart-tooltip-marker {
+  flex: 0 0 8px;
+  height: 8px;
+  border-radius: 3px;
+}
+
+[data-slot='chart'] .recharts-surface:focus:not(:focus-visible) {
+  outline: none;
+}
