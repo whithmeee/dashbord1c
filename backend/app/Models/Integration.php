@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Database\Factories\IntegrationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,14 +13,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Hidden(['password'])]
 class Integration extends Model
 {
-    /** @use HasFactory<IntegrationFactory> */
     use HasFactory;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    public function onecCacheKey(string $suffix): string
+    {
+        $connection = serialize([$this->odata_url, $this->login, $this->getAttributes()['password'] ?? null]);
+        $fingerprint = hash('sha256', $connection);
+
+        return "onec:{$this->id}:{$fingerprint}:{$suffix}";
+    }
+
     protected function casts(): array
     {
         return [
@@ -30,17 +31,11 @@ class Integration extends Model
         ];
     }
 
-    /**
-     * @return BelongsTo<Company, $this>
-     */
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
     }
 
-    /**
-     * @return HasMany<Chat, $this>
-     */
     public function chats(): HasMany
     {
         return $this->hasMany(Chat::class);

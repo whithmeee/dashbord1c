@@ -82,9 +82,6 @@ class DocumentDraftService
         return $this->fill($draft, $client, $draft->data);
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $specs
-     */
     public function createNomenclature(DocumentDraft $draft, array $specs): DocumentDraft
     {
         $this->assertEditable($draft);
@@ -114,7 +111,7 @@ class DocumentDraftService
                 throw new DocumentException('Этот тип документа не поддерживается в конфигурации базы.');
             }
 
-            $created = $client->create($entity, $profile->payload($data['type'], $data, $schema[$entity], [
+            $created = $client->create($entity, $profile->payload($client, $data['type'], $data, $schema[$entity], [
                 'buyer' => $data['buyer']['ref_key'],
                 'counterparty' => $data['counterparty']['ref_key'],
                 'contract' => $data['contract']['ref_key'] ?? null,
@@ -140,16 +137,15 @@ class DocumentDraftService
         $resolved = $this->basis->apply($client, $resolved, $basisKind === null ? null : $this->documentEntity($draft, $client, $basisKind));
         $resolved = $this->units->apply($client, $resolved, $entity);
         $resolved = $this->warehouses->apply($client, $resolved, $entity);
-        $draft->fill(['data' => $resolved, 'issues' => $this->validator->validate($resolved)])->save();
+        $issues = $this->validator->validate($resolved);
+        if ($entity === null && $draft->profile === 'unf') {
+            $issues[] = ['level' => 'error', 'field' => 'type', 'message' => 'Этот тип документа недоступен для записи в подключённую УНФ.'];
+        }
+        $draft->fill(['data' => $resolved, 'issues' => $issues])->save();
 
         return $draft;
     }
 
-    /**
-     * @return array<string, mixed>
-     *
-     * @throws DocumentException
-     */
     private function extracted(OneCClient $client, string $text): array
     {
         $raw = $this->classifier->classify($client, $this->extractor->extract($text), $text);

@@ -2,22 +2,35 @@
 
 namespace App\Services\MonthClose;
 
+use App\Exceptions\OneCRejectedException;
 use App\Models\Integration;
 use App\Services\OneCClient;
+use App\Services\OneCConfiguration;
 use App\Services\OneCSchemaIndex;
 use Carbon\CarbonImmutable;
 
 class MonthCloseInspector
 {
-    private const DOCUMENTS = [
-        'Document_РеализацияТоваровУслуг' => 'Реализация товаров и услуг',
-        'Document_ПоступлениеТоваровУслуг' => 'Поступление товаров и услуг',
+    private const ACCOUNTING_DOCUMENTS = [
+        OneCConfiguration::ACCOUNTING_SALE => 'Реализация товаров и услуг',
+        OneCConfiguration::ACCOUNTING_RECEIPT => 'Поступление товаров и услуг',
         'Document_СчетФактураВыданный' => 'Счёт-фактура выданный',
         'Document_СчетФактураПолученный' => 'Счёт-фактура полученный',
         'Document_ПоступлениеНаРасчетныйСчет' => 'Поступление на расчётный счёт',
         'Document_СписаниеСРасчетногоСчета' => 'Списание с расчётного счёта',
         'Document_ПриходныйКассовыйОрдер' => 'Приходный кассовый ордер',
         'Document_РасходныйКассовыйОрдер' => 'Расходный кассовый ордер',
+        'Document_АвансовыйОтчет' => 'Авансовый отчёт',
+    ];
+
+    private const UNF_DOCUMENTS = [
+        OneCConfiguration::UNF_SALE => 'Расходная накладная',
+        OneCConfiguration::UNF_RECEIPT => 'Приходная накладная',
+        'Document_АктВыполненныхРабот' => 'Акт выполненных работ',
+        'Document_ПоступлениеНаСчет' => 'Поступление на счёт',
+        'Document_РасходСоСчета' => 'Расход со счёта',
+        'Document_ПоступлениеВКассу' => 'Поступление в кассу',
+        'Document_РасходИзКассы' => 'Расход из кассы',
         'Document_АвансовыйОтчет' => 'Авансовый отчёт',
     ];
 
@@ -28,47 +41,56 @@ class MonthCloseInspector
         private readonly MonthCloseRules $rules,
     ) {}
 
-    /**
-     * @return array<string, mixed>
-     */
     public function inspect(Integration $integration, CarbonImmutable $month): array
     {
         $client = new OneCClient($integration);
         $schema = $this->schemaIndex->load($client);
+        $entities = $this->publishedDocuments($schema);
+        if ($entities === []) {
+            throw new OneCRejectedException('В публикации OData нет документов, необходимых для проверки закрытия месяца.');
+        }
+
         $total = 0;
         $issues = [];
         $flagged = [];
 
-        foreach (self::DOCUMENTS as $entity => $label) {
-            if (! isset($schema[$entity]['Date'])) {
-                continue;
-            }
-
+        foreach ($entities as $entity => $label) {
             $rows = $this->documents($client, $entity, array_keys($schema[$entity]), $month);
             $total += count($rows);
 
             foreach ($this->rules->analyze($rows) as $found) {
-                $flagged[$found['row']['Ref_Key']] = true;
+                $flagged[$entity][$found['row']['Ref_Key']] = true;
                 $issues[] = $this->describe($found, $entity, $label);
             }
         }
+
+        $flaggedTotal = array_sum(array_map('count', $flagged));
 
         return [
             'integration_id' => $integration->id,
             'month' => $month->format('Y-m'),
             'generated_at' => now()->toIso8601String(),
             'documents_total' => $total,
-            'documents_flagged' => count($flagged),
-            'readiness' => $total === 0 ? 100 : (int) round(100 * ($total - count($flagged)) / $total),
+            'documents_flagged' => $flaggedTotal,
+            'readiness' => $total === 0 ? 100 : (int) round(100 * ($total - $flaggedTotal) / $total),
             'checks' => $this->checks($issues),
             'issues' => $issues,
         ];
     }
 
-    /**
-     * @param  list<string>  $available
-     * @return list<array<string, mixed>>
-     */
+    private function publishedDocuments(array $schema): array
+    {
+        $documents = OneCConfiguration::detect($schema) === OneCConfiguration::Unf
+            ? self::UNF_DOCUMENTS
+            : self::ACCOUNTING_DOCUMENTS;
+
+        return array_filter(
+            $documents,
+            fn (string $entity): bool => isset($schema[$entity]['Date'], $schema[$entity]['Ref_Key'], $schema[$entity]['Posted']),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
     private function documents(OneCClient $client, string $entity, array $available, CarbonImmutable $month): array
     {
         $from = $month->startOfMonth()->format('Y-m-d\T00:00:00');
@@ -80,10 +102,6 @@ class MonthCloseInspector
         ], (int) config('services.onec.query_max_pages'));
     }
 
-    /**
-     * @param  array{check: string, row: array<string, mixed>, message: string}  $found
-     * @return array<string, mixed>
-     */
     private function describe(array $found, string $entity, string $label): array
     {
         return [
@@ -98,10 +116,6 @@ class MonthCloseInspector
         ];
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $issues
-     * @return list<array<string, mixed>>
-     */
     private function checks(array $issues): array
     {
         $counts = array_count_values(array_column($issues, 'check'));

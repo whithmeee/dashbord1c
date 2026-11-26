@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\OneCEmptyPublicationException;
 use App\Exceptions\OneCException;
 use Illuminate\Support\Facades\Cache;
 use XMLReader;
@@ -18,109 +19,90 @@ class OneCSchemaIndex
 
     public function load(OneCClient $client): array
     {
-        $id = $client->integrationId();
+        return $this->metadata($client)['schema'];
+    }
 
-        return $this->loaded[$id] ??= $this->cached($client, "onec:{$id}:schema");
+    public function cachedConfiguration(OneCClient $client): ?OneCConfiguration
+    {
+        $key = $client->cacheKey('metadata');
+        $metadata = $this->loaded[$key] ??= $this->readCache($key);
+
+        return OneCConfiguration::detect($metadata['schema'] ?? []);
     }
 
     public function refresh(OneCClient $client): array
     {
-        $id = $client->integrationId();
+        $key = $client->cacheKey('metadata');
+        unset($this->loaded[$key]);
 
-        foreach (['schema', 'schema-refs', 'schema-warehouse-refs-v1', 'schema-enums-v1'] as $suffix) {
-            Cache::forget("onec:{$id}:{$suffix}");
-        }
+        $metadata = Cache::lock("{$key}:build", 300)->block(240, function () use ($client, $key): array {
+            Cache::forget($key);
 
-        unset($this->loaded[$id]);
+            return $this->buildAndCache($client, $key);
+        });
+        $this->loaded[$key] = $metadata;
 
-        return $this->load($client);
+        return $metadata['schema'];
     }
 
     public function unitCatalogs(OneCClient $client): array
     {
-        return $this->stored($client, 'schema-refs');
+        return $this->metadata($client)['units'];
     }
 
     public function warehouseCatalogs(OneCClient $client): array
     {
-        return $this->stored($client, 'schema-warehouse-refs-v1');
+        return $this->metadata($client)['warehouses'];
     }
 
     public function enumMembers(OneCClient $client, string $enum): ?array
     {
-        return $this->stored($client, 'schema-enums-v1')[$enum] ?? null;
+        return $this->metadata($client)['enums'][$enum] ?? null;
     }
 
-    private function stored(OneCClient $client, string $suffix): array
+    private function metadata(OneCClient $client): array
     {
-        $key = "onec:{$client->integrationId()}:{$suffix}";
-        $stored = Cache::get($key);
+        $key = $client->cacheKey('metadata');
 
-        if (! is_string($stored)) {
-            Cache::lock("{$key}:build", 300)->block(240, function () use ($client, $key): void {
-                if (! is_string(Cache::get($key))) {
-                    $this->build($client);
-                }
-            });
-            $stored = Cache::get($key);
-        }
-
-        $decoded = is_string($stored) ? json_decode($stored, true) : null;
-
-        return is_array($decoded) ? $decoded : [];
+        return $this->loaded[$key] ??= $this->cached($client, $key);
     }
 
     private function cached(OneCClient $client, string $key): array
     {
-        $stored = Cache::get($key);
-        if (is_string($stored)) {
-            return $this->decode($stored);
+        $metadata = $this->readCache($key);
+        if ($metadata !== null) {
+            return $metadata;
         }
 
-        return Cache::lock("{$key}:build", 300)->block(240, function () use ($client, $key): array {
-            $stored = Cache::get($key);
-            if (is_string($stored)) {
-                return $this->decode($stored);
-            }
-
-            $index = $this->build($client);
-            Cache::put($key, $this->encode($index), (int) config('services.onec.schema_cache_ttl'));
-
-            return $index;
-        });
+        return Cache::lock("{$key}:build", 300)->block(
+            240,
+            fn (): array => $this->readCache($key) ?? $this->buildAndCache($client, $key),
+        );
     }
 
-    private function build(OneCClient $client): array
+    private function buildAndCache(OneCClient $client, string $key): array
     {
         $path = tempnam(sys_get_temp_dir(), 'onec-metadata');
 
         try {
             $client->downloadMetadata($path);
-            $index = $this->parse($path);
-            Cache::put(
-                "onec:{$client->integrationId()}:schema-refs",
-                (string) json_encode($this->references->read($path), JSON_UNESCAPED_UNICODE),
-                (int) config('services.onec.schema_cache_ttl'),
-            );
-            Cache::put(
-                "onec:{$client->integrationId()}:schema-warehouse-refs-v1",
-                (string) json_encode($this->references->readWarehouses($path), JSON_UNESCAPED_UNICODE),
-                (int) config('services.onec.schema_cache_ttl'),
-            );
-            Cache::put(
-                "onec:{$client->integrationId()}:schema-enums-v1",
-                (string) json_encode($this->enums->read($path), JSON_UNESCAPED_UNICODE),
-                (int) config('services.onec.schema_cache_ttl'),
-            );
+            $schema = $this->parse($path);
+            if ($schema === []) {
+                throw new OneCEmptyPublicationException('В публикации OData нет доступных объектов. Проверьте состав стандартного интерфейса OData и права пользователя 1С.');
+            }
+
+            $metadata = [
+                'schema' => $schema,
+                'units' => $this->references->read($path),
+                'warehouses' => $this->references->readWarehouses($path),
+                'enums' => $this->enums->read($path),
+            ];
+            Cache::put($key, $this->encode($metadata), (int) config('services.onec.schema_cache_ttl'));
         } finally {
             @unlink($path);
         }
 
-        if ($index === []) {
-            throw new OneCException('1С не отдала описание схемы данных.');
-        }
-
-        return $index;
+        return $metadata;
     }
 
     private function parse(string $path): array
@@ -133,15 +115,23 @@ class OneCSchemaIndex
         $types = [];
         $sets = [];
         $current = null;
+        $hasContainer = false;
 
         while ($reader->read()) {
             if ($reader->nodeType !== XMLReader::ELEMENT) {
                 continue;
             }
 
+            if ($reader->localName === 'EntityContainer') {
+                $hasContainer = true;
+                $current = null;
+
+                continue;
+            }
+
             match ($reader->localName) {
                 'EntityType' => $types[$current = (string) $reader->getAttribute('Name')] = [],
-                'ComplexType', 'EntityContainer' => $current = null,
+                'ComplexType' => $current = null,
                 'Property' => $current !== null
                     ? $types[$current][(string) $reader->getAttribute('Name')] = $this->shortType((string) $reader->getAttribute('Type'))
                     : null,
@@ -150,6 +140,10 @@ class OneCSchemaIndex
             };
         }
         $reader->close();
+
+        if (! $hasContainer) {
+            throw new OneCException('1С вернула некорректное описание схемы OData.');
+        }
 
         return $this->allowed($types, $sets);
     }
@@ -189,10 +183,17 @@ class OneCSchemaIndex
         return base64_encode((string) gzencode((string) json_encode($index, JSON_UNESCAPED_UNICODE)));
     }
 
-    private function decode(string $stored): array
+    private function readCache(string $key): ?array
     {
-        $decoded = json_decode((string) gzdecode((string) base64_decode($stored, true)), true);
+        $stored = Cache::get($key);
+        if (! is_string($stored)) {
+            return null;
+        }
 
-        return is_array($decoded) ? $decoded : [];
+        $compressed = base64_decode($stored, true);
+        $json = $compressed === false ? false : @gzdecode($compressed);
+        $decoded = $json === false ? null : json_decode($json, true);
+
+        return isset($decoded['schema'], $decoded['units'], $decoded['warehouses'], $decoded['enums']) ? $decoded : null;
     }
 }

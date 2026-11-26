@@ -12,10 +12,15 @@ class ReceivablesRules
 
     private const EMPTY_REF = '00000000-0000-0000-0000-000000000000';
 
-    /**
-     * @param  list<array<string, mixed>>  $rows
-     * @return array<string, float>
-     */
+    public function checks(bool $settlements): array
+    {
+        return $settlements ? [
+            'unpaid' => ['label' => 'Нет погашения за месяц', 'severity' => 'critical'],
+            'partial' => ['label' => 'Погашено меньше начисленного', 'severity' => 'warning'],
+            'overpaid' => ['label' => 'Погашено больше начисленного', 'severity' => 'warning'],
+        ] : self::CHECKS;
+    }
+
     public function sumByCounterparty(array $rows): array
     {
         $sums = [];
@@ -33,16 +38,11 @@ class ReceivablesRules
         return $sums;
     }
 
-    /**
-     * @param  array<string, float>  $shipped
-     * @param  array<string, float>  $paid
-     * @return list<array{key: string, shipped: float, paid: float, outstanding: float, check: ?string, message: string}>
-     */
-    public function analyze(array $shipped, array $paid): array
+    public function analyze(array $shipped, array $paid, ?array $balances = null): array
     {
         $positions = [];
 
-        foreach (array_unique([...array_keys($shipped), ...array_keys($paid)]) as $key) {
+        foreach (array_unique([...array_keys($shipped), ...array_keys($paid), ...array_keys($balances ?? [])]) as $key) {
             $sold = round($shipped[$key] ?? 0.0, 2);
             $received = round($paid[$key] ?? 0.0, 2);
 
@@ -50,31 +50,31 @@ class ReceivablesRules
                 'key' => $key,
                 'shipped' => $sold,
                 'paid' => $received,
-                'outstanding' => round(max(0.0, $sold - $received), 2),
-                ...$this->verdict($sold, $received),
+                'outstanding' => round($balances === null ? max(0.0, $sold - $received) : ($balances[$key] ?? 0), 2),
+                ...$this->verdict($sold, $received, $balances !== null),
             ];
         }
 
         return $positions;
     }
 
-    /**
-     * @return array{check: ?string, message: string}
-     */
-    private function verdict(float $shipped, float $paid): array
+    private function verdict(float $shipped, float $paid, bool $settlements): array
     {
         return match (true) {
             $shipped > 0 && $paid == 0.0 => [
                 'check' => 'unpaid',
-                'message' => 'Отгружено на '.$this->money($shipped).', оплат за месяц нет.',
+                'message' => ($settlements ? 'Начислено на ' : 'Отгружено на ').$this->money($shipped)
+                    .($settlements ? ', погашений за месяц нет.' : ', оплат за месяц нет.'),
             ],
             $shipped > $paid => [
                 'check' => 'partial',
-                'message' => 'Оплачено '.$this->money($paid).' из '.$this->money($shipped).'.',
+                'message' => ($settlements ? 'Погашено ' : 'Оплачено ').$this->money($paid).' из '.$this->money($shipped).'.',
             ],
             $paid > $shipped => [
                 'check' => 'overpaid',
-                'message' => 'Оплат больше отгрузки на '.$this->money($paid - $shipped).': возможен аванс или оплата прошлых периодов.',
+                'message' => $settlements
+                    ? 'Погашено больше начисленного на '.$this->money($paid - $shipped).'.'
+                    : 'Оплат больше отгрузки на '.$this->money($paid - $shipped).': возможен аванс или оплата прошлых периодов.',
             ],
             default => ['check' => null, 'message' => ''],
         };

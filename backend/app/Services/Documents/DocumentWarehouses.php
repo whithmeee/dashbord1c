@@ -18,6 +18,11 @@ class DocumentWarehouses
         }
 
         $schema = $this->schemaIndex->load($client);
+        $structuralUnits = 'Catalog_СтруктурныеЕдиницы';
+        if (isset($schema[$documentEntity]['СтруктурнаяЕдиница_Key']) && $this->catalog($structuralUnits, $schema) !== null) {
+            return $this->applyToHeader($client, $data, $structuralUnits, $schema[$structuralUnits]);
+        }
+
         $references = $this->schemaIndex->warehouseCatalogs($client);
         $itemCatalog = $this->catalog($references["{$documentEntity}_Товары"] ?? $references["{$documentEntity}_Товары_RowType"] ?? null, $schema);
         $headerCatalog = isset($schema[$documentEntity]['Склад_Key'])
@@ -90,7 +95,7 @@ class DocumentWarehouses
     private function options(OneCClient $client, string $catalog, array $fields): array
     {
         return Cache::remember(
-            "onec:{$client->integrationId()}:document-warehouses:{$catalog}",
+            $client->cacheKey("document-warehouses:{$catalog}"),
             (int) config('services.onec.reference_cache_ttl'),
             function () use ($client, $catalog, $fields): array {
                 $query = ['$select' => 'Ref_Key,Description'];

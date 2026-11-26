@@ -73,6 +73,20 @@ class ConnectionInspectionTest extends AdminPanelTestBase
         $this->assertStringContainsString('Логин или пароль не подошли', $report['checks'][0]['message']);
     }
 
+    public function test_a_published_service_without_objects_reports_an_empty_publication(): void
+    {
+        $metadata = '<edmx:Edmx xmlns:edmx="http://schemas.microsoft.com/ado/2007/06/edmx">'
+            .'<edmx:DataServices><Schema xmlns="http://schemas.microsoft.com/ado/2008/09/edm" Namespace="StandardODATA">'
+            .'<EntityContainer Name="StandardODATA"/></Schema></edmx:DataServices></edmx:Edmx>';
+        Http::fake(['*' => Http::response($metadata)]);
+
+        $report = $this->getJson("/admin-panel/integrations/{$this->integration->id}/test")->assertOk()->json();
+
+        $this->assertSame('error', $report['status']);
+        $this->assertSame('ok', $this->level($report, 'connection'));
+        $this->assertSame('error', $this->level($report, 'publication'));
+    }
+
     public function test_an_unknown_configuration_lists_the_missing_objects(): void
     {
         $metadata = '<?xml version="1.0"?><edmx:Edmx xmlns:edmx="http://schemas.microsoft.com/ado/2007/06/edmx" Version="1.0"><edmx:DataServices>'
@@ -89,6 +103,23 @@ class ConnectionInspectionTest extends AdminPanelTestBase
         $this->assertSame('error', $check['level']);
         $this->assertStringContainsString('Catalog_Контрагенты', $check['message']);
         $this->assertStringContainsString('Catalog_Организации', $check['message']);
+    }
+
+    public function test_the_report_recognizes_unf_from_the_schema_with_a_different_label(): void
+    {
+        $this->integration->update(['config_name' => 'Бухгалтерия']);
+        $metadata = str_replace('ПоступлениеТоваровУслуг', 'ПриходнаяНакладная', FakeAccountingBase::METADATA);
+        Http::fake(function (Request $request) use ($metadata) {
+            return str_contains($request->url(), '$metadata')
+                ? Http::response($metadata)
+                : Http::response(['value' => [['Ref_Key' => 'row-1']]]);
+        });
+
+        $report = $this->getJson("/admin-panel/integrations/{$this->integration->id}/test")->assertOk();
+
+        $report->assertJsonPath('configuration', ['key' => 'unf', 'label' => 'Управление нашей фирмой']);
+        $this->assertSame('ok', $this->level($report->json(), 'configuration'));
+        $this->assertSame('warning', $this->level($report->json(), 'write'));
     }
 
     public function test_missing_read_rights_on_a_catalog_are_an_error(): void
@@ -126,18 +157,11 @@ class ConnectionInspectionTest extends AdminPanelTestBase
         $this->assertStringContainsString('Адрес OData не найден', $report['checks'][0]['message']);
     }
 
-    /**
-     * @param  array<string, mixed>  $report
-     * @return array<string, string>
-     */
     private function check(array $report, string $key): array
     {
         return collect($report['checks'])->firstWhere('key', $key);
     }
 
-    /**
-     * @param  array<string, mixed>  $report
-     */
     private function level(array $report, string $key): string
     {
         return $this->check($report, $key)['level'];

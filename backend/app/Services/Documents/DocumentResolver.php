@@ -3,6 +3,7 @@
 namespace App\Services\Documents;
 
 use App\Services\OneCClient;
+use App\Services\OneCSchemaIndex;
 use Carbon\CarbonImmutable;
 use Throwable;
 
@@ -13,14 +14,9 @@ class DocumentResolver
     public function __construct(
         private readonly CatalogLookup $catalog,
         private readonly PartyMatcher $parties,
+        private readonly OneCSchemaIndex $schemaIndex,
     ) {}
 
-    /**
-     * Link every party, item and the contract of the draft to records of the customer's 1C base.
-     *
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
     public function resolve(OneCClient $client, array $data): array
     {
         $data['counterparty'] = $this->parties->counterparty($client, $data['counterparty']);
@@ -38,11 +34,6 @@ class DocumentResolver
         return $data;
     }
 
-    /**
-     * @param  array<string, mixed>  $counterparty
-     * @param  array<string, mixed>  $buyer
-     * @return array<string, mixed>
-     */
     private function contract(OneCClient $client, array $counterparty, array $buyer, ?string $chosenKey): array
     {
         $result = ['ref_key' => null, 'match' => 'missing', 'chosen_key' => $chosenKey];
@@ -51,24 +42,37 @@ class DocumentResolver
             return $result;
         }
 
+        $entity = 'Catalog_ДоговорыКонтрагентов';
+        $fields = $this->schemaIndex->load($client)[$entity] ?? [];
+        $owner = $counterparty['ref_key'];
+        $ownerFilter = isset($fields['Owner']) && ! isset($fields['Owner_Key'])
+            ? 'Owner eq '.$this->catalog->literal($owner)
+            : "Owner_Key eq guid'{$owner}'";
+        $filter = "{$ownerFilter} and Организация_Key eq guid'{$buyer['ref_key']}' and DeletionMark eq false";
+        if (isset($fields['Недействителен'])) {
+            $filter .= ' and Недействителен eq false';
+        }
         $rows = $this->catalog->rows(
             $client,
-            'Catalog_ДоговорыКонтрагентов',
-            "Owner_Key eq guid'{$counterparty['ref_key']}' and Организация_Key eq guid'{$buyer['ref_key']}' and DeletionMark eq false",
+            $entity,
+            $filter,
             self::CANDIDATE_LIMIT,
             '',
         );
 
-        return match (true) {
+        $resolved = match (true) {
             $rows === [] => $result,
             count($rows) === 1 => ['ref_key' => $rows[0]['Ref_Key'], 'match' => 'found'] + $result,
             default => $this->catalog->pick($rows, $chosenKey, fn (array $row): array => $this->described($row, $this->contractDetails($row))) + $result,
         };
+        $selected = $this->catalog->chosen($rows, $resolved['ref_key']);
+        $currency = $selected['ВалютаРасчетов_Key'] ?? null;
+
+        return $currency === null || $currency === '00000000-0000-0000-0000-000000000000'
+            ? $resolved
+            : $resolved + ['currency_key' => $currency];
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function nomenclature(OneCClient $client, string $name, ?string $chosenKey = null): array
     {
         if ($name === '') {
@@ -93,18 +97,11 @@ class DocumentResolver
             : ['ref_key' => null, 'match' => 'missing'];
     }
 
-    /**
-     * @param  array<string, mixed>  $row
-     * @return array{name: string, details: string}
-     */
     private function described(array $row, string $details): array
     {
         return ['name' => (string) ($row['Description'] ?? ''), 'details' => $details];
     }
 
-    /**
-     * @param  array<string, mixed>  $row
-     */
     private function nomenclatureDetails(array $row): string
     {
         return implode(', ', array_filter([
@@ -113,13 +110,10 @@ class DocumentResolver
         ]));
     }
 
-    /**
-     * @param  array<string, mixed>  $row
-     */
     private function contractDetails(array $row): string
     {
-        $number = trim((string) ($row['Номер'] ?? ''));
-        $date = $this->shortDate((string) ($row['Дата'] ?? ''));
+        $number = trim((string) ($row['Номер'] ?? $row['НомерДоговора'] ?? ''));
+        $date = $this->shortDate((string) ($row['Дата'] ?? $row['ДатаДоговора'] ?? ''));
 
         return implode(' ', array_filter([$number !== '' ? "№ {$number}" : null, $date !== '' ? "от {$date}" : null]));
     }

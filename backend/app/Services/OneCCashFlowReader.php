@@ -7,20 +7,27 @@ use Carbon\CarbonImmutable;
 
 class OneCCashFlowReader
 {
-    /** @return array{receipts: list<array<string, mixed>>, payments: list<array<string, mixed>>} */
+    public function __construct(private readonly OneCReportConfiguration $configuration) {}
+
     public function documents(OneCClient $client, CarbonImmutable $from, CarbonImmutable $to): array
     {
-        return [
-            'receipts' => $this->read($client, 'Document_ПоступлениеНаРасчетныйСчет', $from, $to),
-            'payments' => $this->read($client, 'Document_СписаниеСРасчетногоСчета', $from, $to),
-        ];
+        return $this->configuration->read(
+            $client,
+            fn (): array => [
+                'receipts' => $this->read($client, 'Document_ПоступлениеНаРасчетныйСчет', $from, $to, 'ВалютаДокумента_Key'),
+                'payments' => $this->read($client, 'Document_СписаниеСРасчетногоСчета', $from, $to, 'ВалютаДокумента_Key'),
+            ],
+            fn (): array => [
+                'receipts' => $this->read($client, 'Document_ПоступлениеНаСчет', $from, $to, 'ВалютаДенежныхСредств_Key'),
+                'payments' => $this->read($client, 'Document_РасходСоСчета', $from, $to, 'ВалютаДенежныхСредств_Key'),
+            ],
+        );
     }
 
-    /** @return list<array<string, mixed>> */
-    private function read(OneCClient $client, string $entity, CarbonImmutable $from, CarbonImmutable $to): array
+    private function read(OneCClient $client, string $entity, CarbonImmutable $from, CarbonImmutable $to, string $currency): array
     {
         $rows = $client->fetchAll($entity, [
-            '$select' => 'Ref_Key,Date,Организация_Key,ВалютаДокумента_Key,СуммаДокумента,Posted,DeletionMark',
+            '$select' => "Ref_Key,Date,Организация_Key,{$currency},СуммаДокумента,Posted,DeletionMark",
             '$filter' => "Date ge datetime'{$from->startOfDay()->format('Y-m-d\\TH:i:s')}'"
                 ." and Date le datetime'{$to->endOfDay()->format('Y-m-d\\TH:i:s')}'"
                 .' and Posted eq true and DeletionMark eq false',
@@ -35,7 +42,7 @@ class OneCCashFlowReader
             if (($row['Posted'] ?? true) === false || ($row['DeletionMark'] ?? false) === true) {
                 continue;
             }
-            $unique[$key] = $row;
+            $unique[$key] = $row + ['ВалютаДокумента_Key' => $row[$currency] ?? null];
         }
 
         return array_values($unique);

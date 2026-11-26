@@ -28,9 +28,6 @@ class MonthCloseTest extends TestCase
         $this->actingAs($this->company, 'company');
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $documents
-     */
     private function fakeBase(array $documents): void
     {
         Http::fake(function (Request $request) use ($documents) {
@@ -54,7 +51,7 @@ class MonthCloseTest extends TestCase
 
     private function fetch(string $path = '/api/month-close', array $extra = []): TestResponse
     {
-        return $this->getJson($path.'?'.http_build_query(['integration_id' => $this->integration->id, 'month' => '2026-09'] + $extra));
+        return $this->getJson($path.'?'.http_build_query($extra + ['integration_id' => $this->integration->id, 'month' => '2026-09']));
     }
 
     public function test_summary_counts_problem_documents_and_readiness(): void
@@ -100,6 +97,61 @@ class MonthCloseTest extends TestCase
         $this->fakeBase([]);
 
         $this->fetch()->assertOk()->assertJsonPath('documents_total', 0)->assertJsonPath('readiness', 100);
+    }
+
+    public function test_month_close_uses_the_documents_published_by_each_database(): void
+    {
+        $unf = Integration::factory()->for($this->company)->create([
+            'odata_url' => 'https://unf.test/odata',
+            'config_name' => 'Бухгалтерия',
+        ]);
+        $unfMetadata = str_replace('ПоступлениеТоваровУслуг', 'ПриходнаяНакладная', FakeAccountingBase::METADATA);
+        Http::fake(function (Request $request) use ($unfMetadata) {
+            $url = urldecode($request->url());
+            $isUnf = str_contains($url, 'unf.test');
+
+            return match (true) {
+                str_contains($url, '$metadata') => Http::response($isUnf ? $unfMetadata : FakeAccountingBase::METADATA),
+                $isUnf && str_contains($url, 'Document_ПриходнаяНакладная') => Http::response([
+                    'value' => [$this->document('unf-draft', ['Posted' => false])],
+                ]),
+                ! $isUnf && str_contains($url, 'Document_ПоступлениеТоваровУслуг') => Http::response([
+                    'value' => [$this->document('accounting-draft', ['Posted' => false])],
+                ]),
+                default => Http::response('', 404),
+            };
+        });
+
+        $this->fetch('/api/month-close/checks/unposted')
+            ->assertOk()
+            ->assertJsonPath('items.0.ref_key', 'accounting-draft');
+
+        $this->fetch('/api/month-close/checks/unposted', ['integration_id' => $unf->id])
+            ->assertOk()
+            ->assertJsonPath('items.0.ref_key', 'unf-draft')
+            ->assertJsonPath('items.0.entity_label', 'Приходная накладная');
+    }
+
+    public function test_changing_a_connection_address_discards_the_previous_database_report_and_schema(): void
+    {
+        Http::fake(function (Request $request) {
+            $url = $request->url();
+            if (str_contains($url, '$metadata')) {
+                return Http::response(FakeAccountingBase::METADATA);
+            }
+
+            $key = str_contains($url, 'replacement.test') ? 'new-draft' : 'old-draft';
+
+            return Http::response(['value' => [$this->document($key, ['Posted' => false])]]);
+        });
+
+        $this->fetch('/api/month-close/checks/unposted')->assertOk()->assertJsonPath('items.0.ref_key', 'old-draft');
+
+        $this->integration->update(['odata_url' => 'https://replacement.test/odata']);
+
+        $this->fetch('/api/month-close/checks/unposted')->assertOk()->assertJsonPath('items.0.ref_key', 'new-draft');
+        Http::assertSentCount(4);
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://replacement.test/odata/$metadata');
     }
 
     public function test_second_request_uses_cache_until_refresh(): void

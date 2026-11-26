@@ -4,6 +4,7 @@ namespace App\Services\Receivables;
 
 use App\Models\Integration;
 use App\Services\OneCClient;
+use App\Services\OneCConfiguration;
 use App\Services\OneCSchemaIndex;
 use Carbon\CarbonImmutable;
 
@@ -24,18 +25,24 @@ class ReceivablesInspector
     public function __construct(
         private readonly OneCSchemaIndex $schemaIndex,
         private readonly ReceivablesRules $rules,
+        private readonly UnfCustomerSettlements $settlements,
     ) {}
 
-    /**
-     * @return array<string, mixed>
-     */
     public function inspect(Integration $integration, CarbonImmutable $month): array
     {
         $client = new OneCClient($integration);
         $schema = $this->schemaIndex->load($client);
-        $shipped = $this->rules->sumByCounterparty($this->documents($client, $schema, self::SHIPMENTS, $month));
-        $paid = $this->rules->sumByCounterparty($this->documents($client, $schema, self::PAYMENTS, $month, true));
-        $positions = $this->rules->analyze($shipped, $paid);
+        $isUnf = OneCConfiguration::detect($schema) === OneCConfiguration::Unf;
+        if ($isUnf) {
+            $totals = $this->settlements->forMonth($client, $schema, $month);
+            $shipped = $totals['increases'];
+            $paid = $totals['decreases'];
+            $positions = $this->rules->analyze($shipped, $paid, $totals['balances']);
+        } else {
+            $shipped = $this->rules->sumByCounterparty($this->documents($client, $schema, self::SHIPMENTS, $month));
+            $paid = $this->rules->sumByCounterparty($this->documents($client, $schema, self::PAYMENTS, $month, true));
+            $positions = $this->rules->analyze($shipped, $paid);
+        }
         $names = $this->names($client, $schema, array_column($positions, 'key'));
         $issues = $this->issues($positions, $names);
 
@@ -48,16 +55,11 @@ class ReceivablesInspector
             'outstanding' => round(array_sum(array_column($positions, 'outstanding')), 2),
             'debtors_total' => count(array_filter($positions, fn (array $position): bool => $position['outstanding'] > 0)),
             'counterparties_total' => count($positions),
-            'checks' => $this->checks($issues),
+            'checks' => $this->checks($issues, $isUnf),
             'issues' => $issues,
-        ];
+        ] + ($isUnf ? ['basis' => 'settlements'] : []);
     }
 
-    /**
-     * @param  array<string, array<string, string>>  $schema
-     * @param  list<string>  $entities
-     * @return list<array<string, mixed>>
-     */
     private function documents(OneCClient $client, array $schema, array $entities, CarbonImmutable $month, bool $customerPaymentsOnly = false): array
     {
         $from = $month->startOfMonth()->format('Y-m-d\T00:00:00');
@@ -86,11 +88,6 @@ class ReceivablesInspector
         return $rows;
     }
 
-    /**
-     * @param  array<string, array<string, string>>  $schema
-     * @param  list<string>  $keys
-     * @return array<string, string>
-     */
     private function names(OneCClient $client, array $schema, array $keys): array
     {
         if (! isset($schema['Catalog_Контрагенты']['Description'])) {
@@ -110,11 +107,6 @@ class ReceivablesInspector
         return $names;
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $positions
-     * @param  array<string, string>  $names
-     * @return list<array<string, mixed>>
-     */
     private function issues(array $positions, array $names): array
     {
         $issues = [];
@@ -140,16 +132,12 @@ class ReceivablesInspector
         return $issues;
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $issues
-     * @return list<array<string, mixed>>
-     */
-    private function checks(array $issues): array
+    private function checks(array $issues, bool $settlements): array
     {
         $counts = array_count_values(array_column($issues, 'check'));
         $checks = [];
 
-        foreach (ReceivablesRules::CHECKS as $key => $check) {
+        foreach ($this->rules->checks($settlements) as $key => $check) {
             $count = $counts[$key] ?? 0;
             $checks[] = [
                 'key' => $key,

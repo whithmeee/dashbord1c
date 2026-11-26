@@ -1,0 +1,131 @@
+<?php
+
+namespace App\Services\Documents;
+
+use App\Services\OneCClient;
+use App\Services\OneCConfiguration;
+
+class UnfProfile implements ConfigurationProfile
+{
+    private const TYPES = [
+        'receipt' => [OneCConfiguration::UNF_RECEIPT, 'Запасы', 'ПоступлениеОтПоставщика'],
+        'receipt_services' => [OneCConfiguration::UNF_RECEIPT, 'Расходы', 'ПоступлениеОтПоставщика'],
+        'sale' => [OneCConfiguration::UNF_SALE, 'Запасы', 'ПродажаПокупателю'],
+        'sale_services' => ['Document_АктВыполненныхРабот', 'РаботыИУслуги', null],
+        'return_to_supplier' => [OneCConfiguration::UNF_SALE, 'Запасы', 'ВозвратПоставщику'],
+        'return_from_customer' => [OneCConfiguration::UNF_RECEIPT, 'Запасы', 'ВозвратОтПокупателя'],
+    ];
+
+    public function __construct(private readonly UnfDocumentVat $vat) {}
+
+    public function key(): string
+    {
+        return OneCConfiguration::Unf->value;
+    }
+
+    public function label(): string
+    {
+        return OneCConfiguration::Unf->label();
+    }
+
+    public function requiredEntities(): array
+    {
+        return ['Catalog_Контрагенты', 'Catalog_Организации', 'Catalog_Номенклатура', 'Catalog_СтавкиНДС'];
+    }
+
+    public function supports(array $schema): bool
+    {
+        if (OneCConfiguration::detect($schema) !== OneCConfiguration::Unf) {
+            return false;
+        }
+
+        return array_diff($this->requiredEntities(), array_keys($schema)) === []
+            && collect(array_keys(self::TYPES))->contains(fn (string $type): bool => $this->entity($type, $schema) !== null);
+    }
+
+    public function entity(string $type, array $schema): ?string
+    {
+        $mapping = self::TYPES[$type] ?? null;
+        if ($mapping === null) {
+            return null;
+        }
+
+        [$entity, $part, $operation] = $mapping;
+        $fields = $schema[$entity] ?? [];
+        $required = ['Date', 'Posted', 'Организация_Key', 'Контрагент_Key', 'СуммаДокумента', 'СуммаВключаетНДС', 'НалогообложениеНДС', $part];
+        if ($operation !== null) {
+            $required[] = 'ВидОперации';
+        }
+
+        return array_diff($required, array_keys($fields)) === [] ? $entity : null;
+    }
+
+    public function payload(OneCClient $client, string $type, array $data, array $fields, array $refs): array
+    {
+        [$entity, $part, $operation] = self::TYPES[$type];
+        $date = $data['date'].'T00:00:00';
+        $warehouse = $data['warehouse_key'] ?? null;
+        $vat = $this->vat->prepare($client, $data);
+        $values = [
+            'Date' => $date,
+            'Posted' => false,
+            'Организация_Key' => $refs['buyer'],
+            'Контрагент_Key' => $refs['counterparty'],
+            'Договор_Key' => $refs['contract'] ?? null,
+            'ВалютаДокумента_Key' => $data['contract']['currency_key'] ?? null,
+            'СтруктурнаяЕдиница_Key' => $warehouse,
+            'ВидОперации' => $operation,
+            'НомерВходящегоДокумента' => $entity === OneCConfiguration::UNF_RECEIPT ? $data['number'] : null,
+            'ДатаВходящегоДокумента' => $entity === OneCConfiguration::UNF_RECEIPT ? $date : null,
+            'СуммаДокумента' => $data['total'],
+            'СуммаВключаетНДС' => false,
+            'НалогообложениеНДС' => $vat['taxation'],
+            'Комментарий' => "Создан ассистентом из файла (№ {$data['number']} от {$data['date']})",
+        ];
+        $payload = array_filter(
+            $values,
+            fn (mixed $value, string $field): bool => $value !== null && isset($fields[$field]),
+            ARRAY_FILTER_USE_BOTH,
+        );
+
+        $payload[$part] = array_map(
+            fn (array $item, int $index): array => $this->row($item, $index, $vat['rows'][$index], $part, $warehouse),
+            $data['items'],
+            array_keys($data['items']),
+        );
+
+        return $payload;
+    }
+
+    private function row(array $item, int $index, array $vat, string $part, ?string $warehouse): array
+    {
+        $row = [
+            'LineNumber' => (string) ($index + 1),
+            'Номенклатура_Key' => $item['ref_key'],
+            'Количество' => $item['quantity'],
+            'Цена' => $vat['price'],
+            'Сумма' => $vat['net'],
+            'СтавкаНДС_Key' => $vat['key'],
+            'СуммаНДС' => $vat['amount'],
+            'Всего' => $item['amount'],
+            'Содержание' => $item['name'],
+        ];
+        if ($part !== 'РаботыИУслуги' && $warehouse !== null) {
+            $row['СтруктурнаяЕдиница_Key'] = $warehouse;
+        }
+        if (isset($item['unit_key'], $item['unit_type'])) {
+            $row['ЕдиницаИзмерения'] = $item['unit_key'];
+            $row['ЕдиницаИзмерения_Type'] = $item['unit_type'];
+        }
+        if (isset($item['unit_key'], $item['unit_type'])) {
+            $row['ЕдиницаИзмерения'] = $item['unit_key'];
+            $row['ЕдиницаИзмерения_Type'] = $item['unit_type'];
+        }
+        if (isset($item['unit_key'], $item['unit_type'])) {
+            $row['ЕдиницаИзмерения'] = $item['unit_key'];
+            $row['ЕдиницаИзмерения_Type'] = $item['unit_type'];
+        }
+
+        return $row;
+    }
+}

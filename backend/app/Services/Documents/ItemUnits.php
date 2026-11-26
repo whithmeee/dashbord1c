@@ -24,15 +24,6 @@ class ItemUnits
         private readonly NomenclatureDefaults $defaults,
     ) {}
 
-    /**
-     * Give every item the unit of its card in 1C and, when the base allows it safely, the units to choose from.
-     *
-     * The choice is offered only where the unit of the card and the unit of the document row refer to the same
-     * catalog; otherwise the unit is shown read-only and never written.
-     *
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
     public function apply(OneCClient $client, array $data, ?string $documentEntity = null): array
     {
         if (! DocumentKinds::find($data['type'])->usesUnits) {
@@ -59,6 +50,9 @@ class ItemUnits
                 ...$item,
                 'unit_key' => $key,
                 'unit_name' => $key === null ? null : ($names[$key] ?? null),
+                'unit_type' => $key !== null && $plan['catalog'] !== null ? 'StandardODATA.'.$plan['catalog'] : null,
+                'unit_type' => $key !== null && $plan['catalog'] !== null ? 'StandardODATA.'.$plan['catalog'] : null,
+                'unit_type' => $key !== null && $plan['catalog'] !== null ? 'StandardODATA.'.$plan['catalog'] : null,
                 'catalog_unit_key' => $card,
                 'unit_choices' => $plan['owned'] && $plan['editable'] ? $choices : null,
             ];
@@ -70,10 +64,6 @@ class ItemUnits
         return $data;
     }
 
-    /**
-     * @param  array<string, mixed>  $item
-     * @param  list<array{key: string, name: string}>  $choices
-     */
     private function chosen(bool $editable, array $item, ?string $card, array $choices): ?string
     {
         if (! $editable) {
@@ -87,17 +77,21 @@ class ItemUnits
             : ($card ?? $this->defaults->unit($choices, (string) ($item['unit'] ?? '')));
     }
 
-    /**
-     * @return array{catalog: ?string, editable: bool, owned: bool}
-     *
-     * @throws OneCException
-     */
     private function plan(OneCClient $client, ?string $documentEntity): array
     {
         $schema = $this->schemaIndex->load($client);
         $targets = $this->schemaIndex->unitCatalogs($client);
         $catalog = $targets[self::NOMENCLATURE] ?? null;
         $row = $documentEntity === null ? null : ($targets["{$documentEntity}_Товары"] ?? $targets["{$documentEntity}_Товары_RowType"] ?? null);
+        if ($documentEntity !== null && isset($schema[$documentEntity]['Запасы']) && $catalog === 'Catalog_КлассификаторЕдиницИзмерения') {
+            $row = $catalog;
+        }
+        if ($documentEntity !== null && isset($schema[$documentEntity]['Запасы']) && $catalog === 'Catalog_КлассификаторЕдиницИзмерения') {
+            $row = $catalog;
+        }
+        if ($documentEntity !== null && isset($schema[$documentEntity]['Запасы']) && $catalog === 'Catalog_КлассификаторЕдиницИзмерения') {
+            $row = $catalog;
+        }
 
         if ($row !== $catalog || $catalog === null) {
             Log::info('documents.units_view_mode', ['card_catalog' => $catalog, 'row_catalog' => $row, 'document' => $documentEntity, 'references' => count($targets)]);
@@ -110,11 +104,6 @@ class ItemUnits
         return ['catalog' => $catalog, 'editable' => $row === $catalog, 'owned' => isset($schema[$catalog][self::OWNER_FIELD])];
     }
 
-    /**
-     * @param  array{catalog: ?string, editable: bool, owned: bool}  $plan
-     * @param  list<array<string, mixed>>  $items
-     * @return array<string, string>
-     */
     private function cardUnits(OneCClient $client, array $plan, array $items): array
     {
         $keys = array_values(array_unique(array_filter(array_column($items, 'ref_key'))));
@@ -137,10 +126,6 @@ class ItemUnits
         return $units;
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $items
-     * @return array<string, list<array{key: string, name: string}>>
-     */
     private function ownedChoices(OneCClient $client, string $catalog, array $items): array
     {
         $keys = array_values(array_unique(array_filter(array_column($items, 'ref_key'))));
@@ -159,9 +144,6 @@ class ItemUnits
         return $grouped;
     }
 
-    /**
-     * @return list<array{key: string, name: string}>
-     */
     private function catalog(OneCClient $client, ?string $catalog, ?string $filter): array
     {
         if ($catalog === null) {
@@ -176,11 +158,6 @@ class ItemUnits
         ));
     }
 
-    /**
-     * @param  array<string, string>  $cards
-     * @param  list<array{key: string, name: string}>  $known
-     * @return array<string, string>
-     */
     private function names(OneCClient $client, ?string $catalog, array $cards, array $known): array
     {
         $names = array_column($known, 'name', 'key');
@@ -195,17 +172,11 @@ class ItemUnits
         return $names;
     }
 
-    /**
-     * @param  list<string>  $keys
-     */
     private function anyOf(string $field, array $keys): string
     {
         return implode(' or ', array_map(fn (string $key): string => "{$field} eq guid'{$key}'", $keys));
     }
 
-    /**
-     * @return list<array<string, mixed>>
-     */
     private function rows(OneCClient $client, string $entity, string $filter, string $select, int $limit): array
     {
         try {

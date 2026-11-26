@@ -21,14 +21,18 @@ class DataQualityInspector
         $schema = $this->schemaIndex->load($client);
         $counterpartyFields = $schema[self::COUNTERPARTIES] ?? [];
         $contractFields = $schema[self::CONTRACTS] ?? [];
+        $ownerField = $this->ownerField($contractFields);
         $capabilities = $this->capabilities($counterpartyFields, $contractFields);
         $counterparties = $this->counterparties($client, $counterpartyFields);
-        $contracts = $this->contracts($client, $contractFields, $capabilities['contracts']);
+        $contracts = $capabilities['contracts'] ? $this->contracts($client, $contractFields, $ownerField) : [];
         $owners = [];
 
         foreach ($contracts as $contract) {
-            if (! ($contract['DeletionMark'] ?? false) && ($contract['Owner_Key'] ?? '') !== '') {
-                $owners[(string) $contract['Owner_Key']] = true;
+            $owner = $contract[$ownerField] ?? '';
+            $ownerType = $contract['Owner_Type'] ?? 'StandardODATA.'.self::COUNTERPARTIES;
+            if ($owner !== '' && $ownerType === 'StandardODATA.'.self::COUNTERPARTIES
+                && ! ($contract['DeletionMark'] ?? false) && ! ($contract['Недействителен'] ?? false)) {
+                $owners[(string) $owner] = true;
             }
         }
 
@@ -54,15 +58,23 @@ class DataQualityInspector
         ]);
     }
 
-    private function contracts(OneCClient $client, array $fields, bool $supported): array
+    private function contracts(OneCClient $client, array $fields, string $ownerField): array
     {
-        if (! $supported) {
-            return [];
+        $selected = $this->availableFields(['Ref_Key', 'Description', $ownerField, 'DeletionMark', 'Недействителен'], $fields);
+        if ($ownerField === 'Owner') {
+            $selected[] = 'Owner_Type';
         }
 
-        return $client->fetchAll(self::CONTRACTS, [
-            '$select' => implode(',', $this->availableFields(['Ref_Key', 'Description', 'Owner_Key', 'DeletionMark'], $fields)),
-        ]);
+        return $client->fetchAll(self::CONTRACTS, ['$select' => implode(',', $selected)]);
+    }
+
+    private function ownerField(array $fields): ?string
+    {
+        return match (true) {
+            isset($fields['Owner_Key']) => 'Owner_Key',
+            isset($fields['Owner']) => 'Owner',
+            default => null,
+        };
     }
 
     private function availableFields(array $wanted, array $available): array
@@ -77,7 +89,7 @@ class DataQualityInspector
             'inn_validation' => isset($counterparty['ИННВведенКорректно']),
             'kpp_validation' => isset($counterparty['КППВведенКорректно']),
             'legal_type' => isset($counterparty['ЮридическоеФизическоеЛицо']),
-            'contracts' => isset($contract['Owner_Key'], $contract['DeletionMark']),
+            'contracts' => $this->ownerField($contract) !== null && isset($contract['DeletionMark']),
         ];
     }
 }

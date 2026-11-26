@@ -5,6 +5,7 @@ namespace App\Services\Documents;
 use App\Exceptions\DocumentException;
 use App\Exceptions\OneCException;
 use App\Exceptions\OneCRejectedException;
+use App\Services\Documents\Kinds\DocumentKinds;
 use App\Services\OneCClient;
 use App\Services\OneCSchemaIndex;
 
@@ -13,6 +14,8 @@ class NomenclatureCreator
     private const ENTITY = 'Catalog_Номенклатура';
 
     private const KINDS = 'Catalog_ВидыНоменклатуры';
+
+    private const CATEGORIES = 'Catalog_КатегорииНоменклатуры';
 
     private const UNITS = 'Catalog_КлассификаторЕдиницИзмерения';
 
@@ -24,18 +27,11 @@ class NomenclatureCreator
         private readonly NomenclatureDefaults $defaults,
     ) {}
 
-    /**
-     * Lists to choose from plus a suggestion for every draft item that is missing in the base.
-     *
-     * @param  array<string, mixed>  $data
-     * @return array{kinds: list<array{key: string, name: string}>, units: list<array{key: string, name: string}>, vat_rates: list<array{value: string, label: string}>, items: list<array<string, mixed>>}
-     *
-     * @throws DocumentException
-     */
     public function options(OneCClient $client, array $data): array
     {
         $schema = $this->requireSchema($client);
-        $kinds = $this->catalog($client, $schema, self::KINDS);
+        $kindCatalog = isset($schema[self::ENTITY]['КатегорияНоменклатуры_Key']) ? self::CATEGORIES : self::KINDS;
+        $kinds = $this->catalog($client, $schema, $kindCatalog);
         $units = $this->unitCatalog($client, $schema);
         $items = [];
 
@@ -63,14 +59,6 @@ class NomenclatureCreator
         ];
     }
 
-    /**
-     * Create the chosen missing items in the base; an item that already exists there is never duplicated.
-     *
-     * @param  array<string, mixed>  $data
-     * @param  list<array{index: int, kind_key?: ?string, unit_key?: ?string, vat_rate?: ?string}>  $specs
-     *
-     * @throws DocumentException
-     */
     public function create(OneCClient $client, array $data, array $specs): void
     {
         $fields = $this->requireSchema($client)[self::ENTITY];
@@ -89,23 +77,23 @@ class NomenclatureCreator
                 continue;
             }
 
-            $client->create(self::ENTITY, $this->payload($item['name'], $spec, $fields));
+            $client->create(self::ENTITY, $this->payload($item['name'], $spec, $fields, $data['type']));
         }
     }
 
-    /**
-     * @param  array<string, mixed>  $spec
-     * @param  array<string, string>  $fields
-     * @return array<string, mixed>
-     */
-    private function payload(string $name, array $spec, array $fields): array
+    private function payload(string $name, array $spec, array $fields, string $documentType): array
     {
         $values = [
             'НаименованиеПолное' => $name,
             'ВидНоменклатуры_Key' => $spec['kind_key'] ?? null,
+            'КатегорияНоменклатуры_Key' => $spec['kind_key'] ?? null,
             'ЕдиницаИзмерения_Key' => $spec['unit_key'] ?? null,
             'СтавкаНДС' => $spec['vat_rate'] ?? null,
         ];
+        if (isset($fields['КатегорияНоменклатуры_Key'])) {
+            $values['ТипНоменклатуры'] = DocumentKinds::find($documentType)->itemsPart === 'Услуги' ? 'Услуга' : 'Запас';
+            $values['ВидСтавкиНДС'] = $this->unfTaxRate($spec['vat_rate'] ?? null);
+        }
 
         return ['Description' => $name] + array_filter(
             $values,
@@ -114,11 +102,19 @@ class NomenclatureCreator
         );
     }
 
-    /**
-     * @return array<string, array<string, string>>
-     *
-     * @throws DocumentException
-     */
+    private function unfTaxRate(?string $rate): ?string
+    {
+        return match ($rate) {
+            'НДС20', 'НДС22' => 'Общая',
+            'НДС10' => 'Пониженная',
+            'НДС7' => 'ОбщаяУСН',
+            'НДС5' => 'ПониженнаяУСН',
+            'НДС0' => 'Нулевая',
+            'БезНДС' => 'БезНДС',
+            default => null,
+        };
+    }
+
     private function requireSchema(OneCClient $client): array
     {
         $schema = $this->schemaIndex->load($client);
@@ -130,10 +126,6 @@ class NomenclatureCreator
         return $schema;
     }
 
-    /**
-     * @param  array<string, array<string, string>>  $schema
-     * @return list<array{key: string, name: string}>
-     */
     private function unitCatalog(OneCClient $client, array $schema): array
     {
         try {
@@ -145,10 +137,6 @@ class NomenclatureCreator
         return isset($schema[$entity]['Owner_Key']) ? [] : $this->catalog($client, $schema, $entity);
     }
 
-    /**
-     * @param  array<string, array<string, string>>  $schema
-     * @return list<array{key: string, name: string}>
-     */
     private function catalog(OneCClient $client, array $schema, string $entity): array
     {
         if (! isset($schema[$entity])) {

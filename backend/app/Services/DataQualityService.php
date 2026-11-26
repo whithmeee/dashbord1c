@@ -43,6 +43,6 @@ class DataQualityService
 
     private function key(Integration $integration): string
     {
-        return "onec:{$integration->id}:data-quality";
+        return $integration->onecCacheKey('data-quality');
     }
 }

@@ -54,9 +54,6 @@ class CounterpartyTaxDetailsUpdateTest extends TestCase
         });
     }
 
-    /**
-     * @param  array<string, mixed>  $body
-     */
     private function fix(array $body): TestResponse
     {
         return $this->patchJson('/cabinet/data-quality/counterparties/'.self::REF, ['integration_id' => $this->integration->id] + $body);
@@ -64,14 +61,15 @@ class CounterpartyTaxDetailsUpdateTest extends TestCase
 
     public function test_valid_inn_is_written_into_the_counterparty_card_and_the_cached_report_is_dropped(): void
     {
-        Cache::put("onec:{$this->integration->id}:data-quality", ['stale' => true], 300);
+        $key = $this->integration->onecCacheKey('data-quality');
+        Cache::put($key, ['stale' => true], 300);
 
         $this->fix(['inn' => '7707083893'])->assertOk()->assertJsonPath('object_id', self::REF);
 
         Http::assertSent(fn (Request $request): bool => $request->method() === 'PATCH'
             && str_contains(urldecode($request->url()), "Catalog_Контрагенты(guid'".self::REF."')")
             && $request->data() === ['ИНН' => '7707083893']);
-        $this->assertNull(Cache::get("onec:{$this->integration->id}:data-quality"));
+        $this->assertNull(Cache::get($key));
     }
 
     public function test_kpp_and_individual_type_can_be_written(): void

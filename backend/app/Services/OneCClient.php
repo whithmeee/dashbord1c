@@ -10,9 +10,6 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
-/**
- * Read-only OData client for a single customer's 1C database.
- */
 class OneCClient
 {
     private const MAX_PAGES = 50;
@@ -21,15 +18,7 @@ class OneCClient
 
     public function __construct(private readonly Integration $integration) {}
 
-    /**
-     * Fetch every row of an OData entity, following $top/$skip pagination.
-     *
-     * @param  array<string, string>  $query  OData options such as $filter and $select
-     * @return list<array<string, mixed>>
-     *
-     * @throws OneCException
-     */
-    public function fetchAll(string $entity, array $query = [], int $maxPages = self::MAX_PAGES): array
+    public function fetchAll(string $entity, array $query = [], int $maxPages = self::MAX_PAGES, string $virtualTable = ''): array
     {
         $pageSize = (int) config('services.onec.page_size');
         $rows = [];
@@ -38,7 +27,7 @@ class OneCClient
             $chunk = $this->fetchPage($entity, $query + [
                 '$top' => $pageSize,
                 '$skip' => $page * $pageSize,
-            ]);
+            ], $virtualTable);
 
             array_push($rows, ...$chunk);
 
@@ -50,14 +39,11 @@ class OneCClient
         throw new OneCRejectedException("1С вернула слишком много записей для {$entity}, сузьте период или добавьте отбор.");
     }
 
-    public function integrationId(): int
+    public function cacheKey(string $suffix): string
     {
-        return $this->integration->id;
+        return $this->integration->onecCacheKey($suffix);
     }
 
-    /**
-     * @throws OneCException
-     */
     public function downloadMetadata(string $path): void
     {
         $url = rtrim($this->integration->odata_url, '/').'/$metadata';
@@ -77,28 +63,15 @@ class OneCClient
         }
     }
 
-    /**
-     * Fetch the first row for an explicitly ordered OData query.
-     *
-     * @param  array<string, string>  $query
-     * @return array<string, mixed>|null
-     */
     public function fetchOne(string $entity, array $query = []): ?array
     {
         return $this->fetchPage($entity, $query + ['$top' => 1, '$skip' => 0])[0] ?? null;
     }
 
-    /**
-     * Map of Ref_Key => Description for a catalog, cached between requests.
-     *
-     * @return array<string, string>
-     */
     public function catalogNames(string $catalog): array
     {
-        $cacheKey = "onec:{$this->integration->id}:catalog:{$catalog}";
-
         return Cache::remember(
-            $cacheKey,
+            $this->cacheKey("catalog:{$catalog}"),
             (int) config('services.onec.reference_cache_ttl'),
             function () use ($catalog): array {
                 $names = [];
@@ -112,11 +85,6 @@ class OneCClient
         );
     }
 
-    /**
-     * Resolve a 1C reference key into a human readable name.
-     *
-     * @param  array<string, string>  $names
-     */
     public function resolveName(array $names, ?string $key): string
     {
         if ($key === null || $key === self::EMPTY_REF) {
@@ -131,9 +99,6 @@ class OneCClient
         return rtrim($integration->odata_url, '/').'/?$format=json';
     }
 
-    /**
-     * Cheap reachability check: the OData service document answers without scanning any catalog.
-     */
     public function isReachable(): bool
     {
         try {
@@ -143,15 +108,9 @@ class OneCClient
         }
     }
 
-    /**
-     * @param  array<string, string|int>  $query
-     * @return list<array<string, mixed>>
-     *
-     * @throws OneCException
-     */
-    private function fetchPage(string $entity, array $query): array
+    private function fetchPage(string $entity, array $query, string $virtualTable = ''): array
     {
-        $url = rtrim($this->integration->odata_url, '/').'/'.rawurlencode($entity)
+        $url = rtrim($this->integration->odata_url, '/').'/'.rawurlencode($entity).$virtualTable
             .'?'.http_build_query($query + ['$format' => 'json'], '', '&', PHP_QUERY_RFC3986);
 
         try {
@@ -171,25 +130,11 @@ class OneCClient
         return $response->json('value') ?? [];
     }
 
-    /**
-     * @param  array<string, string>  $query
-     * @return list<array<string, mixed>>
-     *
-     * @throws OneCException
-     */
     public function fetchTop(string $entity, array $query, int $top): array
     {
         return $this->fetchPage($entity, $query + ['$top' => $top]);
     }
 
-    /**
-     * Create a document or catalog item and return the stored row.
-     *
-     * @param  array<string, mixed>  $body
-     * @return array<string, mixed>
-     *
-     * @throws OneCException
-     */
     public function create(string $entity, array $body): array
     {
         $url = rtrim($this->integration->odata_url, '/').'/'.rawurlencode($entity).'?$format=json';
@@ -211,13 +156,6 @@ class OneCClient
         return (array) $response->json();
     }
 
-    /**
-     * Change fields of an existing catalog item or document.
-     *
-     * @param  array<string, mixed>  $body
-     *
-     * @throws OneCException
-     */
     public function update(string $entity, string $refKey, array $body): void
     {
         $url = rtrim($this->integration->odata_url, '/').'/'.rawurlencode($entity)."(guid'{$refKey}')?\$format=json";

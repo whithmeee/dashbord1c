@@ -4,6 +4,7 @@ namespace App\Services\Documents;
 
 use App\Services\Documents\Kinds\DocumentKind;
 use App\Services\Documents\Kinds\DocumentKinds;
+use App\Services\OneCClient;
 use Carbon\CarbonImmutable;
 
 class AccountingProfile implements ConfigurationProfile
@@ -54,7 +55,7 @@ class AccountingProfile implements ConfigurationProfile
         return $entity !== null && isset($schema[$entity]) ? $entity : null;
     }
 
-    public function payload(string $type, array $data, array $fields, array $refs): array
+    public function payload(OneCClient $client, string $type, array $data, array $fields, array $refs): array
     {
         $kind = DocumentKinds::find($type);
         $date = CarbonImmutable::parse($data['date'])->format('Y-m-d\T00:00:00');
@@ -82,9 +83,6 @@ class AccountingProfile implements ConfigurationProfile
         return $kind->hasItems() ? $payload + [$kind->itemsPart => $this->rows($kind, $data)] : $payload;
     }
 
-    /**
-     * @return array<string, string|null>
-     */
     private function basis(DocumentKind $kind, ?string $ref): array
     {
         if (! $kind->isCorrection() || $ref === null) {

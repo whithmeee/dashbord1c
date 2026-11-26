@@ -3,12 +3,14 @@
 namespace App\Services\Connection;
 
 use App\Exceptions\DocumentException;
+use App\Exceptions\OneCEmptyPublicationException;
 use App\Exceptions\OneCException;
 use App\Models\Integration;
 use App\Services\Documents\ConfigurationProfile;
 use App\Services\Documents\ConfigurationProfiles;
 use App\Services\Documents\Kinds\DocumentKinds;
 use App\Services\OneCClient;
+use App\Services\OneCConfiguration;
 use App\Services\OneCSchemaIndex;
 
 class ConnectionInspector
@@ -19,17 +21,17 @@ class ConnectionInspector
         private readonly ReadAccessProbe $reads,
     ) {}
 
-    /**
-     * Check what the base of a customer allows: connection, configuration, published objects and read rights.
-     *
-     * @return array{status: string, configuration: ?array{key: string, label: string}, checks: list<array<string, string>>}
-     */
     public function inspect(Integration $integration): array
     {
         $client = new OneCClient($integration);
 
         try {
             $schema = $this->schemaIndex->refresh($client);
+        } catch (OneCEmptyPublicationException $exception) {
+            return $this->report(null, [
+                new ConnectionCheck('connection', ConnectionCheck::OK, 'Связь с 1С', 'Сервис OData ответил на запрос.'),
+                new ConnectionCheck('publication', ConnectionCheck::ERROR, 'Публикация OData', $exception->getMessage()),
+            ]);
         } catch (OneCException $exception) {
             return $this->report(null, [new ConnectionCheck('connection', ConnectionCheck::ERROR, 'Связь с 1С', $this->connectionFailure($exception))]);
         }
@@ -39,6 +41,18 @@ class ConnectionInspector
         try {
             $profile = $this->profiles->detect($schema);
         } catch (DocumentException) {
+            if (OneCConfiguration::detect($schema) === OneCConfiguration::Unf) {
+                $configuration = OneCConfiguration::Unf;
+
+                return $this->report(['key' => $configuration->value, 'label' => $configuration->label()], [
+                    $connection,
+                    new ConnectionCheck('configuration', ConnectionCheck::OK, 'Конфигурация', $configuration->label()),
+                    ...$this->reads->checks($client, $schema),
+                    ...$this->references($client),
+                    new ConnectionCheck('write', ConnectionCheck::WARNING, 'Запись документов', 'Опубликуйте реквизиты документов и справочники, необходимые для записи в УНФ.'),
+                ]);
+            }
+
             $missing = implode(', ', $this->profiles->missing($schema));
 
             return $this->report(null, [
@@ -47,7 +61,7 @@ class ConnectionInspector
             ]);
         }
 
-        return $this->report($profile, [
+        return $this->report(['key' => $profile->key(), 'label' => $profile->label()], [
             $connection,
             new ConnectionCheck('configuration', ConnectionCheck::OK, 'Конфигурация', $profile->label()),
             $this->documents($profile, $schema),
@@ -57,9 +71,6 @@ class ConnectionInspector
         ]);
     }
 
-    /**
-     * @param  array<string, array<string, string>>  $schema
-     */
     private function documents(ConfigurationProfile $profile, array $schema): ConnectionCheck
     {
         $missing = [];
@@ -77,9 +88,6 @@ class ConnectionInspector
         return new ConnectionCheck('documents', ConnectionCheck::WARNING, 'Виды документов', 'Не опубликованы документы, поэтому недоступны виды: '.implode(', ', $missing).'.');
     }
 
-    /**
-     * @return list<ConnectionCheck>
-     */
     private function references(OneCClient $client): array
     {
         return [
@@ -88,9 +96,6 @@ class ConnectionInspector
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $catalogs
-     */
     private function reference(string $key, string $title, array $catalogs, string $consequence): ConnectionCheck
     {
         if ($catalogs === []) {
@@ -110,11 +115,7 @@ class ConnectionInspector
         };
     }
 
-    /**
-     * @param  list<ConnectionCheck>  $checks
-     * @return array{status: string, configuration: ?array{key: string, label: string}, checks: list<array<string, string>>}
-     */
-    private function report(?ConfigurationProfile $profile, array $checks): array
+    private function report(?array $configuration, array $checks): array
     {
         $levels = array_map(fn (ConnectionCheck $check): string => $check->level, $checks);
 
@@ -124,7 +125,7 @@ class ConnectionInspector
                 in_array(ConnectionCheck::WARNING, $levels, true) => ConnectionCheck::WARNING,
                 default => ConnectionCheck::OK,
             },
-            'configuration' => $profile === null ? null : ['key' => $profile->key(), 'label' => $profile->label()],
+            'configuration' => $configuration,
             'checks' => array_map(fn (ConnectionCheck $check): array => $check->toArray(), $checks),
         ];
     }

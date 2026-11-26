@@ -14,9 +14,6 @@ class ReceivablesService
 
     public function __construct(private readonly ReceivablesInspector $inspector) {}
 
-    /**
-     * @return array<string, mixed>
-     */
     public function summary(Integration $integration, string $month, bool $refresh): array
     {
         $snapshot = $this->snapshot($integration, $month, $refresh);
@@ -25,9 +22,6 @@ class ReceivablesService
         return $snapshot;
     }
 
-    /**
-     * @return array{check: string, total: int, items: list<array<string, mixed>>}
-     */
     public function details(Integration $integration, string $month, string $check): array
     {
         $items = array_values(array_filter(
@@ -42,12 +36,9 @@ class ReceivablesService
         ];
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     private function snapshot(Integration $integration, string $month, bool $refresh): array
     {
-        $key = "onec:{$integration->id}:receivables:{$month}";
+        $key = $integration->onecCacheKey("receivables:{$month}");
 
         if ($refresh) {
             Cache::forget($key);
