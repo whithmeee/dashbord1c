@@ -2,6 +2,7 @@
 
 namespace App\Services\Documents;
 
+use App\Exceptions\OneCRejectedException;
 use App\Services\OneCClient;
 
 class PartyMatcher
@@ -18,10 +19,35 @@ class PartyMatcher
 
     public function __construct(private readonly CatalogLookup $catalog) {}
 
-    /**
-     * @param  array<string, mixed>  $party
-     * @return array<string, mixed>
-     */
+    public function equivalentCounterparties(OneCClient $client, array $party, ?string $current): array
+    {
+        $inn = $party['inn'];
+        $kpp = $party['kpp'];
+        if ($inn === '' || ($kpp === '' && strlen($inn) !== 12)) {
+            return [];
+        }
+
+        $filter = 'ИНН eq '.$this->catalog->literal($inn).' and КПП eq '.$this->catalog->literal($kpp).' and DeletionMark eq false';
+        $rows = $client->fetchTop(self::COUNTERPARTIES, [
+            '$filter' => $filter,
+            '$select' => self::SELECT,
+            '$orderby' => 'Ref_Key asc',
+        ], self::CANDIDATE_LIMIT + 1);
+        if (count($rows) > self::CANDIDATE_LIMIT) {
+            throw new OneCRejectedException('Слишком много карточек контрагента с одинаковыми ИНН и КПП.');
+        }
+
+        return array_values(array_filter($rows, fn (array $row): bool => isset($row['Ref_Key'])
+            && $row['Ref_Key'] !== $current
+            && trim((string) ($row['ИНН'] ?? '')) === $inn
+            && trim((string) ($row['КПП'] ?? '')) === $kpp));
+    }
+
+    public function useContractOwner(array $party, array $owner): array
+    {
+        return $this->link(['chosen_key' => $owner['Ref_Key']] + $this->fresh($party), $owner, 'found');
+    }
+
     public function counterparty(OneCClient $client, array $party): array
     {
         $party = $this->fresh($party);

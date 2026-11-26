@@ -111,10 +111,13 @@ function mapCandidate(value: unknown, path: string): PartyCandidate {
 function mapContract(value: unknown): DocumentContract {
   const source = record(value, 'document.data.contract')
   return {
+    number: source.number === undefined ? '' : string(source.number, 'document.data.contract.number'),
+    date: source.date === undefined ? '' : string(source.date, 'document.data.contract.date'),
+    catalogName: optionalKey(source.catalog_name, 'document.data.contract.catalog_name'),
     refKey: nullableString(source.ref_key, 'document.data.contract.ref_key'),
     chosenKey: optionalKey(source.chosen_key, 'document.data.contract.chosen_key'),
     candidates: mapRecordCandidates(source.candidates, 'document.data.contract.candidates'),
-    match: mapMatch(source.match, 'document.data.contract.match'),
+    match: choice(source.match, [...matches, 'mismatch', 'unavailable'], 'document.data.contract.match'),
   }
 }
 

@@ -28,7 +28,7 @@ export const emptyDocumentData: DocumentData = {
   date: '',
   counterparty: emptyParty,
   buyer: emptyParty,
-  contract: { refKey: null, chosenKey: null, candidates: [], match: 'missing' },
+  contract: { number: '', date: '', refKey: null, chosenKey: null, candidates: [], match: 'missing' },
   baseDocument: { number: '', date: '', refKey: null, chosenKey: null, candidates: [], match: 'missing' },
   vatTotal: 0,
   items: [],

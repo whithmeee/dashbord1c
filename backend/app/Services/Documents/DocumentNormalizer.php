@@ -18,12 +18,24 @@ class DocumentNormalizer
             'date' => $this->date($raw['date'] ?? null),
             'counterparty' => $this->party($raw['counterparty'] ?? null),
             'buyer' => $this->party($raw['buyer'] ?? null),
-            'contract' => ['chosen_key' => $this->key($raw['contract']['chosen_key'] ?? null)],
+            'contract' => $this->contract($raw['contract'] ?? null),
             'base_document' => $this->baseDocument($raw['base_document'] ?? null),
             'items' => $this->items($raw['items'] ?? []),
             'total' => $this->number($raw['total'] ?? null),
             'vat_total' => $this->number($raw['vat_total'] ?? null),
             'warehouse_key' => $this->key($raw['warehouse_key'] ?? null),
+        ];
+    }
+
+    private function contract(mixed $contract): array
+    {
+        $contract = is_array($contract) ? $contract : [];
+        $date = $this->text($contract['date'] ?? null);
+
+        return [
+            'number' => mb_substr($this->text($contract['number'] ?? null), 0, 100),
+            'date' => preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date) === 1 ? $this->date($date) : '',
+            'chosen_key' => $this->key($contract['chosen_key'] ?? null),
         ];
     }
 

@@ -2,6 +2,7 @@ export type DocumentStatus = 'draft' | 'written'
 export type DocumentProcessingStatus = 'queued' | 'processing' | 'retry_wait' | 'completed' | 'failed'
 export type DocumentType = string
 export type DocumentMatch = 'found' | 'matched' | 'missing' | 'ambiguous'
+export type ContractMatch = DocumentMatch | 'mismatch' | 'unavailable'
 export type DocumentIssueLevel = 'error' | 'warning'
 export type WarehouseMode = 'none' | 'items' | 'header'
 
@@ -30,10 +31,13 @@ export type DocumentParty = {
 }
 
 export type DocumentContract = {
+  readonly number: string
+  readonly date: string
+  readonly catalogName?: string | null
   readonly refKey: string | null
   readonly chosenKey: string | null
   readonly candidates: readonly RecordCandidate[]
-  readonly match: DocumentMatch
+  readonly match: ContractMatch
 }
 
 export type DocumentItem = {

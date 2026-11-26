@@ -42,7 +42,13 @@ class DraftValidator
             $issues[] = ['level' => 'warning', 'field' => 'contract', 'message' => "Договор контрагента не найден. В справочнике 1С («Контрагенты → Договоры») нет договора между {$this->partyName($data['counterparty'])} и вашей организацией {$this->partyName($data['buyer'])}. Документ запишется без договора: нажмите «Создать договор» или перед проведением выберите договор в самом документе в 1С."];
         }
         if (($data['contract']['match'] ?? '') === CatalogLookup::AMBIGUOUS) {
-            $issues[] = $this->error('contract', "У {$this->partyName($data['counterparty'])} несколько договоров с вашей организацией. Выберите нужный в списке «Договор» под полями сторон.");
+            $issues[] = $this->error('contract', 'Договор требует подтверждения. Выберите нужную карточку в списке «Договор» под полями сторон. Выбор договора с другой карточки обновит контрагента в черновике.');
+        }
+        if (($data['contract']['match'] ?? '') === 'mismatch') {
+            $issues[] = ['level' => 'warning', 'field' => 'contract', 'message' => 'Договор с реквизитами из документа не найден для выбранной организации. Проверьте договор в 1С и сохраните черновик повторно.'];
+        }
+        if (($data['contract']['match'] ?? '') === 'unavailable') {
+            $issues[] = ['level' => 'warning', 'field' => 'contract', 'message' => '1С отклонила запрос договоров. Проверьте публикацию и права на справочник, затем сохраните черновик повторно.'];
         }
         if (($data['warehouse_invalid'] ?? false) === true) {
             $issues[] = $this->error('warehouse', 'Выбранный склад больше недоступен в 1С. Выберите склад заново.');

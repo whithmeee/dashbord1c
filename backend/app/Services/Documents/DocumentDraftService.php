@@ -17,6 +17,7 @@ class DocumentDraftService
         private readonly DocumentClassifier $classifier,
         private readonly DocumentNormalizer $normalizer,
         private readonly DocumentResolver $resolver,
+        private readonly ContractReference $contractReference,
         private readonly BasisDocumentFinder $basis,
         private readonly DraftValidator $validator,
         private readonly OneCSchemaIndex $schemaIndex,
@@ -45,6 +46,11 @@ class DocumentDraftService
     public function update(DocumentDraft $draft, array $data): DocumentDraft
     {
         $this->assertEditable($draft);
+
+        $data['contract'] = (array) ($data['contract'] ?? []) + array_intersect_key(
+            $draft->data['contract'] ?? [],
+            ['number' => true, 'date' => true],
+        );
 
         return $this->fill($draft, new OneCClient($draft->integration), $this->normalizer->normalize($data));
     }
@@ -78,9 +84,11 @@ class DocumentDraftService
     {
         $this->assertEditable($draft);
         $client = new OneCClient($draft->integration);
-        $this->contracts->create($client, $draft->data, DocumentKinds::find($draft->data['type'], $draft->profile));
+        $data = $draft->data;
+        $data['contract'] = $this->contractReference->read($draft->source_text, $data['contract'] ?? []);
+        $this->contracts->create($client, $data, DocumentKinds::find($data['type'], $draft->profile));
 
-        return $this->fill($draft, $client, $draft->data);
+        return $this->fill($draft, $client, $data);
     }
 
     public function createNomenclature(DocumentDraft $draft, array $specs): DocumentDraft
@@ -140,6 +148,7 @@ class DocumentDraftService
     private function resolve(DocumentDraft $draft, OneCClient $client, array $data): array
     {
         $kind = DocumentKinds::find($data['type'], $draft->profile);
+        $data['contract'] = $this->contractReference->read($draft->source_text, $data['contract'] ?? []);
         $resolved = $this->resolver->resolve($client, $this->vat->correct($data, $kind));
         $entity = $this->documentEntity($draft, $client, $resolved['type']);
         $basisKind = $kind->basisKind;

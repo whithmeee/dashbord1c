@@ -1,13 +1,15 @@
-import type { DocumentData, DocumentMatch, DocumentParty } from '../domain/document-draft'
+import type { ContractMatch, DocumentData, DocumentParty } from '../domain/document-draft'
 import { kindOf } from '../domain/document-kinds'
 import { formatDocumentAmount, formatDocumentDate } from './document-status'
 import './document-preview.css'
 
-const matchLabels: Record<DocumentMatch, string> = {
+const matchLabels: Record<ContractMatch, string> = {
   found: 'Найден в 1С',
   matched: 'Подобран, проверьте',
   missing: 'Нет в 1С',
-  ambiguous: 'Несколько в 1С, выберите',
+  ambiguous: 'Требуется выбор',
+  mismatch: 'Реквизиты не совпали',
+  unavailable: 'Проверка недоступна',
 }
 
 export function DocumentPreview({ data }: { data: DocumentData }) {
@@ -27,7 +29,9 @@ export function DocumentPreview({ data }: { data: DocumentData }) {
         <Party title={kind.organizationLabel} party={data.buyer} />
       </div>
       <p className="document-preview-contract">
-        Договор контрагента: <MatchBadge match={data.contract.match} />
+        Договор контрагента: {data.contract.number && `№ ${data.contract.number} `}
+        {data.contract.date && `от ${formatDocumentDate(data.contract.date)} `}
+        {data.contract.catalogName && `· В 1С: «${data.contract.catalogName}» `}<MatchBadge match={data.contract.match} />
       </p>
       {kind.correction && (
         <p className="document-preview-contract">
@@ -79,6 +83,6 @@ function Party({ title, party }: { title: string; party: DocumentParty }) {
   )
 }
 
-function MatchBadge({ match }: { match: DocumentMatch }) {
+function MatchBadge({ match }: { match: ContractMatch }) {
   return <em className={`document-preview-match document-preview-match-${match}`}>{matchLabels[match]}</em>
 }

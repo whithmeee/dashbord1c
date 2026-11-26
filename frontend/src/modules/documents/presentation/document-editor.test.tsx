@@ -66,6 +66,15 @@ describe('document editor duplicate records', () => {
     expect(html).toContain('Выбрать договор')
   })
 
+  it('offers explicit confirmation for a single suggested contract', () => {
+    const contract = { ref_key: null, match: 'ambiguous', candidates: [{ key: 'other', name: 'Договор поставки', details: 'другая карточка: Поставщик' }] }
+    const draft = mapDocumentDraft({ ...draftResponse, data: { ...draftResponse.data, contract } })
+    const html = renderToStaticMarkup(<DocumentEditor data={draft.data} disabled={false} onSave={() => undefined} />)
+
+    expect(html).toContain('Выбрать договор')
+    expect(html).toContain('контрагент в черновике обновится')
+  })
+
   it('does not offer a choice when the items and the contract are found once', () => {
     const html = renderToStaticMarkup(<DocumentEditor data={mapDocumentDraft(draftResponse).data} disabled={false} onSave={() => undefined} />)
 

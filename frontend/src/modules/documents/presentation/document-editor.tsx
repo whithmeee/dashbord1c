@@ -119,7 +119,7 @@ export function DocumentEditor({ data, disabled, onSave }: {
       {needsRecordChoice(value.contract) && (
         <section className="document-editor-party">
           <h3>Договор</h3>
-          <CandidatePicker options={recordOptions(value.contract)} value={value.contract.chosenKey} ariaLabel="Выбрать договор" onChoose={chooseContract} />
+          <CandidatePicker options={recordOptions(value.contract)} value={value.contract.chosenKey} ariaLabel="Выбрать договор" hint="Подтвердите нужный договор. Если он относится к другой карточке, контрагент в черновике обновится." onChoose={chooseContract} />
         </section>
       )}
       {value.warehouseMode === 'header' && (

@@ -4,7 +4,7 @@ import type { CandidateOption } from './party-candidates'
 type ChoosableRecord = Pick<DocumentContract | DocumentItem, 'match' | 'candidates' | 'chosenKey'>
 
 export function needsRecordChoice(record: ChoosableRecord): boolean {
-  return record.match === 'ambiguous' && record.candidates.length > 1
+  return record.match === 'ambiguous' && record.candidates.length > 0
 }
 
 export function recordOptions(record: ChoosableRecord): readonly CandidateOption[] {

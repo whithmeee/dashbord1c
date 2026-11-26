@@ -30,6 +30,7 @@ class ContractCreator
     public function __construct(
         private readonly OneCSchemaIndex $schemaIndex,
         private readonly CatalogLookup $catalog,
+        private readonly DocumentContractMatcher $matcher,
     ) {}
 
     /**
@@ -48,14 +49,18 @@ class ContractCreator
             throw new DocumentException('Чтобы создать договор, контрагент и организация должны быть найдены в базе 1С.');
         }
 
+        $match = $this->matcher->resolve($client, $data)['contract']['match'];
+        if (in_array($match, ['unavailable', 'mismatch'], true)) {
+            throw new DocumentException('Сначала проверьте договор в 1С и сохраните черновик повторно.');
+        }
+        if ($match !== 'missing') {
+            return;
+        }
+
         $fields = $this->schemaIndex->load($client)[self::ENTITY] ?? null;
 
         if ($fields === null) {
             throw new DocumentException('В базе 1С нет справочника договоров контрагентов.');
-        }
-
-        if (($data['contract']['match'] ?? 'missing') !== 'missing') {
-            return;
         }
 
         $client->create(self::ENTITY, $this->payload($client, $data, $kind, $fields, $owner, $organization));
