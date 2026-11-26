@@ -41,7 +41,7 @@ class ItemUnitsTest extends TestCase
         $this->documentId = $this->post('/api/documents', [
             'integration_id' => Integration::query()->value('id'),
             'file' => FakeAccountingBase::file(),
-        ], ['Accept' => 'application/json'])->assertCreated()->json('id');
+        ], ['Accept' => 'application/json'])->assertAccepted()->json('id');
     }
 
     private function metadata(): string

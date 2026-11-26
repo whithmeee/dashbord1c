@@ -40,7 +40,7 @@ class DuplicateCatalogRecordsTest extends TestCase
 
     public function test_several_items_with_the_same_name_are_offered_instead_of_taking_the_first(): void
     {
-        $response = $this->upload(self::ITEMS, [])->assertCreated();
+        $response = $this->upload(self::ITEMS, [])->assertAccepted();
 
         $response
             ->assertJsonPath('data.items.0.match', 'ambiguous')
@@ -84,7 +84,7 @@ class DuplicateCatalogRecordsTest extends TestCase
 
     public function test_several_contracts_of_the_pair_are_offered_instead_of_taking_the_first(): void
     {
-        $response = $this->upload([self::ITEMS[0]], self::CONTRACTS)->assertCreated();
+        $response = $this->upload([self::ITEMS[0]], self::CONTRACTS)->assertAccepted();
 
         $response
             ->assertJsonPath('data.contract.match', 'ambiguous')
@@ -117,7 +117,7 @@ class DuplicateCatalogRecordsTest extends TestCase
 
     public function test_a_missing_contract_is_explained_with_the_parties_and_what_to_do(): void
     {
-        $issues = $this->upload([self::ITEMS[0]], [])->assertCreated()->json('issues');
+        $issues = $this->upload([self::ITEMS[0]], [])->assertAccepted()->json('issues');
         $warning = collect($issues)->firstWhere('field', 'contract');
 
         $this->assertSame('warning', $warning['level']);
@@ -129,7 +129,7 @@ class DuplicateCatalogRecordsTest extends TestCase
 
     public function test_a_single_contract_is_linked_without_a_question(): void
     {
-        $this->upload([self::ITEMS[0]], [self::CONTRACTS[0]])->assertCreated()
+        $this->upload([self::ITEMS[0]], [self::CONTRACTS[0]])->assertAccepted()
             ->assertJsonPath('data.contract.match', 'found')
             ->assertJsonPath('data.contract.ref_key', 'contract-1');
     }

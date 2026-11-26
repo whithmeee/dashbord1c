@@ -12,6 +12,7 @@ use App\Http\Resources\DocumentDraftResource;
 use App\Models\DocumentDraft;
 use App\Models\Integration;
 use App\Services\Documents\DocumentDraftService;
+use App\Services\Documents\DocumentUploads;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -20,7 +21,10 @@ use Illuminate\Support\Facades\Gate;
 
 class DocumentDraftController extends Controller
 {
-    public function __construct(private readonly DocumentDraftService $drafts) {}
+    public function __construct(
+        private readonly DocumentDraftService $drafts,
+        private readonly DocumentUploads $uploads,
+    ) {}
 
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -38,8 +42,8 @@ class DocumentDraftController extends Controller
         $integration = Integration::findOrFail($request->integer('integration_id'));
 
         return $this->respond(
-            fn (): DocumentDraft => $this->drafts->create($request->user(), $integration, $request->file('file')),
-            201,
+            fn (): DocumentDraft => $this->uploads->receive($request->user(), $integration, $request->file('file')),
+            202,
         );
     }
 
@@ -60,6 +64,10 @@ class DocumentDraftController extends Controller
     public function retry(DocumentDraft $document): DocumentDraftResource|JsonResponse
     {
         Gate::authorize('view', $document);
+
+        if (! $document->isProcessed()) {
+            return $this->respond(fn (): DocumentDraft => $this->uploads->retry($document), 202);
+        }
 
         return $this->respond(fn (): DocumentDraft => $this->drafts->retry($document));
     }
@@ -96,11 +104,15 @@ class DocumentDraftController extends Controller
         return $this->respond(fn (): DocumentDraft => $this->drafts->createCounterparty($document));
     }
 
-    public function destroy(DocumentDraft $document): Response
+    public function destroy(DocumentDraft $document): Response|JsonResponse
     {
         Gate::authorize('view', $document);
 
-        $document->delete();
+        try {
+            $this->uploads->delete($document);
+        } catch (DocumentException $exception) {
+            return response()->json(['message' => $exception->getMessage()], 422);
+        }
 
         return response()->noContent();
     }

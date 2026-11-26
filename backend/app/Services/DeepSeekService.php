@@ -47,7 +47,7 @@ class DeepSeekService
                 ->timeout((int) config('services.deepseek.timeout'))
                 ->post(rtrim((string) config('services.deepseek.base_url'), '/').'/chat/completions', $payload);
             if ($response->failed()) {
-                throw new DeepSeekException("DeepSeek ответил ошибкой {$response->status()}.");
+                throw new DeepSeekException("DeepSeek ответил ошибкой {$response->status()}.", $response->status());
             }
 
             if ($usage !== null) {

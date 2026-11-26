@@ -40,7 +40,7 @@ class DuplicatePartiesTest extends TestCase
 
     public function test_several_suppliers_with_the_same_tax_number_are_offered_instead_of_taking_the_first(): void
     {
-        $response = $this->upload(self::SUPPLIERS, [self::ORGANIZATIONS[0]])->assertCreated();
+        $response = $this->upload(self::SUPPLIERS, [self::ORGANIZATIONS[0]])->assertAccepted();
 
         $response
             ->assertJsonPath('data.counterparty.match', 'ambiguous')
@@ -95,7 +95,7 @@ class DuplicatePartiesTest extends TestCase
 
     public function test_several_own_organizations_with_the_same_tax_number_are_offered_too(): void
     {
-        $this->upload([self::SUPPLIERS[0]], self::ORGANIZATIONS)->assertCreated()
+        $this->upload([self::SUPPLIERS[0]], self::ORGANIZATIONS)->assertAccepted()
             ->assertJsonPath('data.buyer.match', 'ambiguous')
             ->assertJsonPath('data.buyer.candidates.1.key', 'buyer-2')
             ->assertJsonPath('ready', false);

@@ -57,11 +57,11 @@ class OneCClient
                 ->withOptions(['sink' => $path])
                 ->get($url);
         } catch (ConnectionException $exception) {
-            throw new OneCException('Не удалось подключиться к 1С: '.$exception->getMessage(), 0, $exception);
+            throw (new OneCException('Не удалось подключиться к 1С: '.$exception->getMessage(), 0, $exception))->duringRead('$metadata');
         }
 
         if ($response->failed()) {
-            throw new OneCException("1С ответила ошибкой {$response->status()} на запрос описания схемы.", $response->status());
+            throw (new OneCException("1С ответила ошибкой {$response->status()} на запрос описания схемы.", $response->status()))->duringRead('$metadata');
         }
     }
 
@@ -112,6 +112,13 @@ class OneCClient
 
     private function fetchPage(string $entity, array $query, string $virtualTable = ''): array
     {
+        $filter = (string) ($query['$filter'] ?? '');
+        $lookup = match (true) {
+            str_contains($filter, 'substringof(') => 'substring',
+            str_contains($filter, 'Description eq ') => 'exact',
+            $filter !== '' => 'filtered',
+            default => 'unfiltered',
+        };
         $url = rtrim($this->integration->odata_url, '/').'/'.rawurlencode($entity).$virtualTable
             .'?'.http_build_query($query + ['$format' => 'json'], '', '&', PHP_QUERY_RFC3986);
 
@@ -124,15 +131,16 @@ class OneCClient
 
             $response = $request->get($url);
         } catch (ConnectionException $exception) {
-            throw new OneCException('Не удалось подключиться к 1С: '.$exception->getMessage(), 0, $exception);
+            throw (new OneCException('Не удалось подключиться к 1С: '.$exception->getMessage(), 0, $exception))->duringRead($entity, $lookup);
         }
 
         if ($response->failed()) {
             $message = "1С ответила ошибкой {$response->status()} на запрос {$entity}.";
-
-            throw in_array($response->status(), [400, 404], true)
+            $error = in_array($response->status(), [400, 404], true)
                 ? new OneCRejectedException($message, $response->status())
                 : new OneCException($message, $response->status());
+
+            throw $error->duringRead($entity, $lookup);
         }
 
         return $response->json('value') ?? [];

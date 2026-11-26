@@ -115,7 +115,7 @@ class DocumentWarehousesTest extends TestCase
         return $this->post('/api/documents', [
             'integration_id' => $this->integration->id,
             'file' => FakeAccountingBase::file(),
-        ], ['Accept' => 'application/json'])->assertCreated()->json('id');
+        ], ['Accept' => 'application/json'])->assertAccepted()->json('id');
     }
 
     private function metadata(string $mode): string

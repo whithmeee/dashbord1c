@@ -81,7 +81,7 @@ class NomenclatureCreationTest extends TestCase
         return $this->post('/api/documents', [
             'integration_id' => Integration::query()->value('id'),
             'file' => FakeAccountingBase::file(),
-        ], ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('ready', false)->json('id');
+        ], ['Accept' => 'application/json'])->assertAccepted()->assertJsonPath('ready', false)->json('id');
     }
 
     public function test_options_suggest_kind_unit_and_vat_rate_for_every_missing_item(): void

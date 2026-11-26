@@ -32,7 +32,7 @@ class VatCorrectionTest extends TestCase
             'integration_id' => Integration::query()->value('id'),
             'file' => FakeAccountingBase::file(),
         ], ['Accept' => 'application/json'])
-            ->assertCreated()
+            ->assertAccepted()
             ->assertJsonPath('ready', true)
             ->assertJsonPath('data.items.0.amount', 1200)
             ->assertJsonPath('data.items.0.price', 120)

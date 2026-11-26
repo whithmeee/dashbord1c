@@ -7,6 +7,11 @@ services:
       dockerfile: infrastructure/docker/Dockerfile
     restart: unless-stopped
     env_file: .env
+    environment:
+      DOCUMENTS_QUEUE_CONNECTION: documents-redis
+    stop_grace_period: 320s
+    volumes:
+      - document_uploads:/var/www/storage/app/private/document-uploads
     expose:
       - "10000"
     depends_on:
@@ -64,3 +69,4 @@ volumes:
   redisdata:
   caddydata:
   caddyconfig:
+  document_uploads:

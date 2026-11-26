@@ -1,4 +1,5 @@
 import type { DocumentBaseDocument, DocumentContract, DocumentData, DocumentKind, DocumentDraft, DocumentIssue, DocumentItem, DocumentMatch, DocumentParty, PartyCandidate, RecordCandidate, UnitChoice, WarehouseChoice } from './document-draft'
+import { emptyDocumentData, processingStatuses } from './document-processing'
 import { array, boolean, choice, integer, nullableString, number, record, string } from './document-draft-reader'
 
 const matches = ['found', 'matched', 'missing', 'ambiguous'] as const
@@ -9,6 +10,9 @@ export function mapDocumentDrafts(value: unknown): readonly DocumentDraft[] {
 
 export function mapDocumentDraft(value: unknown): DocumentDraft {
   const source = record(value, 'document')
+  const processingStatus = source.processing_status == null
+    ? 'completed'
+    : choice(source.processing_status, processingStatuses, 'document.processing_status')
   return {
     id: integer(source.id, 'document.id'),
     integrationId: integer(source.integration_id, 'document.integration_id'),
@@ -16,7 +20,9 @@ export function mapDocumentDraft(value: unknown): DocumentDraft {
     profile: string(source.profile, 'document.profile'),
     status: choice(source.status, ['draft', 'written'], 'document.status'),
     ready: boolean(source.ready, 'document.ready'),
-    data: mapData(source.data, source.kinds),
+    processingStatus,
+    processingError: optionalKey(source.processing_error, 'document.processing_error'),
+    data: processingStatus === 'completed' ? mapData(source.data, source.kinds) : emptyDocumentData,
     issues: array(source.issues, 'document.issues').map(mapIssue),
     onecNumber: nullableString(source.onec_number, 'document.onec_number'),
     writtenAt: nullableString(source.written_at, 'document.written_at'),

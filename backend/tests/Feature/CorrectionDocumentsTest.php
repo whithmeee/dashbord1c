@@ -19,7 +19,7 @@ class CorrectionDocumentsTest extends TestCase
 
     public function test_a_correction_is_linked_to_the_original_document_of_the_same_parties(): void
     {
-        $response = $this->upload($this->correction(), [self::RECEIPT])->assertCreated();
+        $response = $this->upload($this->correction(), [self::RECEIPT])->assertAccepted();
 
         $response
             ->assertJsonPath('data.base_document.match', 'found')
@@ -46,7 +46,7 @@ class CorrectionDocumentsTest extends TestCase
 
     public function test_a_correction_whose_original_is_not_in_the_base_cannot_be_written(): void
     {
-        $response = $this->upload($this->correction(), [])->assertCreated();
+        $response = $this->upload($this->correction(), [])->assertAccepted();
 
         $response->assertJsonPath('data.base_document.match', 'missing')->assertJsonPath('ready', false);
         $this->assertContains('base_document', $this->errorFields($response));
@@ -57,13 +57,13 @@ class CorrectionDocumentsTest extends TestCase
     {
         $other = ['НомерВходящегоДокумента' => '999'] + self::RECEIPT;
 
-        $this->upload($this->correction(), [$other])->assertCreated()->assertJsonPath('data.base_document.match', 'missing');
+        $this->upload($this->correction(), [$other])->assertAccepted()->assertJsonPath('data.base_document.match', 'missing');
     }
 
     public function test_several_originals_with_the_same_number_are_offered_and_the_chosen_one_is_written(): void
     {
         $second = ['Ref_Key' => 'receipt-2', 'Number' => '00000078'] + self::RECEIPT;
-        $created = $this->upload($this->correction(), [self::RECEIPT, $second])->assertCreated();
+        $created = $this->upload($this->correction(), [self::RECEIPT, $second])->assertAccepted();
 
         $created
             ->assertJsonPath('data.base_document.match', 'ambiguous')
@@ -80,7 +80,7 @@ class CorrectionDocumentsTest extends TestCase
 
     public function test_the_sum_of_a_correction_is_not_compared_with_its_items(): void
     {
-        $response = $this->upload($this->correction(['total' => 0]), [self::RECEIPT])->assertCreated();
+        $response = $this->upload($this->correction(['total' => 0]), [self::RECEIPT])->assertAccepted();
 
         $response->assertJsonPath('ready', true);
         $this->assertNotContains('total', $this->errorFields($response));

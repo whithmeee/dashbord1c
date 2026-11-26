@@ -24,7 +24,7 @@ class UnfDocumentDraftTest extends TestCase
         $id = $this->post('/api/documents', [
             'integration_id' => $integration->id,
             'file' => FakeAccountingBase::file(),
-        ], ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('ready', true)->json('id');
+        ], ['Accept' => 'application/json'])->assertAccepted()->assertJsonPath('ready', true)->json('id');
 
         $this->postJson("/api/documents/{$id}/write")
             ->assertOk()

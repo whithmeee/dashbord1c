@@ -4,20 +4,15 @@ namespace App\Services\Documents;
 
 use App\Exceptions\DocumentException;
 use App\Exceptions\OneCException;
-use App\Models\Company;
 use App\Models\DocumentDraft;
-use App\Models\Employee;
-use App\Models\Integration;
 use App\Services\Documents\Kinds\DocumentKinds;
 use App\Services\OneCClient;
 use App\Services\OneCSchemaIndex;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
 class DocumentDraftService
 {
     public function __construct(
-        private readonly OcrClient $ocr,
         private readonly DocumentExtractor $extractor,
         private readonly DocumentClassifier $classifier,
         private readonly DocumentNormalizer $normalizer,
@@ -33,23 +28,17 @@ class DocumentDraftService
         private readonly DocumentWarehouses $warehouses,
     ) {}
 
-    public function create(Company|Employee $author, Integration $integration, UploadedFile $file): DocumentDraft
+    public function detectProfile(DocumentDraft $draft): string
     {
-        $client = new OneCClient($integration);
-        $profile = $this->profiles->detect($this->schemaIndex->load($client));
-        $text = $this->ocr->read($file);
-        $data = $this->extracted($client, $text);
+        return $this->profiles->detect($this->schemaIndex->load(new OneCClient($draft->integration)))->key();
+    }
 
-        $draft = new DocumentDraft([
-            'integration_id' => $integration->id,
-            'profile' => $profile->key(),
-            'file_name' => mb_substr($file->getClientOriginalName(), 0, 255),
-            'status' => DocumentDraft::STATUS_DRAFT,
-            'source_text' => $text,
-        ]);
-        $draft->author()->associate($author);
+    public function prepare(DocumentDraft $draft, array $raw): array
+    {
+        $client = new OneCClient($draft->integration);
+        $data = $this->classified($client, $raw, $draft->source_text);
 
-        return $this->fill($draft, $client, $data);
+        return $this->resolve($draft, $client, $data);
     }
 
     public function update(DocumentDraft $draft, array $data): DocumentDraft
@@ -63,7 +52,9 @@ class DocumentDraftService
     {
         $this->assertEditable($draft);
 
-        return $this->fill($draft, new OneCClient($draft->integration), $this->extracted(new OneCClient($draft->integration), $draft->source_text));
+        $client = new OneCClient($draft->integration);
+
+        return $this->fill($draft, $client, $this->classified($client, $this->extractor->extract($draft->source_text), $draft->source_text));
     }
 
     public function nomenclatureOptions(DocumentDraft $draft): array
@@ -131,6 +122,13 @@ class DocumentDraftService
 
     private function fill(DocumentDraft $draft, OneCClient $client, array $data): DocumentDraft
     {
+        $draft->update($this->resolve($draft, $client, $data));
+
+        return $draft;
+    }
+
+    private function resolve(DocumentDraft $draft, OneCClient $client, array $data): array
+    {
         $kind = DocumentKinds::find($data['type'], $draft->profile);
         $resolved = $this->resolver->resolve($client, $this->vat->correct($data, $kind));
         $entity = $this->documentEntity($draft, $client, $resolved['type']);
@@ -142,14 +140,13 @@ class DocumentDraftService
         if ($entity === null && $draft->profile === 'unf') {
             $issues[] = ['level' => 'error', 'field' => 'type', 'message' => 'Этот тип документа недоступен для записи в подключённую УНФ.'];
         }
-        $draft->fill(['data' => $resolved, 'issues' => $issues])->save();
 
-        return $draft;
+        return ['data' => $resolved, 'issues' => $issues];
     }
 
-    private function extracted(OneCClient $client, string $text): array
+    private function classified(OneCClient $client, array $raw, string $text): array
     {
-        $raw = $this->classifier->classify($client, $this->extractor->extract($text), $text);
+        $raw = $this->classifier->classify($client, $raw, $text);
 
         return $this->normalizer->normalize($raw) + ['direction_uncertain' => (bool) ($raw['direction_uncertain'] ?? false)];
     }
@@ -165,6 +162,10 @@ class DocumentDraftService
 
     private function assertEditable(DocumentDraft $draft): void
     {
+        if (! $draft->isProcessed()) {
+            throw new DocumentException('Документ ещё не готов к редактированию и записи.');
+        }
+
         if ($draft->isWritten()) {
             throw new DocumentException('Документ уже записан в 1С.');
         }

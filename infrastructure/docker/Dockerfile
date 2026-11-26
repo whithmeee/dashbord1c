@@ -35,11 +35,13 @@ COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www
 
+ENV DOCUMENTS_QUEUE_CONNECTION=database
+
 COPY backend/ /var/www
 
 COPY --from=frontend-build /frontend/dist/ /var/www/public/
 
-RUN mkdir -p /var/www/storage/logs /var/www/bootstrap/cache
+RUN mkdir -p /var/www/storage/logs /var/www/storage/app/private/document-uploads /var/www/bootstrap/cache
 
 RUN composer install \
     --no-dev \
@@ -53,7 +55,7 @@ RUN chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache
 RUN rm /etc/nginx/http.d/default.conf
 COPY infrastructure/docker/nginx/default.conf /etc/nginx/http.d/default.conf
 
-RUN echo -e "[supervisord]\nnodaemon=true\n\n[program:php-fpm]\ncommand=php-fpm\nautostart=true\nautorestart=true\n\n[program:nginx]\ncommand=nginx -g 'daemon off;'\nautostart=true\nautorestart=true" > /etc/supervisord.conf
+COPY infrastructure/docker/supervisord.conf /etc/supervisord.conf
 
 COPY infrastructure/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh

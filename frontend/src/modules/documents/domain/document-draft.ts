@@ -1,4 +1,5 @@
 export type DocumentStatus = 'draft' | 'written'
+export type DocumentProcessingStatus = 'queued' | 'processing' | 'retry_wait' | 'completed' | 'failed'
 export type DocumentType = string
 export type DocumentMatch = 'found' | 'matched' | 'missing' | 'ambiguous'
 export type DocumentIssueLevel = 'error' | 'warning'
@@ -125,6 +126,8 @@ export type DocumentDraft = {
   readonly fileName: string
   readonly profile: string
   readonly status: DocumentStatus
+  readonly processingStatus?: DocumentProcessingStatus
+  readonly processingError?: string | null
   readonly ready: boolean
   readonly data: DocumentData
   readonly issues: readonly DocumentIssue[]

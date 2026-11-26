@@ -37,6 +37,7 @@ export interface DocumentStore {
   getSnapshot(): DocumentState
   subscribe(listener: () => void): () => void
   load(integrationId: number): Promise<void>
+  refresh(signal: AbortSignal): Promise<void>
   upload(integrationId: number, file: File): Promise<void>
   update(id: number, data: DocumentData): Promise<void>
   retry(id: number): Promise<void>
@@ -88,6 +89,20 @@ export function createDocumentStore(gateway: DocumentGateway, session: { expireS
     return operation
   }
 
+  async function refresh(signal: AbortSignal): Promise<void> {
+    if (state.status !== 'success' || request || signal.aborted) return
+    const snapshot = state
+    try {
+      const items = await gateway.list(snapshot.integrationId, { signal })
+      if (state === snapshot && !signal.aborted) publish({ ...snapshot, items })
+    } catch (error) {
+      if (state === snapshot && !signal.aborted && (error as ApiError | undefined)?.status === 401) {
+        publish({ status: 'idle' })
+        session.expireSession()
+      }
+    }
+  }
+
   function mutate(
     pending: DocumentOperation,
     action: (signal: AbortSignal) => Promise<DocumentDraft | void>,
@@ -132,6 +147,7 @@ export function createDocumentStore(gateway: DocumentGateway, session: { expireS
       return () => listeners.delete(listener)
     },
     load,
+    refresh,
     upload: (integrationId, file) => mutate({ kind: 'upload' }, (signal) => gateway.upload(integrationId, file, { signal }), (items, result) => result ? [result, ...items.filter((item) => item.id !== result.id)] : items),
     update: (id, data) => mutate({ kind: 'update', id }, (signal) => gateway.update(id, data, { signal }), replace),
     retry: (id) => mutate({ kind: 'retry', id }, (signal) => gateway.retry(id, { signal }), replace),

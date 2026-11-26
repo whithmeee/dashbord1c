@@ -64,7 +64,7 @@ class OcrClient
         if ($response->failed()) {
             $reason = (string) ($response->json('error.message') ?? $response->json('message') ?? '');
 
-            throw new DocumentException(trim("Сервис распознавания ответил ошибкой {$response->status()}. {$reason}"));
+            throw new DocumentException(trim("Сервис распознавания ответил ошибкой {$response->status()}. {$reason}"), $response->status());
         }
 
         $text = trim((string) $response->json('result.textAnnotation.fullText'));

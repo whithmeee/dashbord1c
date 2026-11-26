@@ -35,6 +35,19 @@ describe('document store', () => {
     expect(store.getSnapshot()).toMatchObject({ status: 'success', items: [] })
   })
 
+  it('refreshes processing status without switching the list to loading', async () => {
+    const queued = { ...draft, processingStatus: 'queued' as const, ready: false }
+    const source = gateway({ list: vi.fn().mockResolvedValueOnce([queued]).mockResolvedValueOnce([draft]) })
+    const store = createDocumentStore(source, { expireSession: vi.fn() })
+
+    await store.load(7)
+    const refresh = store.refresh(new AbortController().signal)
+    expect(store.getSnapshot()).toMatchObject({ status: 'success', items: [queued] })
+
+    await refresh
+    expect(store.getSnapshot()).toMatchObject({ status: 'success', items: [draft] })
+  })
+
   it('creates missing nomenclature and replaces the draft with the rechecked one', async () => {
     const rechecked = { ...draft, ready: true, issues: [] } as unknown as DocumentDraft
     const source = gateway({ list: vi.fn().mockResolvedValue([{ ...draft, ready: false }]), createNomenclature: vi.fn().mockResolvedValue(rechecked) })

@@ -55,7 +55,7 @@ class DocumentDraftTest extends TestCase
         FakeAccountingBase::fake(FakeAccountingBase::DOCUMENT, $this->fullCatalogs());
 
         $this->upload()
-            ->assertCreated()
+            ->assertAccepted()
             ->assertJsonPath('status', 'draft')
             ->assertJsonPath('ready', true)
             ->assertJsonPath('data.counterparty.ref_key', 'supplier-1')
@@ -70,7 +70,7 @@ class DocumentDraftTest extends TestCase
         FakeAccountingBase::fake($document, ['Catalog_Организации' => $this->fullCatalogs()['Catalog_Организации']]);
 
         $id = $this->upload()
-            ->assertCreated()
+            ->assertAccepted()
             ->assertJsonPath('ready', false)
             ->json('id');
 
@@ -115,7 +115,8 @@ class DocumentDraftTest extends TestCase
     {
         FakeAccountingBase::fake(FakeAccountingBase::DOCUMENT, [], '<edmx:Edmx xmlns:edmx="http://schemas.microsoft.com/ado/2007/06/edmx"><edmx:DataServices><Schema xmlns="http://schemas.microsoft.com/ado/2008/09/edm"><EntityType Name="Catalog_Другое"><Property Name="Ref_Key" Type="Edm.Guid"/></EntityType><EntityContainer Name="C"><EntitySet Name="Catalog_Другое" EntityType="X.Catalog_Другое"/></EntityContainer></Schema></edmx:DataServices></edmx:Edmx>');
 
-        $this->upload()->assertUnprocessable();
+        $this->upload()->assertAccepted()->assertJsonPath('processing_status', 'failed');
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'deepseek'));
     }
 
     public function test_foreign_draft_is_not_accessible(): void
@@ -142,7 +143,7 @@ class DocumentDraftTest extends TestCase
         $this->post('/api/documents', [
             'integration_id' => $this->integration->id,
             'file' => FakeAccountingBase::textPdf('Invoice 418 from 10.11.2026 supplier Romashka LLC total 1000 RUB'),
-        ], ['Accept' => 'application/json'])->assertCreated();
+        ], ['Accept' => 'application/json'])->assertAccepted();
 
         Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'ocr.api.cloud.yandex.net'));
         $this->assertStringContainsString('Invoice 418', DocumentDraft::firstOrFail()->source_text);
@@ -160,7 +161,8 @@ class DocumentDraftTest extends TestCase
             'integration_id' => $this->integration->id,
             'file' => UploadedFile::fake()->create('invoice.pdf', 10, 'application/pdf'),
         ], ['Accept' => 'application/json'])
-            ->assertStatus(422)
-            ->assertJsonPath('message', 'Сервис распознавания ответил ошибкой 400. too many pages');
+            ->assertAccepted()
+            ->assertJsonPath('processing_status', 'failed')
+            ->assertJsonPath('processing_error', 'Сервис распознавания ответил ошибкой 400. too many pages');
     }
 }

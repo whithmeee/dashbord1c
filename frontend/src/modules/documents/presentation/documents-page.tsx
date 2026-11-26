@@ -3,6 +3,7 @@ import { AlertCircle, FileStack, LoaderCircle, RotateCcw } from 'lucide-react'
 import { describeError } from '../../../shared/api'
 import { integrationsStore } from '../../integrations/integrations-runtime'
 import { documentStore } from '../documents-runtime'
+import { isDocumentProcessing } from '../domain/document-processing'
 import { DocumentWorkspace } from './document-workspace'
 import './documents.css'
 import './document-upload-progress.css'
@@ -26,6 +27,25 @@ export function DocumentsPage() {
   useEffect(() => {
     if (integrationId !== undefined) void documentStore.load(integrationId)
   }, [integrationId])
+
+  const hasPendingDocuments = documents.status === 'success'
+    && documents.integrationId === integrationId
+    && documents.items.some(isDocumentProcessing)
+
+  useEffect(() => {
+    if (!hasPendingDocuments) return
+    const controller = new AbortController()
+    let timer: ReturnType<typeof setTimeout>
+    async function refresh() {
+      await documentStore.refresh(controller.signal)
+      if (!controller.signal.aborted) timer = setTimeout(() => void refresh(), 3000)
+    }
+    timer = setTimeout(() => void refresh(), 3000)
+    return () => {
+      controller.abort()
+      clearTimeout(timer)
+    }
+  }, [hasPendingDocuments, integrationId])
 
   if (integrations.status === 'error') return <PageState icon={<AlertCircle />} title="Не удалось загрузить базы 1С" text={describeError(integrations.error)} retry={() => void integrationsStore.retry()} />
   if (integrations.status !== 'success') return <PageState icon={<LoaderCircle className="documents-spinner" />} title="Загружаем базы 1С" text="Получаем доступные подключения." />

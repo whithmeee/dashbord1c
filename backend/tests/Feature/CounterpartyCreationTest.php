@@ -71,7 +71,7 @@ class CounterpartyCreationTest extends TestCase
         $this->documentId = $this->post('/api/documents', [
             'integration_id' => Integration::query()->value('id'),
             'file' => FakeAccountingBase::file(),
-        ], ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('data.counterparty.match', 'missing')->json('id');
+        ], ['Accept' => 'application/json'])->assertAccepted()->assertJsonPath('data.counterparty.match', 'missing')->json('id');
     }
 
     public function test_missing_supplier_is_created_from_the_document_data(): void

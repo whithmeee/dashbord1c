@@ -39,7 +39,7 @@ describe('document workspace', () => {
     expect(html).not.toContain('Провести')
   })
 
-  it('shows processing progress while a document is uploading', () => {
+  it('shows transfer progress while a document is uploading', () => {
     const html = renderToStaticMarkup(
       <DocumentWorkspace
         documents={[]}
@@ -58,9 +58,9 @@ describe('document workspace', () => {
       />,
     )
 
-    expect(html).toContain('Обрабатываем документ')
+    expect(html).toContain('Загружаем документ')
     expect(html).toContain('role="progressbar"')
-    expect(html).toContain('aria-valuetext="Обработка выполняется"')
+    expect(html).toContain('aria-valuetext="Файл загружается"')
   })
 
   it('offers writing a checked draft without posting it', () => {

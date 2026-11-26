@@ -30,7 +30,7 @@ class UnfPaymentInvoiceTest extends TestCase
             'integration_id' => $integration->id,
             'file' => FakeAccountingBase::textPdf('Invoice for payment No. 418 of 10.11.2026. Supplier and customer. Total 1200.'),
         ], ['Accept' => 'application/json'])
-            ->assertCreated()
+            ->assertAccepted()
             ->assertJsonPath('data.type', $type)
             ->assertJsonPath('kind.has_items', true)
             ->assertJsonPath('data.buyer.ref_key', 'our-org')

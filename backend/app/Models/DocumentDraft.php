@@ -14,6 +14,16 @@ class DocumentDraft extends Model
 
     public const STATUS_WRITTEN = 'written';
 
+    public const PROCESSING_QUEUED = 'queued';
+
+    public const PROCESSING_RUNNING = 'processing';
+
+    public const PROCESSING_WAITING = 'retry_wait';
+
+    public const PROCESSING_COMPLETED = 'completed';
+
+    public const PROCESSING_FAILED = 'failed';
+
     /** @use HasFactory<DocumentDraftFactory> */
     use HasFactory;
 
@@ -23,6 +33,7 @@ class DocumentDraft extends Model
     {
         return [
             'data' => 'array',
+            'extracted_data' => 'array',
             'issues' => 'array',
             'written_at' => 'datetime',
         ];
@@ -42,6 +53,16 @@ class DocumentDraft extends Model
     public function integration(): BelongsTo
     {
         return $this->belongsTo(Integration::class);
+    }
+
+    public function isProcessed(): bool
+    {
+        return $this->processing_status === null || $this->processing_status === self::PROCESSING_COMPLETED;
+    }
+
+    public function isProcessing(): bool
+    {
+        return in_array($this->processing_status, [self::PROCESSING_QUEUED, self::PROCESSING_RUNNING, self::PROCESSING_WAITING], true);
     }
 
     public function isWritten(): bool

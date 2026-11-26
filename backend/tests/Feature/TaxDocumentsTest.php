@@ -18,7 +18,7 @@ class TaxDocumentsTest extends TestCase
 
     public function test_a_received_invoice_is_written_with_the_incoming_number_and_the_vat_amount(): void
     {
-        $id = $this->upload($this->document('factura_in', ['vat_total' => 200, 'total' => 1200]))->assertCreated()->assertJsonPath('ready', true)->json('id');
+        $id = $this->upload($this->document('factura_in', ['vat_total' => 200, 'total' => 1200]))->assertAccepted()->assertJsonPath('ready', true)->json('id');
 
         $this->postJson("/api/documents/{$id}/write")->assertOk();
 
@@ -32,7 +32,7 @@ class TaxDocumentsTest extends TestCase
 
     public function test_an_issued_invoice_needs_no_items_and_keeps_the_number_in_the_comment(): void
     {
-        $response = $this->upload($this->document('factura_out', ['items' => [], 'vat_total' => 200, 'total' => 1200]))->assertCreated();
+        $response = $this->upload($this->document('factura_out', ['items' => [], 'vat_total' => 200, 'total' => 1200]))->assertAccepted();
 
         $response->assertJsonPath('ready', true)->assertJsonPath('kind.has_items', false)->assertJsonPath('kind.vat_total', true);
         $this->postJson("/api/documents/{$response->json('id')}/write")->assertOk();
