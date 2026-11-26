@@ -3,9 +3,10 @@ import { Dialog, DialogContent } from '../../../shared/ui/dialog'
 import type { ReceivablesDetailsState } from '../application/receivables-store'
 import { formatMoney } from './receivables-format'
 
-export function ReceivablesDetailsDialog({ state, title, onClose }: {
+export function ReceivablesDetailsDialog({ state, title, fromSettlements, onClose }: {
   state: ReceivablesDetailsState
   title: string
+  fromSettlements: boolean
   onClose: () => void
 }) {
   if (state.status === 'idle') return null
@@ -22,7 +23,11 @@ export function ReceivablesDetailsDialog({ state, title, onClose }: {
               <article className="month-close-detail" key={item.counterpartyKey}>
                 <div><strong>{item.counterparty}</strong><span>Долг: {formatMoney(item.outstanding)}</span></div>
                 <p>{item.message}</p>
-                <small>Отгружено: {formatMoney(item.shipped)} · Оплачено: {formatMoney(item.paid)}</small>
+                <small>
+                  {fromSettlements ? 'Начислено' : 'Отгружено'}: {formatMoney(item.shipped)}
+                  {' · '}
+                  {fromSettlements ? 'Погашено' : 'Оплачено'}: {formatMoney(item.paid)}
+                </small>
               </article>
             ))}
           </div>

@@ -15,6 +15,7 @@ export function mapReceivablesSummary(value: unknown): ReceivablesSummary {
     debtorsTotal: integer(source.debtors_total, 'receivables.debtors_total'),
     counterpartiesTotal: integer(source.counterparties_total, 'receivables.counterparties_total'),
     checks: list(source.checks, 'receivables.checks').map(mapCheck),
+    ...(source.basis === 'settlements' ? { basis: 'settlements' } : {}),
   }
 }
 

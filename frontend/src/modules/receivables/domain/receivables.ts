@@ -6,6 +6,7 @@ export type ReceivablesSummary = {
   readonly integrationId: number
   readonly month: string
   readonly generatedAt: string
+  readonly basis?: 'settlements'
   readonly shipped: number
   readonly paid: number
   readonly outstanding: number

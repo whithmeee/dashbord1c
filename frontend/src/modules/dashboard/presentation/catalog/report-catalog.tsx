@@ -14,9 +14,6 @@ export function ReportCatalog({
     <section className="dashboard report-catalog" data-testid="report-catalog">
       <header className="dashboard-header">
         <div>
-          <span className="application-eyebrow">
-            1С:Бухгалтерия предприятия 3.0
-          </span>
           <h1>Каталог отчётов</h1>
           <p>Аналитика и бухгалтерские отчёты в одном месте</p>
         </div>
