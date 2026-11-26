@@ -1,25 +1,45 @@
 @reference "../../../index.css";
 
 .chat-widget {
-  @apply mt-3 overflow-hidden rounded-xl border;
-  border-color: color-mix(in srgb, var(--app-accent) 10%, var(--app-border));
-  background: color-mix(in srgb, var(--app-panel-solid) 72%, transparent);
+  @apply mt-4 min-w-0 overflow-hidden rounded-xl border;
+  border-color: var(--app-border);
+  background: var(--app-panel-solid);
+}
+
+.chat-widget-markdown {
+  margin-block: 0.125rem 0.25rem;
 }
 
 .chat-widget-header {
-  @apply flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-3.5 py-3;
+  @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3;
   overflow-wrap: anywhere;
 }
 
+.chat-widget-heading {
+  @apply grid gap-0.5;
+}
+
+.chat-widget-heading > span,
 .chat-widget-note,
 .chat-widget-count {
   color: var(--app-muted);
   font-size: 0.8125rem;
 }
 
+.chat-widget-count {
+  @apply rounded-md px-2 py-1;
+  background: var(--app-soft);
+  font-variant-numeric: tabular-nums;
+}
+
 .chat-widget-note {
-  @apply px-3.5 py-2;
+  @apply flex items-start gap-2 px-4 py-2.5;
   overflow-wrap: anywhere;
+}
+
+.chat-widget-note > svg {
+  flex-shrink: 0;
+  margin-block-start: 0.125rem;
 }
 
 .chat-widget-scroll + .chat-widget-note {
@@ -28,32 +48,70 @@
 }
 
 .chat-widget-scroll {
-  @apply overflow-x-auto;
+  @apply min-w-0 overflow-x-auto;
+}
+
+.chat-widget-scroll:focus-visible {
+  outline-offset: -2px;
 }
 
 .chat-widget table {
   @apply w-full;
   border-collapse: collapse;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
 }
 
 .chat-widget th,
 .chat-widget td {
-  @apply border-t px-3.5 py-2 text-left;
-  border-color: color-mix(in srgb, var(--app-accent) 8%, var(--app-border));
-  white-space: nowrap;
+  @apply border-t px-4 py-2.5 text-left;
+  border-color: var(--app-border);
 }
 
 .chat-widget th {
+  background: var(--app-soft);
   color: var(--app-muted);
   font-weight: 600;
+}
+
+.chat-widget-markdown thead:first-child th {
+  border-top: 0;
+}
+
+.chat-widget tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--app-soft) 55%, transparent);
 }
 
 .chat-widget .chat-widget-number {
   text-align: right;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.chat-widget :is(th, td):not(.chat-widget-number) {
+  min-width: 7rem;
+  overflow-wrap: anywhere;
 }
 
 .chat-widget-total td {
-  font-weight: 600;
+  background: var(--app-soft);
+  font-weight: 650;
+}
+
+.chat-widget-id {
+  color: var(--app-muted);
+  font-size: 0.8125rem;
+}
+
+.chat-widget-id > summary {
+  cursor: pointer;
+  width: fit-content;
+  white-space: nowrap;
+}
+
+.chat-widget-id > code {
+  display: block;
+  margin-block-start: 0.25rem;
+  overflow-wrap: anywhere;
+  user-select: all;
 }

@@ -16,6 +16,52 @@ describe('AssistantMessage', () => {
     expect(html).not.toContain('https://example.com/logo.png')
   })
 
+  it('renders a Markdown financial summary as a table and preserves the written figures', () => {
+    const text = [
+      '### Продажи по месяцам',
+      '',
+      '| Месяц | Выручка |',
+      '| --- | --- |',
+      '| Январь | 6 666 110,16 |',
+      '| Февраль | −17,00 |',
+      '| Итого | **6 666 093,16** |',
+    ].join('\n')
+    const html = renderToStaticMarkup(<AssistantMessage message={{ id: '7', author: 'assistant', text }} />)
+
+    expect(html).toContain('<table>')
+    expect(html).toContain('<th scope="col">Месяц</th>')
+    expect(html).toContain('<td>Январь</td>')
+    expect(html).toContain('<td class="chat-widget-number">6 666 110,16</td>')
+    expect(html).toContain('<td class="chat-widget-number">−17,00</td>')
+    expect(html).toContain('<tr class="chat-widget-total">')
+    expect(html).toContain('<strong>6 666 093,16</strong>')
+    expect(html).not.toContain('| --- |')
+  })
+
+  it('shows a readable report title and makes unresolved 1C identifiers expandable', () => {
+    const html = renderToStaticMarkup(<AssistantMessage message={{
+      id: '7',
+      author: 'assistant',
+      text: 'Результаты за июль.',
+      widget: {
+        title: 'AccumulationRegister_Продажи_RecordType, 01.07.2026 – 31.07.2026',
+        columns: [
+          { key: 'name', label: 'Контрагент', type: 'string' },
+          { key: 'amount', label: 'Сумма: Сумма', type: 'number' },
+        ],
+        rows: [{ name: 'a1000000-0000-4000-8000-000000000001', amount: '1500.50' }],
+        totals: {},
+      },
+    }} />)
+
+    expect(html).toContain('>Продажи</strong>')
+    expect(html).toContain('>01.07.2026 – 31.07.2026</span>')
+    expect(html).toContain('>Сумма</th>')
+    expect(html).toContain('>a1000000…</code>')
+    expect(html).toContain('<details')
+    expect(html).toContain('>a1000000-0000-4000-8000-000000000001</code>')
+  })
+
   it('renders stored query results with exact decimal text, totals, and the 1C note', () => {
     const message = mapMessage({
       id: 7,
