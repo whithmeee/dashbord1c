@@ -51,7 +51,7 @@ export function DocumentWorkspace({ documents, integrations, integrationId, pend
         </div>
       </header>
       {uploading && <DocumentUploadProgress />}
-      <div className="documents-note"><Upload size={20} /><span>PDF, JPG, PNG или TXT до 10 МБ. Документ попадёт в 1С только после вашей проверки.</span></div>
+      <div className="documents-note"><Upload size={20} /><span>PDF, JPG, PNG, TXT, XLS или XLSX до 10 МБ. Документ попадёт в 1С только после вашей проверки.</span></div>
       {mutationError && <p className="documents-error" role="alert">{mutationError.message}</p>}
       <DocumentList documents={documents} onSelect={setSelectedId} />
       {selected && !isDocumentProcessed(selected) && (
