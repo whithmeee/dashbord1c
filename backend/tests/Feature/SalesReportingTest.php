@@ -99,6 +99,32 @@ class SalesReportingTest extends TestCase
             ->assertJsonPath('payments.5.amount', '0.00');
     }
 
+    public function test_top_customer_missing_from_the_cached_catalog_is_looked_up_by_key(): void
+    {
+        $buyer = '3d83b5f2-a2ac-11f0-803c-fa163e1f9e5b';
+        $lost = '479ee08f-aaaa-11f0-ab6d-aa1c0416ea4f';
+        Http::fake(function ($request) use ($buyer, $lost) {
+            $url = urldecode($request->url());
+
+            return match (true) {
+                str_contains($url, "Ref_Key eq guid'{$lost}'") => Http::response(['value' => [['Ref_Key' => $lost, 'Description' => 'Потерянный покупатель']]]),
+                str_contains($url, 'Catalog_Контрагенты') => Http::response(['value' => [['Ref_Key' => $buyer, 'Description' => 'Альфа']]]),
+                str_contains($url, 'Catalog_Валюты') => Http::response(['value' => [['Ref_Key' => 'rub', 'Description' => 'руб.']]]),
+                str_contains($url, 'Catalog_Организации') => Http::response(['value' => [['Ref_Key' => 'org-1', 'Description' => 'Основная организация']]]),
+                str_contains($url, 'Document_РеализацияТоваровУслуг') => Http::response(['value' => [
+                    $this->salesDocument('sale-1', '2025-08-20T10:00:00', 'rub', $lost, 500),
+                    $this->salesDocument('sale-2', '2025-08-21T10:00:00', 'rub', $buyer, 100),
+                ]]),
+                default => Http::response(['value' => []]),
+            };
+        });
+
+        $this->getJson('/cabinet/finance/sales?integration_id='.$this->integration->id)
+            ->assertOk()
+            ->assertJsonPath('customers.0.name', 'Потерянный покупатель')
+            ->assertJsonPath('customers.1.name', 'Альфа');
+    }
+
     /** @return array<string, mixed> */
     private function salesDocument(string $key, string $date, string $currency, string $customer, float $amount): array
     {

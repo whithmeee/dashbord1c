@@ -61,8 +61,8 @@ class SalesReportingService
                 'organizations' => count($this->keys($selected, 'Организация_Key')),
             ],
             'monthly' => $this->monthly($selected, $from, $to),
-            'customers' => $this->ranked($selected, 'Контрагент_Key', $customerNames, 10),
-            'organizations' => $this->ranked($selected, 'Организация_Key', $organizationNames, 10),
+            'customers' => $this->ranked($selected, 'Контрагент_Key', $customerNames, 10, fn (array $keys): array => $client->completeNames('Catalog_Контрагенты', $customerNames, $keys)),
+            'organizations' => $this->ranked($selected, 'Организация_Key', $organizationNames, 10, fn (array $keys): array => $client->completeNames('Catalog_Организации', $organizationNames, $keys)),
             'receipts' => $this->monthly($this->forCurrency($cash['receipts'], $currencyKey), $from, $to),
             'payments' => $this->monthly($this->forCurrency($cash['payments'], $currencyKey), $from, $to),
             'total_amount' => $this->sum($selected),
@@ -175,9 +175,10 @@ class SalesReportingService
     /**
      * @param  list<array<string, mixed>>  $rows
      * @param  array<string, string>  $names
+     * @param  callable(list<string>): array<string, string>  $complete
      * @return list<array{key: string, name: string, amount: string, document_count: int}>
      */
-    private function ranked(array $rows, string $field, array $names, int $limit): array
+    private function ranked(array $rows, string $field, array $names, int $limit, callable $complete): array
     {
         $grouped = [];
         foreach ($rows as $row) {
@@ -196,8 +197,10 @@ class SalesReportingService
             ];
         }
         usort($result, fn (array $left, array $right): int => (float) $right['amount'] <=> (float) $left['amount']);
+        $top = array_slice($result, 0, $limit);
+        $completed = $complete(array_column($top, 'key'));
 
-        return array_slice($result, 0, $limit);
+        return array_map(fn (array $row): array => array_merge($row, ['name' => $completed[$row['key']] ?? $row['name']]), $top);
     }
 
     /** @param list<array<string, mixed>> $rows */

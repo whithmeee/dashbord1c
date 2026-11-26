@@ -27,10 +27,10 @@ class SalesDocumentsService
             fn (array $item): bool => $this->matches($item, $currencyKey, $customerKey, $organizationKey),
         ));
         usort($documents, fn (array $left, array $right): int => strcmp((string) $right['Date'], (string) $left['Date']));
-        $customers = $client->catalogNames('Catalog_Контрагенты');
-        $organizations = $client->catalogNames('Catalog_Организации');
         $total = count($documents);
         $items = array_slice($documents, ($page - 1) * $perPage, $perPage);
+        $customers = $client->completeNames('Catalog_Контрагенты', $client->catalogNames('Catalog_Контрагенты'), array_column($items, 'Контрагент_Key'));
+        $organizations = $client->completeNames('Catalog_Организации', $client->catalogNames('Catalog_Организации'), array_column($items, 'Организация_Key'));
 
         return [
             'items' => array_map(fn (array $item): array => $this->map($item, $customers, $organizations), $items),

@@ -87,6 +87,34 @@ class OneCClient
         );
     }
 
+    /**
+     * Adds the names the cached catalog does not know by asking the base for each missing record directly.
+     *
+     * @param  array<string, string>  $names
+     * @param  list<string>  $keys
+     * @return array<string, string>
+     */
+    public function completeNames(string $catalog, array $names, array $keys): array
+    {
+        foreach (array_unique($keys) as $key) {
+            if (isset($names[$key]) || preg_match('/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i', $key) !== 1) {
+                continue;
+            }
+
+            try {
+                $row = $this->fetchOne($catalog, ['$filter' => "Ref_Key eq guid'{$key}'", '$select' => 'Ref_Key,Description']);
+            } catch (OneCException) {
+                continue;
+            }
+
+            if ($row !== null) {
+                $names[$key] = (string) ($row['Description'] ?? '');
+            }
+        }
+
+        return $names;
+    }
+
     public function resolveName(array $names, ?string $key): string
     {
         if ($key === null || $key === self::EMPTY_REF) {
