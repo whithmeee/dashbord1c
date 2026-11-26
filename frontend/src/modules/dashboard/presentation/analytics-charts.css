@@ -81,3 +81,12 @@
     min-height: 44px;
   }
 }
+
+.dark .dashboard-workspace {
+  --analytics-sales: #75b0fb;
+  --analytics-ranked: #76aeea;
+  --analytics-organizations: #a5a0fa;
+  --analytics-receipts: #77c9a8;
+  --analytics-payments: #de9abb;
+  --analytics-documents: #e5b76d;
+}

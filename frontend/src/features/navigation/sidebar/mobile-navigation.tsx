@@ -1,4 +1,5 @@
 import { Select } from '../../../shared/ui/select'
+import { AnimatedThemeToggler } from '../../../shared/ui/animated-theme-toggler'
 import type { SidebarController } from './use-sidebar'
 import './mobile-navigation.css'
 
@@ -29,6 +30,7 @@ export function MobileNavigation({
           options={controller.visibleSections.map(({ id, label }) => ({ value: id, label }))}
         />
       </div>
+      <AnimatedThemeToggler />
     </div>
   )
 }

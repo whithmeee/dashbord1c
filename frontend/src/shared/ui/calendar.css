@@ -26,7 +26,7 @@
 
 .rdp-selected .rdp-day_button {
   background: var(--color-accent);
-  color: var(--color-surface);
+  color: var(--app-on-accent);
 }
 
 .rdp-today:not(.rdp-selected) .rdp-day_button {

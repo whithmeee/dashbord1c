@@ -1,0 +1,33 @@
+:root.dark {
+  color-scheme: dark;
+  --color-background: #17181b;
+  --color-surface: #222428;
+  --color-text: #eff0f3;
+  --color-muted: #afb2bc;
+  --color-border: #393b43;
+  --color-accent: #e9eaef;
+  --app-connection-surface: var(--app-soft);
+  --app-auth-hover: var(--app-soft);
+  --app-admin-control-border: var(--app-border);
+  --app-logo: var(--app-text);
+  --app-background: var(--color-background);
+  --app-on-accent: #1b1d22;
+  --app-selected: var(--app-accent);
+  --app-tab-highlight: rgb(255 255 255 / 8%);
+  --app-neutral-soft: var(--app-soft);
+  --app-dialog-border: var(--app-border);
+  --app-overlay: rgb(0 0 0 / 58%);
+  --app-success: #8dd5ab;
+  --app-document-surface: var(--app-panel);
+  --app-preview-overlay: rgb(34 36 40 / 82%);
+  --app-success-text: var(--app-success);
+  --app-success-soft: #253a30;
+  --app-error: #ffa29b;
+  --app-error-text: var(--app-error);
+  --app-error-soft: #402b2c;
+  --app-warning: #efc77a;
+  --app-warning-text: var(--app-warning);
+  --app-warning-soft: #3c3225;
+  --app-info: #a3c4ff;
+  --app-info-soft: #263550;
+}

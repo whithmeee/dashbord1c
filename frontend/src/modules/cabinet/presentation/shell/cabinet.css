@@ -51,7 +51,7 @@
   border-radius: 18px;
   background: var(--app-accent);
   box-shadow: 0 6px 18px rgb(0 113 227 / 15%);
-  color: white;
+  color: var(--app-on-accent);
   font-size: 21px;
   font-weight: 600;
 }
@@ -62,7 +62,7 @@
   gap: 6px;
   padding: 5px 9px;
   border-radius: 7px;
-  background: #e5f5ef;
+  background: var(--app-success-soft, #e5f5ef);
   color: var(--app-success);
   font-size: 12px;
   font-weight: 600;
@@ -94,7 +94,7 @@
   border: 1px solid var(--app-border);
   border-radius: 999px;
   background: linear-gradient(180deg, var(--app-panel-solid), var(--app-soft));
-  box-shadow: inset 0 -2px 4px rgb(16 29 59 / 8%), inset 0 1px 0 rgb(255 255 255 / 90%);
+  box-shadow: inset 0 -2px 4px rgb(16 29 59 / 8%), inset 0 1px 0 var(--app-tab-highlight, rgb(255 255 255 / 90%));
 }
 
 .cabinet-tabs button {
@@ -115,7 +115,7 @@
 }
 
 .cabinet-tabs button[aria-selected='true'] {
-  color: var(--app-panel-solid);
+  color: var(--app-on-accent);
 }
 
 .cabinet-tab-content {
@@ -170,7 +170,7 @@
 .cabinet-button-primary {
   border-color: var(--app-accent-text);
   background: var(--app-accent);
-  color: white;
+  color: var(--app-on-accent);
 }
 
 .cabinet-placeholder {

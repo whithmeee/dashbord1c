@@ -1,0 +1,26 @@
+.animated-theme-toggler {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-control-radius);
+  background: var(--app-panel);
+  color: var(--app-text);
+  cursor: pointer;
+}
+
+.animated-theme-toggler:focus-visible {
+  outline: 2px solid var(--app-accent-text);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .animated-theme-toggler:hover {
+    background: var(--app-soft);
+  }
+}

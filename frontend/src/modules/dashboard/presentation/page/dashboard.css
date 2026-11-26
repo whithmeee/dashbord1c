@@ -103,6 +103,6 @@
 }
 
 .dashboard-periods button[aria-pressed='true'] {
-  color: white;
+  color: var(--app-on-accent);
   border-color: var(--app-accent-text);
 }

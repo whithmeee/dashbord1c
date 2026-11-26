@@ -42,9 +42,9 @@
 }
 
 .financial-sales-toolbar .dashboard-periods button[aria-pressed='true'] {
-  border-color: #0a0a0a;
-  background: #0a0a0a;
-  color: var(--color-surface);
+  border-color: var(--app-selected);
+  background: var(--app-selected);
+  color: var(--app-on-accent);
 }
 
 .financial-sales-page .dashboard-metric strong {

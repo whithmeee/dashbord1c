@@ -21,10 +21,10 @@
   display: grid;
   gap: 6px;
   padding: 10px 12px;
-  border: 1px solid #e3c6c3;
+  border: 1px solid var(--app-error-soft, #e3c6c3);
   border-radius: 10px;
-  background: #fbf1f0;
-  color: #8e3935;
+  background: var(--app-error-soft, #fbf1f0);
+  color: var(--app-error-text, #8e3935);
   font-size: 12px;
 }
 

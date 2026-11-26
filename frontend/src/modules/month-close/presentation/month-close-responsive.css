@@ -37,16 +37,16 @@
 
 .month-close-check-critical .month-close-check-icon,
 .month-close-check-critical b {
-  color: #a24540;
+  color: var(--app-error-text, #a24540);
 }
 
 .month-close-check-warning .month-close-check-icon,
 .month-close-check-warning b {
-  color: #8d6114;
+  color: var(--app-warning-text, #8d6114);
 }
 
 .month-close-check-ok .month-close-check-icon {
-  color: #397057;
+  color: var(--app-success-text, #397057);
 }
 
 .month-close-dialog-state {
@@ -59,7 +59,7 @@
 }
 
 .month-close-dialog-error {
-  color: #a24540;
+  color: var(--app-error-text, #a24540);
 }
 
 .month-close-detail-list {

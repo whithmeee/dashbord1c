@@ -32,7 +32,7 @@
   padding: 7px;
   border-radius: 12px;
   background: var(--app-soft);
-  color: #2f6fde;
+  color: var(--app-info, #2f6fde);
   box-sizing: content-box;
 }
 
@@ -60,7 +60,7 @@
   display: inline-flex;
   padding: 4px 8px;
   border-radius: 999px;
-  background: #e8f6ee;
+  background: var(--app-success-soft, #e8f6ee);
   color: var(--app-success);
   font-size: 10px;
   font-weight: 650;
@@ -88,7 +88,7 @@
   height: 32px;
   border-radius: 50%;
   color: var(--app-success);
-  background: #e8f6ee;
+  background: var(--app-success-soft, #e8f6ee);
 }
 
 .cabinet-system-status-icon[data-status='degraded'] { color: var(--app-warning); background: var(--app-warning-soft); }

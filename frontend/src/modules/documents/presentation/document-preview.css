@@ -86,16 +86,16 @@
 }
 
 .document-preview-match-found {
-  color: #397057;
+  color: var(--app-success-text, #397057);
 }
 
 .document-preview-match-matched {
-  color: #79500d;
+  color: var(--app-warning-text, #79500d);
 }
 
 .document-preview-match-missing,
 .document-preview-match-ambiguous {
-  color: #8e3935;
+  color: var(--app-error-text, #8e3935);
 }
 
 .document-view-switch {

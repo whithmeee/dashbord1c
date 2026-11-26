@@ -32,7 +32,7 @@ export function OsminogLogo({
       data-testid="osminog-logo"
     >
       <title id={`${id}-title`}>Osminog Project</title>
-      <g id={`${id}-logo`} fill="#18223B">
+      <g id={`${id}-logo`} fill="var(--app-logo, #18223B)">
         <motion.g
           id={`${id}-icon`}
           data-testid="logo-icon"

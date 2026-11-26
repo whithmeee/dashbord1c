@@ -19,7 +19,7 @@
 
 .sidebar-navigation {
   @apply grid gap-1;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   align-self: center;
   width: min(100%, 228px);
   margin-top: 8px;
@@ -42,7 +42,7 @@
 }
 
 .sidebar-navigation-item[aria-current='page'] {
-  color: var(--app-panel-solid);
+  color: var(--app-on-accent);
 }
 
 .sidebar-navigation-icon {
@@ -55,8 +55,8 @@
 
 .sidebar-ai-badge {
   @apply inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase;
-  background: #e5efff;
-  color: #2563eb;
+  background: var(--app-info-soft, #e5efff);
+  color: var(--app-info, #2563eb);
   letter-spacing: 0.04em;
 }
 
@@ -65,13 +65,21 @@
 }
 
 .sidebar-navigation-item[aria-current='page'] .sidebar-active-dot {
-  background: var(--app-panel-solid);
+  background: var(--app-on-accent);
+}
+
+.sidebar-footer {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+  align-self: center;
+  width: min(100%, 228px);
 }
 
 .sidebar-logout {
-  @apply mt-auto flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-xl border-0 border-t bg-transparent px-3 pt-3;
-  align-self: center;
-  max-width: 228px;
+  @apply flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-xl border-0 border-t bg-transparent px-3 pt-3;
   border-color: var(--app-border);
   color: var(--app-muted);
 }

@@ -54,7 +54,7 @@
 }
 
 .nomenclature-state-error {
-  color: #8e3935;
+  color: var(--app-error-text, #8e3935);
 }
 
 @media (max-width: 720px) {

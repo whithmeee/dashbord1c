@@ -107,13 +107,13 @@
 .integration-status {
   padding: 5px 9px;
   border-radius: 999px;
-  background: #e9f7ef;
+  background: var(--app-success-soft, #e9f7ef);
   color: var(--app-success);
 }
 
 .integration-status-inactive,
 .integration-live-inactive {
-  background: #f1f2f4;
+  background: var(--app-neutral-soft, #f1f2f4);
   color: var(--app-muted);
 }
 

@@ -125,7 +125,7 @@
 }
 
 .report-catalog-badge {
-  background: #e5f5ef;
+  background: var(--app-success-soft, #e5f5ef);
   color: var(--app-success);
 }
 
@@ -176,7 +176,7 @@
 }
 
 .report-catalog-filters button[aria-pressed='true'] {
-  color: #ffffff;
-  background: #0a0a0a;
-  border-color: #0a0a0a;
+  color: var(--app-on-accent);
+  background: var(--app-selected);
+  border-color: var(--app-selected);
 }

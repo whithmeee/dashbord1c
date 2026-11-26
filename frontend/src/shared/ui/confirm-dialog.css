@@ -27,7 +27,7 @@
 .ui-confirm-danger {
   border-color: var(--app-error);
   background: var(--app-error);
-  color: var(--color-surface);
+  color: var(--app-on-accent);
 }
 
 .ui-confirm-danger:disabled {

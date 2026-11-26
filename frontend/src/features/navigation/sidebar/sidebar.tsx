@@ -3,6 +3,7 @@ import { LayoutGroup, motion } from 'motion/react'
 import { LogOut } from 'lucide-react'
 import { useInterfaceMotion } from '../../../shared/motion/use-interface-motion'
 import { OsminogLogo } from '../../../shared/brand/osminog-logo'
+import { AnimatedThemeToggler } from '../../../shared/ui/animated-theme-toggler'
 import { SidebarToggle } from './sidebar-toggle'
 import type { SidebarController } from './use-sidebar'
 import './sidebar.css'
@@ -71,17 +72,20 @@ export function Sidebar({ controller, onLogout, logoutError }: SidebarProps) {
           ))}
         </nav>
       </LayoutGroup>
-      <button
-        className="sidebar-logout"
-        type="button"
-        disabled={loggingOut}
-        onClick={logout}
-        data-testid="logout"
-      >
-        <LogOut size={18} aria-hidden="true" />
-        <span>{loggingOut ? 'Выходим…' : 'Выйти'}</span>
-      </button>
-      {logoutError && <p className="sidebar-logout-error">{logoutError}</p>}
+      <div className="sidebar-footer">
+        {controller.isSidebarOpen && <AnimatedThemeToggler labeled />}
+        <button
+          className="sidebar-logout"
+          type="button"
+          disabled={loggingOut}
+          onClick={logout}
+          data-testid="logout"
+        >
+          <LogOut size={18} aria-hidden="true" />
+          <span>{loggingOut ? 'Выходим…' : 'Выйти'}</span>
+        </button>
+        {logoutError && <p className="sidebar-logout-error">{logoutError}</p>}
+      </div>
     </aside>
   )
 }

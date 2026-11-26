@@ -45,7 +45,7 @@
   @apply flex cursor-pointer items-center justify-center gap-2;
   border-color: var(--app-accent);
   background: var(--app-accent);
-  color: var(--color-surface);
+  color: var(--app-on-accent);
 }
 
 .chat-new-button:disabled {

@@ -48,7 +48,7 @@
   height: 28px;
   border-radius: 9px;
   background: var(--app-accent);
-  color: white;
+  color: var(--app-on-accent);
   font-size: 10px;
   font-weight: 700;
 }

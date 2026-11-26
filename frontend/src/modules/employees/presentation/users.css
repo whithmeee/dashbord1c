@@ -78,7 +78,7 @@
 .employees-operation-error,
 .employees-field-error { color: var(--app-error) !important; }
 .employees-operation-error { margin: 16px 0 0; font-size: 13px; }
-.employees-dialog-overlay { position: fixed; z-index: 60; inset: 0; background: rgb(16 29 59 / 48%); backdrop-filter: blur(6px); }
+.employees-dialog-overlay { position: fixed; z-index: 60; inset: 0; background: var(--app-overlay, rgb(16 29 59 / 48%)); backdrop-filter: blur(6px); }
 .employees-dialog-content { position: fixed; z-index: 61; top: 50%; left: 50%; width: min(calc(100% - 32px), 520px); max-height: calc(100dvh - 32px); overflow-y: auto; border: 1px solid var(--app-border); border-radius: 20px; background: var(--app-panel); box-shadow: 0 24px 80px rgb(16 29 59 / 24%); outline: none; transform: translate(-50%, -50%); }
 .employees-modal { padding: 0 24px 24px; }
 .employees-modal-header { align-items: flex-start; margin-bottom: 20px; }
@@ -102,7 +102,7 @@
 .employees-confirm { text-align: center; }
 .employees-confirm > svg { color: var(--app-error); }
 .employees-confirm .employees-modal-actions { justify-content: center; }
-.employees-danger-button { border-color: var(--app-error); background: var(--app-error); color: var(--color-surface); }
+.employees-danger-button { border-color: var(--app-error); background: var(--app-error); color: var(--app-on-accent); }
 .employees-icon-button:disabled,
 .employees-modal button:disabled { cursor: not-allowed; opacity: .6; }
 

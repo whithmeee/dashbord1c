@@ -34,10 +34,12 @@ export function FinanceChart({
   const options = {
     ...chart.options,
     scales: {
-      x: { grid: { display: false } },
+      x: { ...chart.options.scales.x, grid: { display: false } },
       y: {
+        ...chart.options.scales.y,
         beginAtZero: true,
         ticks: {
+          ...chart.options.scales.y.ticks,
           callback: (value: string | number) => formatAxisMoney(Number(value)),
         },
       },

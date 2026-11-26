@@ -1,0 +1,23 @@
+html.theme-reveal::view-transition {
+  pointer-events: none;
+}
+
+html.theme-reveal::view-transition-group(root),
+html.theme-reveal::view-transition-old(root),
+html.theme-reveal::view-transition-new(root) {
+  animation: none;
+}
+
+html.theme-reveal::view-transition-image-pair(root) {
+  isolation: isolate;
+}
+
+html.theme-reveal::view-transition-old(root),
+html.theme-reveal::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+
+html.theme-reveal::view-transition-new(root) {
+  z-index: 1;
+  clip-path: var(--theme-reveal-start);
+}

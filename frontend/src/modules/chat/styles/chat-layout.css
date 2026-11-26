@@ -24,7 +24,8 @@
 
 .chat-heading-icon,
 .chat-assistant-avatar {
-  @apply grid place-items-center text-white;
+  @apply grid place-items-center;
+  color: var(--app-on-accent);
   background: var(--app-accent);
 }
 
@@ -121,7 +122,7 @@
 .chat-send-error {
   @apply mx-auto mb-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-3 py-2 text-xs;
   max-width: 960px;
-  border-color: color-mix(in srgb, #c65b55 35%, var(--app-border));
+  border-color: color-mix(in srgb, var(--app-error) 35%, var(--app-border));
   color: var(--app-text);
 }
 
@@ -135,7 +136,8 @@
 }
 
 .chat-send-error .chat-retry-button {
-  @apply rounded-lg px-2.5 py-1.5 text-white;
+  @apply rounded-lg px-2.5 py-1.5;
+  color: var(--app-on-accent);
   background: var(--app-accent);
 }
 
@@ -171,7 +173,8 @@
 }
 
 .chat-send-button {
-  @apply grid size-11 cursor-pointer place-items-center rounded-xl border-0 text-white;
+  @apply grid size-11 cursor-pointer place-items-center rounded-xl border-0;
+  color: var(--app-on-accent);
   background: var(--app-accent);
 }
 @media (hover: hover) and (pointer: fine) {

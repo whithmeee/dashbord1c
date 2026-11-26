@@ -15,6 +15,8 @@
   --app-muted: var(--color-muted);
   --app-border: var(--color-border);
   --app-soft: color-mix(in srgb, var(--color-border) 52%, transparent);
+  --app-on-accent: #ffffff;
+  --app-selected: #0a0a0a;
   --app-accent: var(--color-accent);
   --app-accent-soft: color-mix(in srgb, var(--color-muted) 24%, transparent);
   --app-accent-text: var(--color-accent);

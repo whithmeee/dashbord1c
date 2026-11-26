@@ -13,6 +13,8 @@ import {
   type Plugin,
 } from 'chart.js'
 import { useReducedMotion } from 'motion/react'
+import type { Theme } from '../../../../shared/theme/theme-store'
+import { useTheme } from '../../../../shared/theme/use-theme'
 import { formatMoney } from '../reports/money-format'
 
 ChartJS.register(
@@ -51,16 +53,25 @@ export const activePointCrosshairPlugin: Plugin<'line'> = {
 
 export function useReportChart(points: ReportPoint[]) {
   const reducedMotion = useReducedMotion()
-  const options = createReportChartOptions(Boolean(reducedMotion))
+  const theme = useTheme()
+  const options = createReportChartOptions(Boolean(reducedMotion), theme)
   return {
+    theme,
     options,
     labels: points.map((point) => point.label),
     values: points.map((point) => point.amount),
   }
 }
 
-export function createReportChartOptions(reducedMotion: boolean) {
+export function createReportChartOptions(reducedMotion: boolean, theme: Theme = 'light') {
   const updateDuration = reducedMotion ? 0 : 380
+  const dark = theme === 'dark'
+  const gridColor = dark ? '#393b43' : 'rgba(0, 0, 0, 0.1)'
+  const scale = {
+    grid: { color: gridColor },
+    border: { color: gridColor },
+    ticks: { color: dark ? '#afb2bc' : '#62626a' },
+  }
   const options = {
     responsive: true,
     maintainAspectRatio: false,
@@ -72,9 +83,13 @@ export function createReportChartOptions(reducedMotion: boolean) {
       resize: { animation: { duration: 0 } },
       active: { animation: { duration: 0 } },
     },
+    scales: { x: scale, y: scale },
     plugins: {
       legend: { display: false },
       tooltip: {
+        backgroundColor: dark ? '#303238' : 'rgba(0, 0, 0, 0.8)',
+        titleColor: dark ? '#eff0f3' : '#ffffff',
+        bodyColor: dark ? '#eff0f3' : '#ffffff',
         mode: 'index',
         intersect: false,
         callbacks: {

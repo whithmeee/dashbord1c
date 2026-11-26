@@ -18,6 +18,8 @@ const amountAxis = {
 
 export function RevenueChart({ points }: ReportChartProps) {
   const chart = useReportChart(points)
+  const dark = chart.theme === 'dark'
+  const lineColor = dark ? '#6ba7f5' : '#0071e3'
   return (
     <div className="dashboard-chart" data-testid="revenue-chart">
       <Line
@@ -26,8 +28,8 @@ export function RevenueChart({ points }: ReportChartProps) {
         options={{
           ...chart.options,
           scales: {
-            x: { grid: { display: false } },
-            y: amountAxis,
+            x: { ...chart.options.scales.x, grid: { display: false } },
+            y: { ...chart.options.scales.y, ...amountAxis, ticks: { ...chart.options.scales.y.ticks, ...amountAxis.ticks } },
           },
         }}
         plugins={[activePointCrosshairPlugin]}
@@ -37,15 +39,15 @@ export function RevenueChart({ points }: ReportChartProps) {
             {
               label: 'Выручка',
               data: chart.values,
-              borderColor: '#0071e3',
-              backgroundColor: 'rgba(0, 113, 227, 0.08)',
+              borderColor: lineColor,
+              backgroundColor: dark ? 'rgba(107, 167, 245, 0.14)' : 'rgba(0, 113, 227, 0.08)',
               fill: true,
               tension: 0.3,
               pointRadius: 4,
               pointHoverRadius: 6,
               pointHoverBorderWidth: 2,
-              pointHoverBackgroundColor: '#ffffff',
-              pointBackgroundColor: '#0071e3',
+              pointHoverBackgroundColor: dark ? '#222428' : '#ffffff',
+              pointBackgroundColor: lineColor,
               borderWidth: 2.5,
             },
           ],
@@ -69,8 +71,8 @@ export function DebtorsChart({ points }: ReportChartProps) {
           ...chart.options,
           indexAxis: 'y',
           scales: {
-            x: amountAxis,
-            y: { grid: { display: false } },
+            x: { ...chart.options.scales.x, ...amountAxis, ticks: { ...chart.options.scales.x.ticks, ...amountAxis.ticks } },
+            y: { ...chart.options.scales.y, grid: { display: false } },
           },
         }}
         data={{

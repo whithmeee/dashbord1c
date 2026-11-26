@@ -30,6 +30,20 @@ describe('report chart animation', () => {
     expect(options.plugins?.tooltip).toMatchObject({ mode: 'index', intersect: false })
   })
 
+  it('sets the canvas grid, labels and tooltip for the current theme', () => {
+    const light = createReportChartOptions(false, 'light')
+    const dark = createReportChartOptions(false, 'dark')
+
+    expect(dark.scales.x.ticks.color).not.toBe(light.scales.x.ticks.color)
+    expect(dark.scales.y.grid.color).not.toBe(light.scales.y.grid.color)
+    expect(dark.plugins.tooltip).toMatchObject({
+      backgroundColor: '#303238',
+      titleColor: '#eff0f3',
+      bodyColor: '#eff0f3',
+    })
+    expect(dark.animation).toEqual(light.animation)
+  })
+
   it('draws a crosshair only while Chart.js has an active point', () => {
     const context = {
       save: vi.fn(),

@@ -48,8 +48,8 @@
   margin-top: 16px;
   padding: 14px;
   border-radius: 12px;
-  background: #fff1cc;
-  color: #79500d;
+  background: var(--app-warning-soft, #fff1cc);
+  color: var(--app-warning-text, #79500d);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -99,8 +99,8 @@
   margin: 0;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #f9e5e3;
-  color: #8e3935;
+  background: var(--app-error-soft, #f9e5e3);
+  color: var(--app-error-text, #8e3935);
   font-size: 14px;
 }
 

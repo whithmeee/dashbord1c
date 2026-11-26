@@ -3,8 +3,8 @@
   gap: 12px;
   padding: 14px;
   border-radius: 12px;
-  background: #fff1cc;
-  color: #79500d;
+  background: var(--app-warning-soft, #fff1cc);
+  color: var(--app-warning-text, #79500d);
 }
 
 .document-amounts-fix p {

@@ -24,17 +24,17 @@
 .admin-panel button,
 .admin-dialog button {
   padding: 9px 14px;
-  border: 1px solid #d9dfe9;
+  border: 1px solid var(--app-admin-control-border, #d9dfe9);
   border-radius: 10px;
-  background: white;
-  color: #101d3b;
+  background: var(--app-panel-solid);
+  color: var(--app-text);
   cursor: pointer;
 }
 .admin-panel button[aria-current],
 .admin-dialog button[type='submit'] {
   border-color: var(--app-accent);
   background: var(--app-accent);
-  color: white;
+  color: var(--app-on-accent);
 }
 .admin-panel button:disabled,
 .admin-dialog button:disabled {
@@ -47,9 +47,9 @@
 .admin-dialog input,
 .admin-dialog select,
 .admin-dialog .ui-select-trigger {
-  border: 1px solid #d9dfe9;
-  background: white;
-  color: #101d3b;
+  border: 1px solid var(--app-admin-control-border, #d9dfe9);
+  background: var(--app-panel-solid);
+  color: var(--app-text);
   border-radius: 8px;
   padding: 9px;
   max-width: 100%;
@@ -68,7 +68,7 @@
 }
 .admin-table-wrap {
   overflow-x: auto;
-  background: white;
+  background: var(--app-panel-solid);
   border-radius: 14px;
   padding: 16px;
   margin: 16px 0;
@@ -81,14 +81,14 @@
 .admin-panel th,
 .admin-panel td {
   padding: 12px;
-  border-bottom: 1px solid #e9e7e2;
+  border-bottom: 1px solid var(--app-border);
   vertical-align: top;
   overflow-wrap: anywhere;
 }
 .admin-overlay {
   position: fixed;
   inset: 0;
-  background: rgb(16 29 59 / 35%);
+  background: var(--app-overlay, rgb(16 29 59 / 35%));
   z-index: 1000;
 }
 .admin-dialog {
@@ -101,8 +101,8 @@
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
   padding: 24px;
-  background: white;
-  color: #101d3b;
+  background: var(--app-panel-solid);
+  color: var(--app-text);
   border-radius: 20px;
   box-shadow: 0 20px 60px #101d3b33;
 }
@@ -131,8 +131,8 @@
   margin-bottom: 12px;
 }
 .admin-error {
-  background: #fff1ef;
-  color: #923c37;
+  background: var(--app-error-soft, #fff1ef);
+  color: var(--app-error-text, #923c37);
   padding: 14px;
   border-radius: 10px;
   margin: 12px 0;
@@ -144,7 +144,7 @@
   user-select: all;
   overflow-wrap: anywhere;
   padding: 16px;
-  background: #f8f5ef;
+  background: var(--color-background);
 }
 @media (max-width: 600px) {
   .admin-panel {

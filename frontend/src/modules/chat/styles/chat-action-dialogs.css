@@ -40,13 +40,13 @@
 .chat-dialog-primary {
   border-color: var(--color-accent);
   background: var(--color-accent);
-  color: var(--color-surface);
+  color: var(--app-on-accent);
 }
 
 .chat-dialog-danger {
   border-color: var(--app-error);
   background: var(--app-error);
-  color: var(--color-surface);
+  color: var(--app-on-accent);
 }
 
 .chat-dialog-button:disabled {

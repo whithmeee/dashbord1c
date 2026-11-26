@@ -64,13 +64,13 @@
   padding: 14px 16px;
   border: 1px solid var(--app-border);
   border-radius: 14px;
-  background: rgb(255 255 255 / 64%);
+  background: var(--app-document-surface, rgb(255 255 255 / 64%));
 }
 
 .documents-error {
   border-color: rgb(198 91 85 / 32%);
   background: rgb(198 91 85 / 8%);
-  color: #9e3f3a;
+  color: var(--app-error-text, #9e3f3a);
 }
 
 .documents-list {
@@ -146,18 +146,18 @@
 
 .documents-status-ready,
 .documents-status-written {
-  background: #e4f3ea;
-  color: #397057;
+  background: var(--app-success-soft, #e4f3ea);
+  color: var(--app-success-text, #397057);
 }
 
 .documents-status-warning {
-  background: #fff1cc;
-  color: #8d6114;
+  background: var(--app-warning-soft, #fff1cc);
+  color: var(--app-warning-text, #8d6114);
 }
 
 .documents-status-error {
-  background: #f9e5e3;
-  color: #a24540;
+  background: var(--app-error-soft, #f9e5e3);
+  color: var(--app-error-text, #a24540);
 }
 
 .documents-empty,

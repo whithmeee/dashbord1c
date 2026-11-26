@@ -5,7 +5,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgb(16 29 59 / 42%);
+  background: var(--app-overlay, rgb(16 29 59 / 42%));
 }
 
 .cabinet-dialog {

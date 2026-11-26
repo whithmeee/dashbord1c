@@ -4,11 +4,11 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
 }
 
 .mobile-navigation-brand {
-  font-size: 20px;
+  font-size: clamp(15px, 3.8vw, 20px);
   line-height: 1.15;
   font-weight: 600;
   color: var(--app-text);
@@ -17,11 +17,13 @@
 
 .mobile-navigation-select {
   position: relative;
+  flex: 1 1 auto;
   min-width: 0;
-  max-width: 72%;
+  max-width: min(58%, 320px);
 }
 
-.mobile-navigation-trigger {
+.mobile-navigation-select .mobile-navigation-trigger {
+  min-width: 0;
   min-height: 44px;
   width: 100%;
   padding: 8px 12px;

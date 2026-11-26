@@ -22,8 +22,8 @@ export function AnalyticsOverview({ report }: { report: SalesReport }) {
       <Metric icon={<Users size={20} />} label="Покупатели" value={String(report.metrics.customers)} note="По проведённым реализациям" ariaLabel="Подробнее о покупателях" onClick={() => setDetail('customers')} />
       <Metric icon={<Building2 size={20} />} label="Организации" value={String(report.metrics.organizations)} note="В выбранной валюте" ariaLabel="Подробнее об организациях" onClick={() => setDetail('organizations')} />
       <div className="analytics-overview-charts">
-        <ReportCard title="Реализации по месяцам" description="Сумма документов" currency={currency} points={points(report.monthly)} color="#2676d8" variant="area" />
-        <ReportCard title="Покупатели по реализациям" chartLabel="Суммы реализаций по покупателям" description="Сумма документов" currency={currency} points={rankedPoints(report.customers)} color="#3478be" variant="ranked" />
+        <ReportCard title="Реализации по месяцам" description="Сумма документов" currency={currency} points={points(report.monthly)} color="var(--analytics-sales, #2676d8)" variant="area" />
+        <ReportCard title="Покупатели по реализациям" chartLabel="Суммы реализаций по покупателям" description="Сумма документов" currency={currency} points={rankedPoints(report.customers)} color="var(--analytics-ranked, #3478be)" variant="ranked" />
       </div>
       <AnalyticsDetailsDialog kind={detail} report={report} onClose={() => setDetail(null)} />
     </div>
@@ -76,12 +76,12 @@ function ReportCard({ title, description, points, color, variant, currency, char
 
 function realReports(report: SalesReport) {
   return [
-    { key: 'sales', title: 'Реализации по месяцам', description: 'Сумма документов', points: points(report.monthly), color: '#2676d8', variant: 'area' as const },
-    { key: 'customers', title: 'Топ покупателей', description: 'По сумме реализаций', points: rankedPoints(report.customers), color: '#3478be', variant: 'ranked' as const },
-    { key: 'organizations', title: 'Реализации по организациям', description: 'По сумме документов', points: rankedPoints(report.organizations), color: '#6861ce', variant: 'ranked' as const },
-    { key: 'receipts', title: 'Поступления на расчётный счёт', description: 'Движение денег, не выручка', points: points(report.receipts), color: '#25866c', variant: 'bar' as const },
-    { key: 'payments', title: 'Списания с расчётного счёта', description: 'Движение денег, не расходы', points: points(report.payments), color: '#b76588', variant: 'bar' as const },
-    { key: 'documents', title: 'Количество реализаций', description: 'Проведённые документы по месяцам', points: report.monthly.map((item) => ({ label: monthLabel(item.period), amount: item.documentCount })), color: '#d68b20', variant: 'bar' as const, count: true },
+    { key: 'sales', title: 'Реализации по месяцам', description: 'Сумма документов', points: points(report.monthly), color: 'var(--analytics-sales, #2676d8)', variant: 'area' as const },
+    { key: 'customers', title: 'Топ покупателей', description: 'По сумме реализаций', points: rankedPoints(report.customers), color: 'var(--analytics-ranked, #3478be)', variant: 'ranked' as const },
+    { key: 'organizations', title: 'Реализации по организациям', description: 'По сумме документов', points: rankedPoints(report.organizations), color: 'var(--analytics-organizations, #6861ce)', variant: 'ranked' as const },
+    { key: 'receipts', title: 'Поступления на расчётный счёт', description: 'Движение денег, не выручка', points: points(report.receipts), color: 'var(--analytics-receipts, #25866c)', variant: 'bar' as const },
+    { key: 'payments', title: 'Списания с расчётного счёта', description: 'Движение денег, не расходы', points: points(report.payments), color: 'var(--analytics-payments, #b76588)', variant: 'bar' as const },
+    { key: 'documents', title: 'Количество реализаций', description: 'Проведённые документы по месяцам', points: report.monthly.map((item) => ({ label: monthLabel(item.period), amount: item.documentCount })), color: 'var(--analytics-documents, #d68b20)', variant: 'bar' as const, count: true },
   ]
 }
 
