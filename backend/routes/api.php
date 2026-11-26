@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\DocumentDraftController;
 use App\Http\Controllers\Api\MessageController;
+use App\Http\Controllers\Api\MessageStreamController;
 use App\Http\Controllers\Api\MonthCloseController;
 use App\Http\Controllers\Api\ReceivablesController;
 use Illuminate\Support\Facades\Route;
@@ -15,6 +16,7 @@ Route::middleware(['auth:sanctum', 'last.seen', 'company.access:subscription', '
 
     Route::get('/chats/{chat}/messages', [MessageController::class, 'index']);
     Route::post('/chats/{chat}/messages', [MessageController::class, 'store'])->middleware('throttle:20,1');
+    Route::post('/chats/{chat}/messages/stream', MessageStreamController::class)->middleware('throttle:20,1');
     Route::get('/chats/{chat}/message-requests/{requestId}', [MessageController::class, 'status']);
 
 });

@@ -46,7 +46,7 @@ describe('chat view model', () => {
 
 describe('chat state view with a pending question', () => {
   const sent = { ...message, id: 3, role: 'user' as const, content: 'Раньше', widget: null }
-  const sending = { status: 'sending' as const, requestId: 'req-1', content: 'График доходов за 2026 год', baseline: 1 }
+  const sending = { status: 'sending' as const, requestId: 'req-1', content: 'График доходов за 2026 год', baseline: 1, answer: '' }
 
   it('shows the question as a user message right after sending', () => {
     const view = mapChatStateToView({ messages: { status: 'success', chatId: 2, items: [sent] }, sending })
@@ -62,5 +62,37 @@ describe('chat state view with a pending question', () => {
 
   it('shows only the history when nothing is being sent', () => {
     expect(mapChatStateToView({ messages: { status: 'success', chatId: 2, items: [sent] }, sending: { status: 'idle' } })).toHaveLength(1)
+  })
+})
+
+describe('chat state view with a streamed answer', () => {
+  const sent = { ...message, id: 3, role: 'user' as const, content: 'Раньше', widget: null }
+  const streaming = { status: 'sending' as const, requestId: 'req-2', content: 'Выручка за год', baseline: 1, answer: 'Выручка за 2026 ' }
+
+  it('shows the text written so far as an assistant message after the question', () => {
+    const view = mapChatStateToView({ messages: { status: 'success', chatId: 2, items: [sent] }, sending: streaming })
+
+    expect(view.map((item) => [item.author, item.text])).toEqual([
+      ['user', 'Раньше'],
+      ['user', 'Выручка за год'],
+      ['assistant', 'Выручка за 2026 '],
+    ])
+    expect(view[2].widget).toBeUndefined()
+  })
+
+  it('shows no assistant message before the first words of the answer', () => {
+    const view = mapChatStateToView({ messages: { status: 'success', chatId: 2, items: [sent] }, sending: { ...streaming, answer: '' } })
+
+    expect(view.map((item) => item.author)).toEqual(['user', 'user'])
+  })
+
+  it('replaces the streamed text with the saved answer once the history holds it', () => {
+    const saved = { ...message, id: 5, content: 'Выручка за 2026 год: 1 000.' }
+    const view = mapChatStateToView({
+      messages: { status: 'success', chatId: 2, items: [sent, { ...sent, id: 4, content: 'Выручка за год' }, saved] },
+      sending: streaming,
+    })
+
+    expect(view.map((item) => item.text)).toEqual(['Раньше', 'Выручка за год', 'Выручка за 2026 год: 1 000.'])
   })
 })

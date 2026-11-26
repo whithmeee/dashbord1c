@@ -35,47 +35,73 @@ describe('createHttpChatGateway', () => {
     expect(get).toHaveBeenNthCalledWith(2, '/api/chats/4/messages', { signal })
   })
 
-  it('maps create, update, send and delete operations', async () => {
-    const post = vi.fn()
-      .mockResolvedValueOnce(chatResponse)
-      .mockResolvedValueOnce(messageResponse)
+  it('maps create, update and delete operations', async () => {
+    const post = vi.fn().mockResolvedValueOnce(chatResponse)
     const patch = vi.fn().mockResolvedValue(chatResponse)
     const deleteRequest = vi.fn().mockResolvedValue(undefined)
     const gateway = createHttpChatGateway({ post, patch, delete: deleteRequest } as unknown as ApiClient)
 
     await gateway.createChat({ integrationId: 9, title: 'Продажи' })
     await gateway.updateChat(4, { integrationId: 9 })
-    await gateway.sendMessage(4, { content: 'Покажи продажи' })
     await gateway.deleteChat(4)
 
-    expect(post).toHaveBeenNthCalledWith(1, '/api/chats', { integration_id: 9, title: 'Продажи' }, {})
+    expect(post).toHaveBeenCalledWith('/api/chats', { integration_id: 9, title: 'Продажи' }, {})
     expect(patch).toHaveBeenCalledWith('/api/chats/4', { integration_id: 9 }, {})
-    expect(post).toHaveBeenNthCalledWith(2, '/api/chats/4/messages', { content: 'Покажи продажи' }, {})
     expect(deleteRequest).toHaveBeenCalledWith('/api/chats/4', {})
   })
 
-  it('sends an idempotency key and reads message request status', async () => {
-    const post = vi.fn().mockResolvedValue(messageResponse)
-    const get = vi.fn().mockResolvedValue({ request_id: '11111111-1111-4111-8111-111111111111', status: 'processing' })
-    const gateway = createHttpChatGateway({ post, get } as unknown as ApiClient)
-    const headers = { 'Idempotency-Key': '11111111-1111-4111-8111-111111111111' }
-
-    await gateway.sendMessage(4, { content: 'Покажи продажи' }, { headers })
-    await expect(gateway.getMessageRequestStatus(4, headers['Idempotency-Key'])).resolves.toEqual({
-      requestId: headers['Idempotency-Key'],
-      status: 'processing',
+  it('streams the answer with an idempotency key and maps every event', async () => {
+    const postStream = vi.fn().mockImplementation(async (_path, _body, onEvent) => {
+      onEvent({ event: 'status', data: { stage: 'reading', label: 'Читаю данные из 1С…' } })
+      onEvent({ event: 'delta', data: { text: 'Выручка ' } })
+      onEvent({ event: 'reset', data: {} })
+      onEvent({ event: 'message', data: messageResponse })
+      onEvent({ event: 'unknown', data: {} })
     })
+    const gateway = createHttpChatGateway({ postStream } as unknown as ApiClient)
+    const headers = { 'Idempotency-Key': '11111111-1111-4111-8111-111111111111' }
+    const events: unknown[] = []
 
-    expect(post).toHaveBeenCalledWith('/api/chats/4/messages', { content: 'Покажи продажи' }, { headers })
-    expect(get).toHaveBeenCalledWith(`/api/chats/4/message-requests/${headers['Idempotency-Key']}`, {})
+    await gateway.streamMessage(4, { content: 'Покажи продажи' }, (event) => events.push(event), { headers })
+
+    expect(postStream).toHaveBeenCalledWith('/api/chats/4/messages/stream', { content: 'Покажи продажи' }, expect.any(Function), { headers })
+    expect(events).toEqual([
+      { type: 'status', label: 'Читаю данные из 1С…' },
+      { type: 'delta', text: 'Выручка ' },
+      { type: 'reset' },
+      expect.objectContaining({ type: 'message', message: expect.objectContaining({ id: 10, content: 'Готово' }) }),
+    ])
   })
 
-  it.each([401, 403, 409, 422, 429, 502])('passes HTTP %s through without retrying mutations', async (status) => {
-    const error = new ApiError('Request failed', { kind: 'http', status })
-    const post = vi.fn().mockRejectedValue(error)
-    const gateway = createHttpChatGateway({ post } as unknown as ApiClient)
+  it('turns an error event of the stream into an unknown request error', async () => {
+    const postStream = vi.fn().mockImplementation(async (_path, _body, onEvent) => {
+      onEvent({ event: 'error', data: { message: 'Не удалось получить ответ.', code: 'message_request_unknown' } })
+    })
+    const gateway = createHttpChatGateway({ postStream } as unknown as ApiClient)
 
-    await expect(gateway.sendMessage(4, { content: 'Повтори' })).rejects.toBe(error)
-    expect(post).toHaveBeenCalledTimes(1)
+    await expect(gateway.streamMessage(4, { content: 'Повтори' }, () => undefined)).rejects.toMatchObject({
+      status: 502,
+      code: 'message_request_unknown',
+      message: 'Не удалось получить ответ.',
+    })
+  })
+
+  it('reads message request status', async () => {
+    const id = '11111111-1111-4111-8111-111111111111'
+    const get = vi.fn().mockResolvedValue({ request_id: id, status: 'processing' })
+    const gateway = createHttpChatGateway({ get } as unknown as ApiClient)
+
+    await expect(gateway.getMessageRequestStatus(4, id)).resolves.toEqual({ requestId: id, status: 'processing' })
+
+    expect(get).toHaveBeenCalledWith(`/api/chats/4/message-requests/${id}`, {})
+  })
+
+  it.each([401, 403, 409, 422, 429, 502])('passes HTTP %s of a stream through without retrying', async (status) => {
+    const error = new ApiError('Request failed', { kind: 'http', status })
+    const postStream = vi.fn().mockRejectedValue(error)
+    const gateway = createHttpChatGateway({ postStream } as unknown as ApiClient)
+
+    await expect(gateway.streamMessage(4, { content: 'Повтори' }, () => undefined)).rejects.toBe(error)
+    expect(postStream).toHaveBeenCalledTimes(1)
   })
 })

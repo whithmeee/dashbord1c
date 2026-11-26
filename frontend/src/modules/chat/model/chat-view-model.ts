@@ -33,7 +33,13 @@ export function mapChatStateToView(state: Pick<ChatState, 'messages' | 'sending'
     return view
   }
 
-  return [...view, { id: `pending-${sending.requestId}`, author: 'user', text: sending.content }]
+  const pending: ChatMessage[] = [{ id: `pending-${sending.requestId}`, author: 'user', text: sending.content }]
+
+  if (sending.answer !== '') {
+    pending.push({ id: `streaming-${sending.requestId}`, author: 'assistant', text: sending.answer })
+  }
+
+  return [...view, ...pending]
 }
 
 export function prepareChatDraft(draft: string): ChatDraftDecision {

@@ -11,6 +11,7 @@ type ChatMessageListProps = {
   status: 'idle' | 'loading' | 'success' | 'error'
   error?: Error
   isSending: boolean
+  thinkingLabel?: string
   onRefresh: () => void
 }
 
@@ -20,6 +21,7 @@ export function ChatMessageList({
   status,
   error,
   isSending,
+  thinkingLabel,
   onRefresh,
 }: ChatMessageListProps) {
   return (
@@ -42,7 +44,7 @@ export function ChatMessageList({
             <UserMessage message={message} key={message.id} />
           ),
         )}
-        {isSending && <ChatThinkingIndicator />}
+        {isSending && <ChatThinkingIndicator label={thinkingLabel} />}
         <div ref={conversationEndRef} />
       </div>
     </div>

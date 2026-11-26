@@ -24,6 +24,7 @@ function createClient(): ApiClient {
     get: vi.fn(),
     post: vi.fn(),
     postForm: vi.fn(),
+    postStream: vi.fn(),
     patch: vi.fn(),
     delete: vi.fn(),
   }

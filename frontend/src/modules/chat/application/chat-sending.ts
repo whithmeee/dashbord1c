@@ -1,6 +1,7 @@
 import type { ApiError } from '../../../shared/api'
 import type { ChatGateway } from '../adapters/http/http-chat-gateway'
 import type { SendMessageInput } from '../domain/chat'
+import type { ChatStreamEvent } from '../domain/chat-stream'
 import type { ChatState } from './chat-state'
 
 type SendingContext = {
@@ -34,9 +35,12 @@ export function createChatSending(gateway: ChatGateway, context: SendingContext)
       requestId,
       content,
       baseline: loaded.status === 'success' ? loaded.items.length : 0,
+      answer: '',
     } })
     const activeController = controller
-    const activeRequest = gateway.sendMessage(chatId, { content }, {
+    const activeRequest = gateway.streamMessage(chatId, { content }, (event) => {
+      if (context.current(operationRevision)) applyStreamEvent(event)
+    }, {
       signal: activeController.signal,
       headers: { 'Idempotency-Key': requestId },
     })
@@ -73,6 +77,16 @@ export function createChatSending(gateway: ChatGateway, context: SendingContext)
       })
     request = activeRequest
     return activeRequest
+  }
+
+  function applyStreamEvent(event: ChatStreamEvent): void {
+    const state = context.getState()
+    const { sending } = state
+    if (sending.status !== 'sending') return
+
+    if (event.type === 'status') context.publish({ ...state, sending: { ...sending, label: event.label } })
+    if (event.type === 'delta') context.publish({ ...state, sending: { ...sending, answer: sending.answer + event.text } })
+    if (event.type === 'reset') context.publish({ ...state, sending: { ...sending, answer: '' } })
   }
 
   function checkMessageRequest(): Promise<void> {

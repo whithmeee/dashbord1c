@@ -1,5 +1,6 @@
 import { api, type ApiClient, type RequestOptions } from '../../../../shared/api'
-import { mapChat, mapChats, mapMessage, mapMessageRequestStatus, mapMessages } from '../../domain/chat-mapper'
+import { mapChat, mapChats, mapMessageRequestStatus, mapMessages } from '../../domain/chat-mapper'
+import { mapChatStreamEvent, type ChatStreamEvent } from '../../domain/chat-stream'
 import type { Chat, ChatMessage, ChatMessageRequestStatus, CreateChatInput, SendMessageInput, UpdateChatInput } from '../../domain/chat'
 
 export interface ChatGateway {
@@ -8,7 +9,7 @@ export interface ChatGateway {
   updateChat(id: number, input: UpdateChatInput, options?: RequestOptions): Promise<Chat>
   deleteChat(id: number, options?: RequestOptions): Promise<void>
   listMessages(chatId: number, options?: RequestOptions): Promise<readonly ChatMessage[]>
-  sendMessage(chatId: number, input: SendMessageInput, options?: RequestOptions): Promise<ChatMessage>
+  streamMessage(chatId: number, input: SendMessageInput, onEvent: (event: ChatStreamEvent) => void, options?: RequestOptions): Promise<void>
   getMessageRequestStatus(chatId: number, requestId: string, options?: RequestOptions): Promise<ChatMessageRequestStatus>
 }
 
@@ -34,8 +35,14 @@ export function createHttpChatGateway(client: ApiClient): ChatGateway {
       return mapMessages(await client.get<unknown>(`/api/chats/${chatId}/messages`, options))
     },
 
-    async sendMessage(chatId, input, options = {}): Promise<ChatMessage> {
-      return mapMessage(await client.post<unknown>(`/api/chats/${chatId}/messages`, input, options))
+    async streamMessage(chatId, input, onEvent, options = {}): Promise<void> {
+      await client.postStream(`/api/chats/${chatId}/messages/stream`, input, (event) => {
+        const mapped = mapChatStreamEvent(event)
+
+        if (mapped) {
+          onEvent(mapped)
+        }
+      }, options)
     },
 
     async getMessageRequestStatus(chatId, requestId, options = {}): Promise<ChatMessageRequestStatus> {

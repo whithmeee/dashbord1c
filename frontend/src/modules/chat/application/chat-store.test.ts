@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../../shared/api'
 import type { ChatGateway } from '../adapters/http/http-chat-gateway'
+import type { ChatStreamEvent } from '../domain/chat-stream'
 import type { Chat, ChatMessage } from '../domain/chat'
 import { createChatStore } from './chat-store'
 
@@ -51,7 +52,7 @@ function gateway(overrides: Partial<ChatGateway> = {}): ChatGateway {
     updateChat: vi.fn().mockResolvedValue({ ...firstChat, title: 'Обновлено' }),
     deleteChat: vi.fn().mockResolvedValue(undefined),
     listMessages: vi.fn().mockResolvedValue([]),
-    sendMessage: vi.fn().mockResolvedValue(assistantMessage),
+    streamMessage: vi.fn().mockResolvedValue(undefined),
     getMessageRequestStatus: vi.fn().mockResolvedValue({ requestId: 'request-id', status: 'completed', message: assistantMessage }),
     ...overrides,
   }
@@ -113,8 +114,8 @@ describe('createChatStore', () => {
     await store.selectChat(1)
     await store.sendMessage({ content: '  Покажи продажи  ' })
 
-    expect(api.sendMessage).toHaveBeenCalledOnce()
-    expect(api.sendMessage).toHaveBeenCalledWith(1, { content: 'Покажи продажи' }, expect.anything())
+    expect(api.streamMessage).toHaveBeenCalledOnce()
+    expect(api.streamMessage).toHaveBeenCalledWith(1, { content: 'Покажи продажи' }, expect.any(Function), expect.anything())
     expect(store.getSnapshot().messages).toMatchObject({ status: 'success', items: [userMessage, assistantMessage] })
     expect(store.getSnapshot().sending).toEqual({ status: 'idle' })
   })
@@ -123,7 +124,7 @@ describe('createChatStore', () => {
     const pending = deferred<ChatMessage>()
     const api = gateway({
       listMessages: vi.fn().mockResolvedValue([userMessage]),
-      sendMessage: vi.fn().mockReturnValue(pending.promise),
+      streamMessage: vi.fn().mockReturnValue(pending.promise),
     })
     const store = createChatStore(api)
     await store.loadChats()
@@ -159,7 +160,7 @@ describe('createChatStore', () => {
   it('reloads the history when the result of a sent question is unknown', async () => {
     const error = new ApiError('Unknown result', { kind: 'network' })
     const listMessages = vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([userMessage])
-    const store = createChatStore(gateway({ sendMessage: vi.fn().mockRejectedValue(error), listMessages }))
+    const store = createChatStore(gateway({ streamMessage: vi.fn().mockRejectedValue(error), listMessages }))
     await store.loadChats()
     await store.selectChat(1)
 
@@ -170,7 +171,7 @@ describe('createChatStore', () => {
 
   it('blocks duplicate sends and empty messages', async () => {
     const pending = deferred<ChatMessage>()
-    const api = gateway({ sendMessage: vi.fn().mockReturnValue(pending.promise) })
+    const api = gateway({ streamMessage: vi.fn().mockReturnValue(pending.promise) })
     const store = createChatStore(api)
     await store.loadChats()
     await store.selectChat(1)
@@ -178,37 +179,37 @@ describe('createChatStore', () => {
     const first = store.sendMessage({ content: 'Вопрос' })
     const second = store.sendMessage({ content: 'Вопрос 2' })
     await store.sendMessage({ content: '   ' })
-    expect(api.sendMessage).toHaveBeenCalledOnce()
+    expect(api.streamMessage).toHaveBeenCalledOnce()
     pending.resolve(assistantMessage)
     await Promise.all([first, second])
   })
 
   it('creates one idempotency key and sends it with the question', async () => {
     const pending = deferred<ChatMessage>()
-    const sendMessage = vi.fn().mockReturnValue(pending.promise)
-    const api = gateway({ sendMessage })
+    const streamMessage = vi.fn().mockReturnValue(pending.promise)
+    const api = gateway({ streamMessage })
     const store = createChatStore(api)
     await store.loadChats()
     await store.selectChat(1)
 
     const first = store.sendMessage({ content: 'Вопрос' })
     const second = store.sendMessage({ content: 'Другой вопрос' })
-    expect(sendMessage).toHaveBeenCalledOnce()
-    expect(sendMessage.mock.calls[0][2]).toMatchObject({ headers: { 'Idempotency-Key': expect.any(String) } })
+    expect(streamMessage).toHaveBeenCalledOnce()
+    expect(streamMessage.mock.calls[0][3]).toMatchObject({ headers: { 'Idempotency-Key': expect.any(String) } })
     pending.resolve(assistantMessage)
     await Promise.all([first, second])
   })
 
   it('checks an unknown operation with GET and never posts again', async () => {
     const error = new ApiError('Unknown result', { kind: 'network' })
-    const api = gateway({ sendMessage: vi.fn().mockRejectedValue(error), getMessageRequestStatus: vi.fn().mockResolvedValue({ requestId: 'request-id', status: 'unknown' }) })
+    const api = gateway({ streamMessage: vi.fn().mockRejectedValue(error), getMessageRequestStatus: vi.fn().mockResolvedValue({ requestId: 'request-id', status: 'unknown' }) })
     const store = createChatStore(api)
     await store.loadChats()
     await store.selectChat(1)
     await store.sendMessage({ content: 'Вопрос' })
     await store.checkMessageRequest()
 
-    expect(api.sendMessage).toHaveBeenCalledOnce()
+    expect(api.streamMessage).toHaveBeenCalledOnce()
     expect(api.getMessageRequestStatus).toHaveBeenCalledOnce()
     expect(store.getSnapshot().sending.status).toBe('error')
   })
@@ -245,5 +246,70 @@ describe('createChatStore', () => {
       sending: { status: 'idle' },
       mutation: { status: 'idle' },
     })
+  })
+})
+
+describe('createChatStore answer stream', () => {
+  async function openChat(streamMessage: ChatGateway['streamMessage']) {
+    const store = createChatStore(gateway({ streamMessage, listMessages: vi.fn().mockResolvedValue([userMessage]) }))
+    await store.loadChats()
+    await store.selectChat(1)
+
+    return store
+  }
+
+  it('shows what the server is doing and the answer as it is written', async () => {
+    const finish = deferred<void>()
+    let emit: (event: ChatStreamEvent) => void = () => undefined
+    const store = await openChat((_chatId, _input, onEvent) => {
+      emit = onEvent
+
+      return finish.promise
+    })
+
+    const sending = store.sendMessage({ content: 'Покажи продажи' })
+    emit({ type: 'status', label: 'Читаю данные из 1С…' })
+    expect(store.getSnapshot().sending).toMatchObject({ status: 'sending', label: 'Читаю данные из 1С…', answer: '' })
+
+    emit({ type: 'delta', text: 'Выручка ' })
+    emit({ type: 'delta', text: 'выросла.' })
+    expect(store.getSnapshot().sending).toMatchObject({ answer: 'Выручка выросла.' })
+
+    emit({ type: 'reset' })
+    expect(store.getSnapshot().sending).toMatchObject({ answer: '' })
+
+    finish.resolve()
+    await sending
+    expect(store.getSnapshot().sending).toEqual({ status: 'idle' })
+  })
+
+  it('refreshes the history when the answer is complete, ignoring the message event itself', async () => {
+    const listMessages = vi.fn().mockResolvedValueOnce([userMessage]).mockResolvedValueOnce([userMessage, userMessage, assistantMessage])
+    const store = createChatStore(gateway({
+      listMessages,
+      streamMessage: vi.fn().mockImplementation(async (_chatId, _input, onEvent) => {
+        onEvent({ type: 'delta', text: 'Готово' })
+        onEvent({ type: 'message', message: assistantMessage })
+      }),
+    }))
+    await store.loadChats()
+    await store.selectChat(1)
+
+    await store.sendMessage({ content: 'Покажи продажи' })
+
+    expect(listMessages).toHaveBeenCalledTimes(2)
+    expect(store.getSnapshot().messages).toMatchObject({ status: 'success', items: [userMessage, userMessage, assistantMessage] })
+  })
+
+  it('keeps an unknown request as such when the stream breaks after the answer began', async () => {
+    const error = new ApiError('Не удалось получить ответ.', { kind: 'http', status: 502, code: 'message_request_unknown' })
+    const store = await openChat(vi.fn().mockImplementation(async (_chatId, _input, onEvent) => {
+      onEvent({ type: 'delta', text: 'Выруч' })
+      throw error
+    }))
+
+    await store.sendMessage({ content: 'Покажи продажи' })
+
+    expect(store.getSnapshot().sending).toMatchObject({ status: 'error', operationStatus: 'unknown' })
   })
 })

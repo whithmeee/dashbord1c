@@ -20,6 +20,8 @@ export type ChatSendingState =
       readonly requestId: string
       readonly content: string
       readonly baseline: number
+      readonly label?: string
+      readonly answer: string
     }
   | {
       readonly status: 'error'

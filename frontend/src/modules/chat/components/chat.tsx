@@ -47,7 +47,8 @@ export function Chat({ controller }: ChatProps) {
                 messages={controller.messages}
                 status={controller.chatState.messages.status}
                 error={controller.chatState.messages.status === 'error' ? controller.chatState.messages.error : undefined}
-                isSending={controller.isSending}
+                isSending={controller.isThinking}
+                thinkingLabel={controller.thinkingLabel}
                 onRefresh={() => void controller.refreshMessages()}
               />
               <ChatComposer

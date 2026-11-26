@@ -32,7 +32,14 @@ class DeepSeekUsageRecorder
 
     public function recordResponse(DeepSeekUsage $usage, Response $response): void
     {
-        $payload = $response->json();
+        $this->recordPayload($usage, (array) $response->json());
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload  the id, model and usage of a completion, whole or assembled from a stream
+     */
+    public function recordPayload(DeepSeekUsage $usage, array $payload): void
+    {
         $usageData = is_array($payload['usage'] ?? null) ? $payload['usage'] : null;
         $promptTokens = $this->integer($usageData['prompt_tokens'] ?? null);
         $completionTokens = $this->integer($usageData['completion_tokens'] ?? null);

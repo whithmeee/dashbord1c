@@ -1,6 +1,7 @@
 import { buildApiUrl, resolveApiBaseUrl } from './api-config'
 import { ApiError, createHttpError } from './api-error'
 import { CsrfManager, readBrowserCookie, type CookieReader } from './csrf'
+import { readServerEvents, type ServerEvent } from './server-events'
 
 export type RequestOptions = {
   signal?: AbortSignal
@@ -11,6 +12,7 @@ export type ApiClient = {
   get<Response>(path: string, options?: RequestOptions): Promise<Response>
   post<Response>(path: string, body?: unknown, options?: RequestOptions): Promise<Response>
   postForm<Response>(path: string, body: FormData, options?: RequestOptions): Promise<Response>
+  postStream(path: string, body: unknown, onEvent: (event: ServerEvent) => void, options?: RequestOptions): Promise<void>
   patch<Response>(path: string, body?: unknown, options?: RequestOptions): Promise<Response>
   delete<Response = undefined>(path: string, options?: RequestOptions): Promise<Response>
 }
@@ -34,6 +36,21 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     readCookie: options.readCookie ?? readBrowserCookie,
   })
 
+  async function withCsrf<Result>(
+    requestOptions: RequestOptions,
+    run: (csrfToken: string) => Promise<Result>,
+  ): Promise<Result> {
+    try {
+      return await run(await csrf.token(requestOptions.signal))
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 419) {
+        throw error
+      }
+
+      return run(await csrf.refresh(requestOptions.signal))
+    }
+  }
+
   async function request<Response>(
     method: HttpMethod,
     path: string,
@@ -44,19 +61,37 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       return execute(method, path, body, requestOptions)
     }
 
-    let csrfToken = await csrf.token(requestOptions.signal)
+    return withCsrf(requestOptions, (csrfToken) => execute(method, path, body, requestOptions, csrfToken))
+  }
 
-    try {
-      return await execute(method, path, body, requestOptions, csrfToken)
-    } catch (error) {
-      if (!(error instanceof ApiError) || error.status !== 419) {
-        throw error
+  async function stream(
+    path: string,
+    body: unknown,
+    onEvent: (event: ServerEvent) => void,
+    requestOptions: RequestOptions,
+  ): Promise<void> {
+    const headers = { ...requestOptions.headers, Accept: 'application/json, text/event-stream' }
+
+    await withCsrf(requestOptions, async (csrfToken) => {
+      const response = await send('POST', path, body, { ...requestOptions, headers }, csrfToken)
+      const contentType = response.headers.get('content-type') ?? ''
+
+      if (!contentType.includes('text/event-stream')) {
+        onEvent({ event: 'message', data: await response.json() })
+
+        return
       }
 
-      csrfToken = await csrf.refresh(requestOptions.signal)
+      try {
+        await readServerEvents(response.body ?? new ReadableStream({ start: (controller) => controller.close() }), onEvent)
+      } catch (error) {
+        if (requestOptions.signal?.aborted || error instanceof ApiError) {
+          throw error
+        }
 
-      return execute(method, path, body, requestOptions, csrfToken)
-    }
+        throw ApiError.network(error)
+      }
+    })
   }
 
   async function execute<Response>(
@@ -66,6 +101,16 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     requestOptions: RequestOptions,
     csrfToken?: string,
   ): Promise<Response> {
+    return readResponse<Response>(await send(method, path, body, requestOptions, csrfToken))
+  }
+
+  async function send(
+    method: HttpMethod,
+    path: string,
+    body: unknown,
+    requestOptions: RequestOptions,
+    csrfToken?: string,
+  ): Promise<globalThis.Response> {
     const headers: Record<string, string> = { Accept: 'application/json', ...requestOptions.headers }
     const init: RequestInit = {
       credentials: 'include',
@@ -101,7 +146,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       throw await createHttpError(response)
     }
 
-    return readResponse<Response>(response)
+    return response
   }
 
   return {
@@ -111,6 +156,8 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       request('POST', path, body, requestOptions),
     postForm: (path, body, requestOptions = {}) =>
       request('POST', path, body, requestOptions),
+    postStream: (path, body, onEvent, requestOptions = {}) =>
+      stream(path, body, onEvent, requestOptions),
     patch: (path, body, requestOptions = {}) =>
       request('PATCH', path, body, requestOptions),
     delete: (path, requestOptions = {}) =>

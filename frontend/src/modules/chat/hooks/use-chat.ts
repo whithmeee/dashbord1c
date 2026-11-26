@@ -92,9 +92,11 @@ export function useChat(enabled = true) {
     await chatStore.createChat({ integrationId: selectedIntegrationId })
   }, [selectedIntegrationId])
 
+  const streamedLength = chatState.sending.status === 'sending' ? chatState.sending.answer.length : 0
+
   useEffect(() => {
-    conversationEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [chatState.messages, chatState.sending.status])
+    conversationEndRef.current?.scrollIntoView({ behavior: streamedLength > 0 ? 'auto' : 'smooth' })
+  }, [chatState.messages, chatState.sending.status, streamedLength])
 
   return {
     chatState,
@@ -116,6 +118,8 @@ export function useChat(enabled = true) {
     setDraft,
     isSendDisabled: (!chatState.selectedChatId && selectedIntegrationId === undefined) || chatState.sending.status === 'sending' || prepareChatDraft(draft).kind === 'empty',
     isSending: chatState.sending.status === 'sending',
+    isThinking: chatState.sending.status === 'sending' && chatState.sending.answer === '',
+    thinkingLabel: chatState.sending.status === 'sending' ? chatState.sending.label : undefined,
     submitMessage,
     submitMessageFromKeyboard,
   }
