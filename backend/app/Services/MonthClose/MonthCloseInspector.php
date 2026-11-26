@@ -40,6 +40,7 @@ class MonthCloseInspector
         private readonly OneCSchemaIndex $schemaIndex,
         private readonly MonthCloseRules $rules,
         private readonly MonthCloseTurnover $turnover,
+        private readonly MonthCloseInvoices $invoices,
     ) {}
 
     public function inspect(Integration $integration, CarbonImmutable $month): array
@@ -52,17 +53,23 @@ class MonthCloseInspector
         }
 
         $sources = $this->turnover->sources($schema, $entities);
+        $invoiceSource = $this->invoices->source($schema, $entities);
         $turnoverRows = [];
+        $documents = [];
         $total = 0;
         $issues = [];
         $flagged = [];
 
         foreach ($entities as $entity => $label) {
-            $extra = $sources[$entity]['fields'] ?? [];
+            $extra = array_values(array_unique([
+                ...($sources[$entity]['fields'] ?? []),
+                ...($invoiceSource === null ? [] : $this->invoices->extraFields($invoiceSource, $entity)),
+            ]));
             $rows = $this->documents($client, $entity, array_keys($schema[$entity]), $month, $extra);
             if ($extra !== []) {
                 $turnoverRows[$entity] = $rows;
             }
+            $documents[$entity] = $rows;
             $total += count($rows);
 
             foreach ($this->rules->analyze($rows) as $found) {
@@ -78,6 +85,18 @@ class MonthCloseInspector
             $issues = [...$issues, ...$turnover['issues']];
             foreach ($turnover['flagged'] as $entity => $keys) {
                 $flagged[$entity] = ($flagged[$entity] ?? []) + $keys;
+            }
+        }
+        if ($invoiceSource !== null) {
+            $missing = $this->invoices->missing($client, $invoiceSource, $documents, $month);
+            if ($missing !== null) {
+                $definitions[MonthCloseInvoices::CHECK] = MonthCloseInvoices::DEFINITION;
+            }
+            foreach ($missing ?? [] as $entity => $rows) {
+                foreach ($rows as $row) {
+                    $flagged[$entity][$row['Ref_Key']] = true;
+                    $issues[] = $this->describe(['check' => MonthCloseInvoices::CHECK, 'row' => $row, 'message' => 'Для проведённого документа нет счёта-фактуры.'], $entity, $entities[$entity]);
+                }
             }
         }
         $flaggedTotal = array_sum(array_map('count', $flagged));
