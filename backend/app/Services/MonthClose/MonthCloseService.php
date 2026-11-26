@@ -3,6 +3,7 @@
 namespace App\Services\MonthClose;
 
 use App\Models\Integration;
+use App\Services\OneCClient;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 
@@ -12,7 +13,10 @@ class MonthCloseService
 
     private const DETAILS_LIMIT = 200;
 
-    public function __construct(private readonly MonthCloseInspector $inspector) {}
+    public function __construct(
+        private readonly MonthCloseInspector $inspector,
+        private readonly MonthCloseTurnoverLabels $turnoverLabels,
+    ) {}
 
     public function summary(Integration $integration, string $month, bool $refresh): array
     {
@@ -24,21 +28,26 @@ class MonthCloseService
 
     public function details(Integration $integration, string $month, string $check): array
     {
+        $snapshot = $this->snapshot($integration, $month, false);
+        abort_unless(in_array($check, array_column($snapshot['checks'], 'key'), true), 404);
+
         $items = array_values(array_filter(
-            $this->snapshot($integration, $month, false)['issues'],
+            $snapshot['issues'],
             fn (array $issue): bool => $issue['check'] === $check,
         ));
+
+        $limited = array_slice($items, 0, self::DETAILS_LIMIT);
 
         return [
             'check' => $check,
             'total' => count($items),
-            'items' => array_slice($items, 0, self::DETAILS_LIMIT),
+            'items' => $check === MonthCloseTurnover::CHECK ? $this->turnoverLabels->describe(new OneCClient($integration), $limited) : $limited,
         ];
     }
 
     private function snapshot(Integration $integration, string $month, bool $refresh): array
     {
-        $key = $integration->onecCacheKey("month-close:{$month}");
+        $key = $integration->onecCacheKey("month-close:v2:{$month}");
 
         if ($refresh) {
             Cache::forget($key);

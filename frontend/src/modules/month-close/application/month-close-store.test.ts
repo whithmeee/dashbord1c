@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../../shared/api'
 import type { MonthCloseDetails, MonthCloseSummary } from '../domain/month-close'
+import { mapMonthCloseDetails } from '../domain/month-close-mapper'
+import { monthCloseTurnoverResponse } from '../testing/month-close-fixture'
 import { createMonthCloseStore, type MonthCloseGateway } from './month-close-store'
 
 const summary = { integrationId: 7, month: '2026-10', readiness: 80 } as MonthCloseSummary
@@ -26,6 +28,18 @@ describe('month close store', () => {
     expect(source.summary).toHaveBeenNthCalledWith(1, 7, '2026-10', false, expect.any(Object))
     expect(source.summary).toHaveBeenNthCalledWith(2, 7, '2026-10', true, expect.any(Object))
     expect(store.getSnapshot()).toMatchObject({ status: 'success', summary, details: { status: 'success', value: details } })
+  })
+
+  it('opens turnover details for the selected integration and month', async () => {
+    const turnover = mapMonthCloseDetails(monthCloseTurnoverResponse)
+    const source = gateway({ details: vi.fn().mockResolvedValue(turnover) })
+    const store = createMonthCloseStore(source, { expireSession: vi.fn() })
+
+    await store.load(7, '2026-10')
+    await store.openCheck('unpaid_sales')
+
+    expect(source.details).toHaveBeenCalledWith(7, '2026-10', 'unpaid_sales', expect.any(Object))
+    expect(store.getSnapshot()).toMatchObject({ details: { status: 'success', value: turnover } })
   })
 
   it('expires a 401 session and ignores a stale response after reset', async () => {

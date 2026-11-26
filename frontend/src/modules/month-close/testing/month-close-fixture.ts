@@ -13,6 +13,23 @@ export const monthCloseSummaryResponse = {
   ],
 }
 
+export const monthCloseTurnoverResponse = {
+  check: 'unpaid_sales',
+  total: 1,
+  items: [{
+    check: 'unpaid_sales',
+    organization_key: 'organization-1',
+    organization: 'ООО Север',
+    counterparty_key: 'customer-1',
+    counterparty: 'ООО Поставки',
+    currency_key: 'currency-1',
+    currency: 'USD',
+    shipped: 800,
+    paid: 100,
+    difference: 700,
+  }],
+}
+
 export const monthCloseDetailsResponse = {
   check: 'unposted',
   total: 1,

@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\MonthCloseRequest;
 use App\Services\MonthClose\MonthCloseRules;
 use App\Services\MonthClose\MonthCloseService;
+use App\Services\MonthClose\MonthCloseTurnover;
 use Illuminate\Http\JsonResponse;
 
 class MonthCloseController extends Controller
@@ -25,7 +26,7 @@ class MonthCloseController extends Controller
 
     public function details(MonthCloseRequest $request, string $check): JsonResponse
     {
-        abort_unless(isset(MonthCloseRules::CHECKS[$check]), 404);
+        abort_unless(isset(MonthCloseRules::CHECKS[$check]) || $check === MonthCloseTurnover::CHECK, 404);
 
         return $this->respond($request, fn ($integration): array => $this->service->details(
             $integration,

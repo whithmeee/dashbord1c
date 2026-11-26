@@ -1,4 +1,4 @@
-import type { MonthCloseCheck, MonthCloseCheckStatus, MonthCloseDetails, MonthCloseIssue, MonthCloseSummary } from './month-close'
+import { UNPAID_SALES_CHECK, type MonthCloseCheck, type MonthCloseCheckStatus, type MonthCloseDetails, type MonthCloseIssue, type MonthCloseSummary } from './month-close'
 
 const statuses = ['ok', 'warning', 'critical'] as const
 
@@ -38,8 +38,23 @@ function mapCheck(value: unknown, index: number): MonthCloseCheck {
 function mapIssue(value: unknown, index: number): MonthCloseIssue {
   const path = `monthCloseDetails.items.${index}`
   const source = record(value, path)
+  const check = text(source.check, `${path}.check`)
+  if (check === UNPAID_SALES_CHECK) {
+    return {
+      check,
+      organizationKey: text(source.organization_key, `${path}.organization_key`),
+      organization: text(source.organization, `${path}.organization`),
+      counterpartyKey: text(source.counterparty_key, `${path}.counterparty_key`),
+      counterparty: text(source.counterparty, `${path}.counterparty`),
+      currencyKey: text(source.currency_key, `${path}.currency_key`),
+      currency: text(source.currency, `${path}.currency`),
+      shipped: finiteNumber(source.shipped, `${path}.shipped`),
+      paid: finiteNumber(source.paid, `${path}.paid`),
+      difference: finiteNumber(source.difference, `${path}.difference`),
+    }
+  }
   return {
-    check: text(source.check, `${path}.check`),
+    check,
     entity: text(source.entity, `${path}.entity`),
     entityLabel: text(source.entity_label, `${path}.entity_label`),
     refKey: text(source.ref_key, `${path}.ref_key`),
@@ -75,7 +90,10 @@ function integer(value: unknown, path: string): number {
 }
 
 function nullableNumber(value: unknown, path: string): number | null {
-  if (value === null) return null
+  return value === null ? null : finiteNumber(value, path)
+}
+
+function finiteNumber(value: unknown, path: string): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) throw invalid(`${path} must be a number`)
   return value
 }

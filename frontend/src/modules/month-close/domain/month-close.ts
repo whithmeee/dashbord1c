@@ -1,3 +1,5 @@
+export const UNPAID_SALES_CHECK = 'unpaid_sales'
+
 export type MonthCloseCheckStatus = 'ok' | 'warning' | 'critical'
 
 export type MonthCloseCheck = {
@@ -17,7 +19,7 @@ export type MonthCloseSummary = {
   readonly checks: readonly MonthCloseCheck[]
 }
 
-export type MonthCloseIssue = {
+export type MonthCloseDocumentIssue = {
   readonly check: string
   readonly entity: string
   readonly entityLabel: string
@@ -27,6 +29,21 @@ export type MonthCloseIssue = {
   readonly amount: number | null
   readonly message: string
 }
+
+export type MonthCloseTurnoverIssue = {
+  readonly check: typeof UNPAID_SALES_CHECK
+  readonly organizationKey: string
+  readonly organization: string
+  readonly counterpartyKey: string
+  readonly counterparty: string
+  readonly currencyKey: string
+  readonly currency: string
+  readonly shipped: number
+  readonly paid: number
+  readonly difference: number
+}
+
+export type MonthCloseIssue = MonthCloseDocumentIssue | MonthCloseTurnoverIssue
 
 export type MonthCloseDetails = {
   readonly check: string

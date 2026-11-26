@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { monthCloseDetailsResponse, monthCloseSummaryResponse } from '../testing/month-close-fixture'
+import { monthCloseDetailsResponse, monthCloseSummaryResponse, monthCloseTurnoverResponse } from '../testing/month-close-fixture'
 import { mapMonthCloseDetails, mapMonthCloseSummary } from './month-close-mapper'
 
 describe('month close mapper', () => {
@@ -23,6 +23,22 @@ describe('month close mapper', () => {
       total: 1,
       items: [{ refKey: 'document-1', entityLabel: 'Поступление товаров и услуг', amount: 45630 }],
     })
+  })
+
+  it('maps monthly turnover by organization, counterparty and currency', () => {
+    const details = mapMonthCloseDetails(monthCloseTurnoverResponse)
+    expect(details.items).toEqual([{
+      check: 'unpaid_sales',
+      organizationKey: 'organization-1',
+      organization: 'ООО Север',
+      counterpartyKey: 'customer-1',
+      counterparty: 'ООО Поставки',
+      currencyKey: 'currency-1',
+      currency: 'USD',
+      shipped: 800,
+      paid: 100,
+      difference: 700,
+    }])
   })
 
   it('rejects invalid required fields', () => {

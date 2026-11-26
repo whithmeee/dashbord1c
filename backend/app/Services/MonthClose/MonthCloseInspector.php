@@ -39,6 +39,7 @@ class MonthCloseInspector
     public function __construct(
         private readonly OneCSchemaIndex $schemaIndex,
         private readonly MonthCloseRules $rules,
+        private readonly MonthCloseTurnover $turnover,
     ) {}
 
     public function inspect(Integration $integration, CarbonImmutable $month): array
@@ -50,12 +51,18 @@ class MonthCloseInspector
             throw new OneCRejectedException('В публикации OData нет документов, необходимых для проверки закрытия месяца.');
         }
 
+        $sources = $this->turnover->sources($schema, $entities);
+        $turnoverRows = [];
         $total = 0;
         $issues = [];
         $flagged = [];
 
         foreach ($entities as $entity => $label) {
-            $rows = $this->documents($client, $entity, array_keys($schema[$entity]), $month);
+            $extra = $sources[$entity]['fields'] ?? [];
+            $rows = $this->documents($client, $entity, array_keys($schema[$entity]), $month, $extra);
+            if ($extra !== []) {
+                $turnoverRows[$entity] = $rows;
+            }
             $total += count($rows);
 
             foreach ($this->rules->analyze($rows) as $found) {
@@ -64,6 +71,15 @@ class MonthCloseInspector
             }
         }
 
+        $definitions = MonthCloseRules::CHECKS;
+        if ($sources !== []) {
+            $turnover = $this->turnover->analyze($sources, $turnoverRows);
+            $definitions[MonthCloseTurnover::CHECK] = MonthCloseTurnover::DEFINITION;
+            $issues = [...$issues, ...$turnover['issues']];
+            foreach ($turnover['flagged'] as $entity => $keys) {
+                $flagged[$entity] = ($flagged[$entity] ?? []) + $keys;
+            }
+        }
         $flaggedTotal = array_sum(array_map('count', $flagged));
 
         return [
@@ -73,7 +89,7 @@ class MonthCloseInspector
             'documents_total' => $total,
             'documents_flagged' => $flaggedTotal,
             'readiness' => $total === 0 ? 100 : (int) round(100 * ($total - $flaggedTotal) / $total),
-            'checks' => $this->checks($issues),
+            'checks' => $this->checks($issues, $definitions),
             'issues' => $issues,
         ];
     }
@@ -91,15 +107,15 @@ class MonthCloseInspector
         );
     }
 
-    private function documents(OneCClient $client, string $entity, array $available, CarbonImmutable $month): array
+    private function documents(OneCClient $client, string $entity, array $available, CarbonImmutable $month, array $extra): array
     {
         $from = $month->startOfMonth()->format('Y-m-d\T00:00:00');
         $to = $month->startOfMonth()->addMonth()->format('Y-m-d\T00:00:00');
 
         return $client->fetchAll($entity, [
             '$filter' => "Date ge datetime'{$from}' and Date lt datetime'{$to}' and DeletionMark eq false",
-            '$select' => implode(',', array_values(array_intersect(self::FIELDS, $available))),
-        ], (int) config('services.onec.query_max_pages'));
+            '$select' => implode(',', array_intersect(array_unique([...self::FIELDS, ...$extra]), $available)),
+        ] + ($extra === [] ? [] : ['$orderby' => 'Ref_Key']), (int) config('services.onec.query_max_pages'));
     }
 
     private function describe(array $found, string $entity, string $label): array
@@ -116,12 +132,12 @@ class MonthCloseInspector
         ];
     }
 
-    private function checks(array $issues): array
+    private function checks(array $issues, array $definitions): array
     {
         $counts = array_count_values(array_column($issues, 'check'));
         $checks = [];
 
-        foreach (MonthCloseRules::CHECKS as $key => $check) {
+        foreach ($definitions as $key => $check) {
             $count = $counts[$key] ?? 0;
             $checks[] = [
                 'key' => $key,
