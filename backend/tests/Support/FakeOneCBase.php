@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
 class FakeOneCBase
@@ -47,6 +48,22 @@ XML;
 
     /**
      * @param  list<array<string, mixed>>  $documents
+     * @return list<array<string, mixed>> the rows whose Date falls into the period of the request, if it has one
+     */
+    private static function withinPeriod(array $documents, string $url): array
+    {
+        if (preg_match("/Date ge datetime'([^']+)' and Date le datetime'([^']+)'/u", $url, $period) !== 1) {
+            return $documents;
+        }
+
+        return array_values(array_filter(
+            $documents,
+            fn (array $row): bool => ! isset($row['Date']) || ($row['Date'] >= $period[1] && $row['Date'] <= $period[2]),
+        ));
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $documents
      * @return array<string, mixed>
      */
     public static function responses(array $documents = []): array
@@ -61,7 +78,7 @@ XML;
                 ['Ref_Key' => 'cur-rub', 'Description' => 'руб.'],
                 ['Ref_Key' => 'cur-usd', 'Description' => 'USD'],
             ]]),
-            '*Document_*' => Http::response(['value' => $documents]),
+            '*Document_*' => fn (Request $request) => Http::response(['value' => self::withinPeriod($documents, urldecode($request->url()))]),
         ];
     }
 }

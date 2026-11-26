@@ -30,6 +30,45 @@ final class OneCQueryPlan
         public readonly ?string $currencyField,
     ) {}
 
+    public function withPeriod(CarbonImmutable $from, CarbonImmutable $to): self
+    {
+        return new self(
+            entity: $this->entity,
+            isDocument: $this->isDocument,
+            dateField: $this->dateField,
+            from: $from,
+            to: $to,
+            filters: $this->filters,
+            fields: $this->fields,
+            groupBy: $this->groupBy,
+            metrics: $this->metrics,
+            orderBy: $this->orderBy,
+            limit: $this->limit,
+            references: $this->references,
+            currencyField: $this->currencyField,
+        );
+    }
+
+    /**
+     * A long period is read month by month: 1C answers deep pages of one big selection ever slower.
+     *
+     * @return list<self>
+     */
+    public function monthWindows(): array
+    {
+        if ($this->from === null || $this->to === null || $this->from->diffInDays($this->to) < 31) {
+            return [$this];
+        }
+
+        $windows = [];
+        for ($start = $this->from; $start->lessThanOrEqualTo($this->to); $start = $end->addDay()) {
+            $end = min($start->endOfMonth()->startOfDay(), $this->to);
+            $windows[] = $this->withPeriod($start, $end);
+        }
+
+        return $windows;
+    }
+
     public function isAggregate(): bool
     {
         return $this->metrics !== [];

@@ -102,6 +102,61 @@ class OneCQueryDatePartTest extends TestCase
         }
     }
 
+    public function test_a_long_period_is_read_month_by_month(): void
+    {
+        $this->fakeSales();
+
+        $this->aggregate(['group_by' => ['Date:month'], 'period' => ['from' => '2026-01-15', 'to' => '2026-03-10']]);
+
+        $this->assertSame([
+            ['2026-01-15', '2026-01-31'],
+            ['2026-02-01', '2026-02-28'],
+            ['2026-03-01', '2026-03-10'],
+        ], $this->requestedWindows());
+    }
+
+    public function test_a_whole_year_is_twelve_windows_and_a_short_period_stays_one(): void
+    {
+        $this->fakeSales();
+        $this->aggregate(['group_by' => ['Date:month']]);
+
+        $windows = $this->requestedWindows();
+        $this->assertCount(12, $windows);
+        $this->assertSame(['2026-01-01', '2026-01-31'], $windows[0]);
+        $this->assertSame(['2026-12-01', '2026-12-31'], $windows[11]);
+
+        $this->fakeSales();
+        $this->aggregate(['group_by' => ['Date:day'], 'period' => ['from' => '2026-02-01', 'to' => '2026-02-28']]);
+
+        $this->assertSame([['2026-02-01', '2026-02-28']], $this->requestedWindows());
+    }
+
+    public function test_rows_of_different_windows_are_not_counted_twice(): void
+    {
+        $this->fakeSales();
+
+        $rows = $this->aggregate(['group_by' => ['Контрагент_Key']])['widget']['rows'];
+
+        $this->assertSame(['Бета' => 1000.0, 'Альфа' => 350.5], array_column($rows, 'sum_СуммаДокумента', 'Контрагент_Key'));
+    }
+
+    /**
+     * @return list<array{0: string, 1: string}> the dates every document request selected
+     */
+    private function requestedWindows(): array
+    {
+        $windows = [];
+        foreach (Http::recorded() as [$request]) {
+            $url = urldecode($request->url());
+            if (str_contains($url, 'Document_РеализацияТоваровУслуг')
+                && preg_match("/Date ge datetime'(\d{4}-\d{2}-\d{2})T00:00:00' and Date le datetime'(\d{4}-\d{2}-\d{2})T23:59:59'/u", $url, $period) === 1) {
+                $windows[] = [$period[1], $period[2]];
+            }
+        }
+
+        return $windows;
+    }
+
     /**
      * @param  array<string, mixed>  $override
      * @return array<string, mixed>
