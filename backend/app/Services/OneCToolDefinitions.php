@@ -58,7 +58,12 @@ class OneCToolDefinitions
                     'description' => 'Поле → значение, либо поле → {"op": eq|ne|gt|ge|lt|le|contains, "value": ...}',
                 ],
                 'fields' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Поля для режима строк, до 12'],
-                'group_by' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Поля группировки, до 3'],
+                'group_by' => [
+                    'type' => 'array',
+                    'items' => ['type' => 'string'],
+                    'description' => 'Поля группировки, до 3. Для динамики по времени добавь к полю даты часть: '
+                        .'Period:month, Date:quarter, Period:year или Period:day. Один запрос на весь период вместо запроса на каждый месяц.',
+                ],
                 'metrics' => [
                     'type' => 'array',
                     'description' => 'Метрики, до 5',

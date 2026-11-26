@@ -31,7 +31,7 @@ class OneCQueryTool
         $options = $this->options($plan, $types);
 
         if ($plan->isAggregate()) {
-            $fetched = $client->fetchAll($plan->entity, $options, (int) config('services.onec.query_max_pages'));
+            $fetched = $client->fetchAll($plan->entity, $options, (int) config('services.onec.query_aggregate_max_pages'));
             $rows = $this->aggregator->run($plan, $fetched);
             $columns = $plan->groupBy;
         } else {

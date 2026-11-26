@@ -17,7 +17,7 @@ class OneCAggregator
         $groups = [];
 
         foreach ($rows as $row) {
-            $values = array_map(fn (string $field): mixed => $row[$field] ?? null, $plan->groupBy);
+            $values = array_map(fn (string $key): mixed => $this->groupValue($row, $key), $plan->groupBy);
             $key = (string) json_encode($values);
             $groups[$key] ??= ['values' => $values, 'rows' => []];
             $groups[$key]['rows'][] = $row;
@@ -70,6 +70,30 @@ class OneCAggregator
         };
 
         return round($result / self::SCALE, 4);
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     */
+    private function groupValue(array $row, string $key): mixed
+    {
+        [$field, $part] = OneCQueryPlan::splitGroupKey($key);
+        $value = $row[$field] ?? null;
+
+        if ($part === null) {
+            return $value;
+        }
+
+        if (! is_string($value) || preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $value, $date) !== 1) {
+            return null;
+        }
+
+        return match ($part) {
+            'year' => $date[1],
+            'quarter' => $date[1].'-Q'.(intdiv((int) $date[2] - 1, 3) + 1),
+            'month' => $date[1].'-'.$date[2],
+            default => "{$date[1]}-{$date[2]}-{$date[3]}",
+        };
     }
 
     private function scaled(mixed $value): ?int

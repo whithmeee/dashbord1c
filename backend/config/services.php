@@ -55,6 +55,7 @@ return [
         'page_size' => (int) env('ONEC_PAGE_SIZE', 1000),
         'reference_cache_ttl' => (int) env('ONEC_REFERENCE_CACHE_TTL', 3600),
         'query_max_pages' => (int) env('ONEC_QUERY_MAX_PAGES', 10),
+        'query_aggregate_max_pages' => (int) env('ONEC_QUERY_AGGREGATE_MAX_PAGES', 60),
         'month_close_payment_threshold' => (float) env('ONEC_MONTH_CLOSE_PAYMENT_THRESHOLD', 100),
         'metadata_timeout' => (int) env('ONEC_METADATA_TIMEOUT', 120),
         'schema_cache_ttl' => (int) env('ONEC_SCHEMA_CACHE_TTL', 86400),

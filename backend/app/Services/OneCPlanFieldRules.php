@@ -12,6 +12,8 @@ class OneCPlanFieldRules
 
     private const RAW_FIELDS = 8;
 
+    public const DATE_PARTS = ['year' => 'год', 'quarter' => 'квартал', 'month' => 'месяц', 'day' => 'день'];
+
     /**
      * @param  array<string, string>  $types
      */
@@ -36,6 +38,33 @@ class OneCPlanFieldRules
         foreach ($fields as $field) {
             $this->require((string) $field, $types, $name);
             $result[] = (string) $field;
+        }
+
+        return array_values(array_unique($result));
+    }
+
+    /**
+     * Group keys are plain fields or a date field with a part, for example Period:month.
+     *
+     * @param  array<string, string>  $types
+     * @return list<string>
+     */
+    public function groupBy(mixed $fields, array $types, int $max): array
+    {
+        if (! is_array($fields) || count($fields) > $max) {
+            throw new InvalidArgumentException("group_by должен быть списком не длиннее {$max}.");
+        }
+
+        $result = [];
+        foreach ($fields as $field) {
+            $key = (string) $field;
+            [$base, $part] = OneCQueryPlan::splitGroupKey($key);
+            $this->require($base, $types, 'group_by');
+
+            if ($part !== null && (! isset(self::DATE_PARTS[$part]) || $types[$base] !== 'DateTime')) {
+                throw new InvalidArgumentException('Часть даты в group_by: поле даты и один из вариантов '.implode(', ', array_keys(self::DATE_PARTS)).', например Period:month.');
+            }
+            $result[] = $key;
         }
 
         return array_values(array_unique($result));

@@ -41,7 +41,7 @@ class OneCPlanFactory
             throw new InvalidArgumentException('У табличной части нет даты: добавь filters, например по Ref_Key документа.');
         }
 
-        $groupBy = $this->fieldRules->list($raw['group_by'] ?? [], $types, 3, 'group_by');
+        $groupBy = $this->fieldRules->groupBy($raw['group_by'] ?? [], $types, 3);
         $metrics = $this->fieldRules->metrics($raw['metrics'] ?? [], $types);
         if ($groupBy !== [] && $metrics === []) {
             $metrics = [['field' => null, 'operation' => 'count', 'alias' => 'count']];
@@ -153,7 +153,7 @@ class OneCPlanFactory
         $allowed = [...$groupBy, ...array_column($metrics, 'alias'), ...$fields];
 
         if (! is_array($order)) {
-            return $metrics === [] ? null : ['key' => $metrics[0]['alias'], 'direction' => 'desc'];
+            return $metrics === [] ? null : $this->defaultOrder($groupBy, $metrics);
         }
 
         $key = (string) ($order['field'] ?? '');
@@ -162,6 +162,22 @@ class OneCPlanFactory
         }
 
         return ['key' => $key, 'direction' => ($order['direction'] ?? 'desc') === 'asc' ? 'asc' : 'desc'];
+    }
+
+    /**
+     * Periods come out in chronological order; everything else, by the first metric from the biggest.
+     *
+     * @param  list<string>  $groupBy
+     * @param  list<array{field: ?string, operation: string, alias: string}>  $metrics
+     * @return array{key: string, direction: string}
+     */
+    private function defaultOrder(array $groupBy, array $metrics): array
+    {
+        $period = collect($groupBy)->first(fn (string $key): bool => OneCQueryPlan::splitGroupKey($key)[1] !== null);
+
+        return $period === null
+            ? ['key' => $metrics[0]['alias'], 'direction' => 'desc']
+            : ['key' => $period, 'direction' => 'asc'];
     }
 
     /**

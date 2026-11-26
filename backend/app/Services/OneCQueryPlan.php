@@ -46,6 +46,18 @@ final class OneCQueryPlan
 
         $metricFields = array_filter(array_column($this->metrics, 'field'));
 
-        return array_values(array_unique([...$this->groupBy, ...$metricFields]));
+        $groupFields = array_map(fn (string $key): string => self::splitGroupKey($key)[0], $this->groupBy);
+
+        return array_values(array_unique([...$groupFields, ...$metricFields]));
+    }
+
+    /**
+     * @return array{0: string, 1: ?string} the field and the date part of a group key
+     */
+    public static function splitGroupKey(string $key): array
+    {
+        [$field, $part] = array_pad(explode(':', $key, 2), 2, null);
+
+        return [$field, $part];
     }
 }

@@ -35,7 +35,7 @@ class OneCQueryWidget
         $keys = $plan->isAggregate() ? $plan->groupBy : $plan->fields;
         $columns = array_map(fn (string $key): array => [
             'key' => $key,
-            'label' => $key === $plan->currencyField ? 'Валюта' : preg_replace('/_Key$/u', '', $key),
+            'label' => $this->label($plan, $key),
             'type' => 'string',
         ], $keys);
 
@@ -44,6 +44,17 @@ class OneCQueryWidget
         }
 
         return $columns;
+    }
+
+    private function label(OneCQueryPlan $plan, string $key): string
+    {
+        [$field, $part] = OneCQueryPlan::splitGroupKey($key);
+
+        return match (true) {
+            $key === $plan->currencyField => 'Валюта',
+            $part !== null => $field.' ('.(OneCPlanFieldRules::DATE_PARTS[$part] ?? $part).')',
+            default => (string) preg_replace('/_Key$/u', '', $key),
+        };
     }
 
     /**
