@@ -113,7 +113,7 @@ class DraftValidator
             if ($item['match'] === 'missing') {
                 $issues[] = $this->error("items.{$index}", "Позиция {$number} «{$item['name']}» не найдена в номенклатуре 1С. Нажмите «Создать номенклатуру» или добавьте её в справочник в 1С и повторите проверку.");
             } elseif ($item['match'] === CatalogLookup::AMBIGUOUS) {
-                $issues[] = $this->error("items.{$index}", "Позиция {$number} «{$item['name']}»: в номенклатуре 1С найдено несколько записей с таким названием (дубли). Выберите нужную в таблице позиций.");
+                $issues[] = $this->error("items.{$index}", "Позиция {$number} «{$item['name']}»: в номенклатуре 1С найдено несколько подходящих карточек. Выберите нужную в таблице позиций.");
             } elseif ($item['match'] === 'matched') {
                 $issues[] = ['level' => 'warning', 'field' => "items.{$index}", 'message' => "Позиция {$number} подобрана по неполному совпадению, проверьте."];
             }

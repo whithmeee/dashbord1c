@@ -90,11 +90,19 @@ class DocumentResolver
             return ['ref_key' => $exact[0]['Ref_Key'], 'match' => 'found'];
         }
 
-        $similar = $this->catalog->rows($client, 'Catalog_Номенклатура', "substringof({$literal},Description) eq true and DeletionMark eq false");
+        $similar = $this->catalog->rows(
+            $client,
+            'Catalog_Номенклатура',
+            "substringof({$literal},Description) eq true and DeletionMark eq false",
+            self::CANDIDATE_LIMIT,
+            'Ref_Key,Description,Code',
+        );
 
-        return count($similar) === 1
-            ? ['ref_key' => $similar[0]['Ref_Key'], 'match' => 'matched']
-            : ['ref_key' => null, 'match' => 'missing'];
+        return match (count($similar)) {
+            0 => ['ref_key' => null, 'match' => 'missing'],
+            1 => ['ref_key' => $similar[0]['Ref_Key'], 'match' => 'matched'],
+            default => $this->catalog->pick($similar, $chosenKey, fn (array $row): array => $this->described($row, $this->nomenclatureDetails($row))),
+        };
     }
 
     private function described(array $row, string $details): array

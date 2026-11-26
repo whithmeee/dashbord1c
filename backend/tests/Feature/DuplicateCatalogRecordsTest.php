@@ -53,6 +53,28 @@ class DuplicateCatalogRecordsTest extends TestCase
         $this->assertContains('items.0', $this->errorFields($response));
     }
 
+    public function test_multiple_substring_matches_are_offered_and_the_chosen_card_is_linked(): void
+    {
+        $matches = [
+            ['Ref_Key' => 'item-barcode', 'Description' => 'ШТРИХ-КОД Болт М8', 'Code' => '00001'],
+            ['Ref_Key' => 'item-package', 'Description' => 'УПАКОВКА Болт М8', 'Code' => '00002'],
+            ['Ref_Key' => 'item-stock', 'Description' => 'Болт М8 оцинкованный', 'Code' => '00003'],
+        ];
+        $created = $this->upload($matches, [])->assertAccepted()
+            ->assertJsonPath('data.items.0.match', 'ambiguous')
+            ->assertJsonPath('data.items.0.ref_key', null)
+            ->assertJsonPath('data.items.0.candidates.2', ['key' => 'item-stock', 'name' => 'Болт М8 оцинкованный', 'details' => 'код 00003'])
+            ->json();
+
+        $data = $created['data'];
+        $data['items'][0]['chosen_key'] = 'item-stock';
+
+        $this->patchJson("/api/documents/{$created['id']}", ['data' => $data])
+            ->assertOk()
+            ->assertJsonPath('data.items.0.ref_key', 'item-stock')
+            ->assertJsonMissingPath('data.items.0.candidates');
+    }
+
     public function test_the_chosen_item_is_linked_and_written(): void
     {
         $created = $this->upload(self::ITEMS, [])->json();
