@@ -11,6 +11,7 @@ import { authSessionStore } from '../../auth/react/auth-runtime'
 import { integrationsStore, resetIntegrations } from '../../integrations/integrations-runtime'
 import type { IntegrationsState } from '../../integrations/application/integrations-store'
 import { chatStore } from '../chat-runtime'
+import { getSelectedSendFailure } from '../application/chat-send-failure'
 import type { ChatState } from '../application/chat-store'
 import { mapChatStateToView, prepareChatDraft } from '../model/chat-view-model'
 import type { ChatMessage } from '../model/chat-message'
@@ -72,8 +73,8 @@ export function useChat(enabled = true) {
     }
 
     await chatStore.sendMessage({ content: decision.text })
-    const { sending } = chatStore.getSnapshot()
-    if (sending.status === 'error' && sending.operationStatus === undefined) restoreDraft()
+    const failure = getSelectedSendFailure(chatStore.getSnapshot())
+    if (failure && failure.operationStatus === undefined && !failure.retry) restoreDraft()
   }, [draft, selectedIntegrationId])
 
   const submitMessage = useCallback((event: FormEvent<HTMLFormElement>) => {
@@ -112,6 +113,8 @@ export function useChat(enabled = true) {
     renameChat: chatStore.updateChat,
     deleteChat: chatStore.deleteChat,
     refreshMessages: chatStore.refreshMessages,
+    sendFailure: getSelectedSendFailure(chatState),
+    retryMessage: chatStore.retryMessage,
     checkMessageRequest: chatStore.checkMessageRequest,
     conversationEndRef,
     draft,

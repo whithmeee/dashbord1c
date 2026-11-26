@@ -8,6 +8,12 @@ export type ChatStreamEvent =
   | { readonly type: 'reset' }
   | { readonly type: 'message'; readonly message: ChatMessage }
 
+export class ChatStreamFailure extends ApiError {
+  constructor(message: string) {
+    super(message, { kind: 'http', status: 502, code: 'message_request_unknown' })
+  }
+}
+
 export function mapChatStreamEvent(event: ServerEvent): ChatStreamEvent | undefined {
   const data = isRecord(event.data) ? event.data : {}
 
@@ -28,7 +34,12 @@ export function mapChatStreamEvent(event: ServerEvent): ChatStreamEvent | undefi
 }
 
 function streamError(data: Record<string, unknown>): ApiError {
-  return new ApiError(typeof data.message === 'string' ? data.message : 'Не удалось получить ответ.', {
+  const message = typeof data.message === 'string' ? data.message : 'Не удалось получить ответ.'
+  if (data.code === 'message_request_unknown') {
+    return new ChatStreamFailure(message)
+  }
+
+  return new ApiError(message, {
     kind: 'http',
     status: 502,
     code: typeof data.code === 'string' ? data.code : 'message_request_unknown',

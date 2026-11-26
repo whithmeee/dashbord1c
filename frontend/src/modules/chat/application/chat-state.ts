@@ -13,6 +13,21 @@ export type ChatMessagesState =
   | { readonly status: 'success'; readonly chatId: number; readonly items: readonly ChatMessage[] }
   | { readonly status: 'error'; readonly chatId: number; readonly error: Error }
 
+export type ChatSendAttempt = {
+  readonly chatId: number
+  readonly integrationId?: number
+  readonly requestId: string
+  readonly content: string
+}
+
+export type ChatSendFailure = {
+  readonly status: 'error'
+  readonly attempt: ChatSendAttempt
+  readonly error: Error
+  readonly operationStatus?: 'processing' | 'unknown'
+  readonly retry?: 'replay' | 'restart'
+}
+
 export type ChatSendingState =
   | { readonly status: 'idle' }
   | {
@@ -22,13 +37,9 @@ export type ChatSendingState =
       readonly baseline: number
       readonly label?: string
       readonly answer: string
+      readonly replaying?: boolean
     }
-  | {
-      readonly status: 'error'
-      readonly error: Error
-      readonly requestId?: string
-      readonly operationStatus?: 'processing' | 'unknown'
-    }
+  | ChatSendFailure
 
 export type ChatMutationState =
   | { readonly status: 'idle' }

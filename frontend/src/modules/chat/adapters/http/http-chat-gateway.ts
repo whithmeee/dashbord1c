@@ -1,4 +1,4 @@
-import { api, type ApiClient, type RequestOptions } from '../../../../shared/api'
+import { api, ApiError, type ApiClient, type RequestOptions } from '../../../../shared/api'
 import { mapChat, mapChats, mapMessageRequestStatus, mapMessages } from '../../domain/chat-mapper'
 import { mapChatStreamEvent, type ChatStreamEvent } from '../../domain/chat-stream'
 import type { Chat, ChatMessage, ChatMessageRequestStatus, CreateChatInput, SendMessageInput, UpdateChatInput } from '../../domain/chat'
@@ -36,13 +36,17 @@ export function createHttpChatGateway(client: ApiClient): ChatGateway {
     },
 
     async streamMessage(chatId, input, onEvent, options = {}): Promise<void> {
+      let receivedMessage = false
       await client.postStream(`/api/chats/${chatId}/messages/stream`, input, (event) => {
         const mapped = mapChatStreamEvent(event)
-
-        if (mapped) {
-          onEvent(mapped)
-        }
+        if (!mapped) return
+        if (mapped.type === 'message') receivedMessage = true
+        onEvent(mapped)
       }, options)
+
+      if (!receivedMessage) {
+        throw ApiError.network(new Error('Chat stream ended without a final message'))
+      }
     },
 
     async getMessageRequestStatus(chatId, requestId, options = {}): Promise<ChatMessageRequestStatus> {

@@ -1,8 +1,9 @@
-import type { ApiError } from '../../../shared/api'
+import { ApiError } from '../../../shared/api'
 import type { ChatGateway } from '../adapters/http/http-chat-gateway'
 import type { SendMessageInput } from '../domain/chat'
 import type { ChatStreamEvent } from '../domain/chat-stream'
-import type { ChatState } from './chat-state'
+import { getChatIntegrationId, getSelectedSendFailure, isUnauthorized, normalizeError, sendFailure } from './chat-send-failure'
+import type { ChatSendAttempt, ChatState } from './chat-state'
 
 type SendingContext = {
   getState(): ChatState
@@ -22,13 +23,29 @@ export function createChatSending(gateway: ChatGateway, context: SendingContext)
   let statusController: AbortController | undefined
 
   function sendMessage(input: SendMessageInput): Promise<void> {
-    const chatId = context.getState().selectedChatId
+    const state = context.getState()
+    const chatId = state.selectedChatId
     const content = input.content.trim()
     if (chatId === undefined || !content) return Promise.resolve()
+    return startAttempt({ chatId, content, integrationId: getChatIntegrationId(state, chatId), requestId: createRequestId() })
+  }
+
+  function retryMessage(): Promise<void> {
+    const failure = getSelectedSendFailure(context.getState())
+    if (!failure?.retry) return Promise.resolve()
+    if (failure.retry === 'replay') return startAttempt(failure.attempt, true)
+
+    return startAttempt({ ...failure.attempt, requestId: createRequestId() })
+  }
+
+  function startAttempt(attempt: ChatSendAttempt, replaying = false): Promise<void> {
     if (request) return request
+    cancelStatusCheck()
+    const { chatId, content, requestId } = attempt
     const operationRevision = context.revision()
-    controller = new AbortController()
-    const requestId = createRequestId()
+    const activeController = new AbortController()
+    controller = activeController
+    const isCurrent = () => context.current(operationRevision) && context.getState().selectedChatId === chatId
     const loaded = context.getState().messages
     context.publish({ ...context.getState(), sending: {
       status: 'sending',
@@ -36,38 +53,34 @@ export function createChatSending(gateway: ChatGateway, context: SendingContext)
       content,
       baseline: loaded.status === 'success' ? loaded.items.length : 0,
       answer: '',
+      replaying,
     } })
-    const activeController = controller
     const activeRequest = gateway.streamMessage(chatId, { content }, (event) => {
-      if (context.current(operationRevision)) applyStreamEvent(event)
+      if (isCurrent()) applyStreamEvent(event)
     }, {
       signal: activeController.signal,
       headers: { 'Idempotency-Key': requestId },
     })
       .then(async () => {
-        if (!context.current(operationRevision) || context.getState().selectedChatId !== chatId) return
+        if (!isCurrent()) return
         const loaded = await context.loadMessages(chatId, true)
-        if (context.current(operationRevision) && context.getState().selectedChatId === chatId) {
+        if (isCurrent()) {
           context.publish({
             ...context.getState(),
-            sending: loaded ? { status: 'idle' } : { status: 'error', error: context.messageError(), requestId },
+            sending: loaded ? { status: 'idle' } : { status: 'error', error: context.messageError(), attempt },
           })
         }
       })
       .catch((error: unknown) => {
-        if (!context.current(operationRevision) || activeController.signal.aborted) return
-        if ((error as ApiError | undefined)?.status === 401) {
+        if (!isCurrent() || activeController.signal.aborted) return
+        if (isUnauthorized(error)) {
           context.reset()
           context.session.expireSession()
           return
         }
-        context.publish({ ...context.getState(), sending: {
-          status: 'error',
-          error: normalizeError(error),
-          requestId,
-          operationStatus: operationStatus(error),
-        } })
-        if (operationStatus(error) !== undefined) void context.loadMessages(chatId, true)
+        const failure = sendFailure(attempt, error)
+        context.publish({ ...context.getState(), sending: failure })
+        if (failure.operationStatus !== undefined) void context.loadMessages(chatId, true)
       })
       .finally(() => {
         if (request === activeRequest) {
@@ -90,40 +103,46 @@ export function createChatSending(gateway: ChatGateway, context: SendingContext)
   }
 
   function checkMessageRequest(): Promise<void> {
-    const currentState = context.getState()
-    if (currentState.sending.status !== 'error' || !currentState.sending.requestId) return Promise.resolve()
-    const chatId = currentState.selectedChatId
-    if (chatId === undefined || statusRequest) return statusRequest ?? Promise.resolve()
+    const failure = getSelectedSendFailure(context.getState())
+    if (!failure || request) return Promise.resolve()
+    if (statusRequest) return statusRequest
 
-    const requestId = currentState.sending.requestId
+    const { chatId, requestId } = failure.attempt
     const operationRevision = context.revision()
     const activeController = new AbortController()
     statusController = activeController
+    const isCurrent = () => context.current(operationRevision) && getSelectedSendFailure(context.getState()) === failure
     const activeRequest = gateway.getMessageRequestStatus(chatId, requestId, { signal: activeController.signal })
       .then(async (result) => {
-        if (!context.current(operationRevision) || context.getState().selectedChatId !== chatId) return
+        if (!isCurrent()) return
         if (result.status === 'completed') {
           const loaded = await context.loadMessages(chatId)
-          if (loaded && context.getState().selectedChatId === chatId) {
+          if (loaded && isCurrent()) {
             context.publish({ ...context.getState(), sending: { status: 'idle' } })
           }
           return
         }
 
-        const message = result.status === 'processing' ? 'Запрос ещё выполняется.' : 'Результат запроса неизвестен.'
+        const processing = result.status === 'processing'
         context.publish({
           ...context.getState(),
-          sending: { status: 'error', error: new Error(message), requestId, operationStatus: result.status },
+          sending: {
+            ...failure,
+            error: new Error(processing ? 'Запрос ещё выполняется.' : 'Результат запроса неизвестен.'),
+            operationStatus: result.status,
+            retry: !processing && failure.retry === 'restart' ? 'restart' : undefined,
+          },
         })
       })
       .catch((error: unknown) => {
-        if (activeController.signal.aborted || !context.current(operationRevision) || context.getState().selectedChatId !== chatId) return
+        if (activeController.signal.aborted || !isCurrent()) return
         if (isUnauthorized(error)) {
           context.reset()
           context.session.expireSession()
           return
         }
-        context.publish({ ...context.getState(), sending: { status: 'error', error: normalizeError(error), requestId } })
+        if (error instanceof ApiError && error.status === 404 && failure.retry === 'replay') return
+        context.publish({ ...context.getState(), sending: { ...failure, error: normalizeError(error) } })
       })
       .finally(() => {
         if (statusRequest === activeRequest) {
@@ -135,29 +154,23 @@ export function createChatSending(gateway: ChatGateway, context: SendingContext)
     return activeRequest
   }
 
+  function cancelStatusCheck(): void {
+    statusController?.abort()
+    statusController = undefined
+    statusRequest = undefined
+  }
+
   return {
     sendMessage,
+    retryMessage,
     checkMessageRequest,
     reset: () => {
       controller?.abort()
-      statusController?.abort()
+      request = undefined
+      controller = undefined
+      cancelStatusCheck()
     },
   }
-}
-
-function normalizeError(error: unknown): Error {
-  return error instanceof Error ? error : new Error('Chat request failed')
-}
-
-function operationStatus(error: unknown): 'processing' | 'unknown' | undefined {
-  const apiError = error as ApiError | undefined
-  if (apiError?.code === 'message_request_processing') return 'processing'
-  if (apiError?.code === 'message_request_unknown' || apiError?.kind === 'network' || apiError?.status === 502) return 'unknown'
-  return undefined
-}
-
-function isUnauthorized(error: unknown): boolean {
-  return (error as ApiError | undefined)?.status === 401
 }
 
 function createRequestId(): string {

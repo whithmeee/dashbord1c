@@ -1,4 +1,5 @@
 import { Sparkles } from 'lucide-react'
+import Markdown from 'react-markdown'
 import type { ChatMessage } from '../model/chat-message'
 import { ChatWidgetTable } from './chat-widget-table'
 
@@ -14,7 +15,13 @@ export function AssistantMessage({ message }: AssistantMessageProps) {
       </span>
       <div className="chat-message-content">
         <strong>Ассистент</strong>
-        <p>{message.text}</p>
+        {message.text && (
+          <div className="chat-markdown">
+            <Markdown skipHtml disallowedElements={['img']}>
+              {message.text}
+            </Markdown>
+          </div>
+        )}
         {message.widget && <ChatWidgetTable widget={message.widget} />}
       </div>
     </article>

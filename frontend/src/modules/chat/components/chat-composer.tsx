@@ -10,6 +10,7 @@ type ChatComposerProps = {
   operationStatus?: 'processing' | 'unknown'
   onRefresh: () => void
   onCheckStatus: () => void
+  onRetry?: () => void
   onDraftChange: (draft: string) => void
   onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
@@ -23,6 +24,7 @@ export function ChatComposer({
   operationStatus,
   onRefresh,
   onCheckStatus,
+  onRetry,
   onDraftChange,
   onKeyDown,
   onSubmit,
@@ -31,6 +33,7 @@ export function ChatComposer({
     <footer className="chat-composer-area">
       {sendError && <div className="chat-send-error" role="alert">
         <span>{getChatErrorMessage(sendError)}</span>
+        {onRetry && <button className="chat-retry-button" type="button" onClick={onRetry}>Повторить</button>}
         {operationStatus && <button type="button" onClick={onCheckStatus}>Проверить статус</button>}
         <button type="button" onClick={onRefresh}>Обновить историю</button>
       </div>}

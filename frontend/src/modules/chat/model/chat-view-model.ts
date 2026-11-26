@@ -33,7 +33,9 @@ export function mapChatStateToView(state: Pick<ChatState, 'messages' | 'sending'
     return view
   }
 
-  const pending: ChatMessage[] = [{ id: `pending-${sending.requestId}`, author: 'user', text: sending.content }]
+  const pending: ChatMessage[] = sending.replaying
+    ? []
+    : [{ id: `pending-${sending.requestId}`, author: 'user', text: sending.content }]
 
   if (sending.answer !== '') {
     pending.push({ id: `streaming-${sending.requestId}`, author: 'assistant', text: sending.answer })

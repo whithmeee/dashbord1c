@@ -18,7 +18,7 @@ export type Chat = {
 
 export type ChatMessageRole = 'user' | 'assistant'
 
-export type ChatWidgetColumnType = 'string' | 'integer' | 'money' | 'percent' | (string & {})
+export type ChatWidgetColumnType = 'string' | 'number' | 'integer' | 'money' | 'percent' | (string & {})
 
 export type ChatWidgetColumn = {
   readonly key: string
@@ -31,6 +31,8 @@ export type ChatWidget = {
   readonly columns: readonly ChatWidgetColumn[]
   readonly rows: readonly Record<string, unknown>[]
   readonly totals: Record<string, unknown>
+  readonly rowsTotal?: number
+  readonly note?: string
 }
 
 export type ChatMessage = {

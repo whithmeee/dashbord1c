@@ -102,12 +102,17 @@ function mapWidget(value: unknown): ChatWidget {
   const widget = readRecord(value, 'message.widget')
   const columns = readArray(widget.columns, 'message.widget.columns').map(mapColumn)
   const rows = readArray(widget.rows, 'message.widget.rows').map((row) => readRecord(row, 'message.widget.rows[]'))
+  const total = widget.rows_total
+  const validTotal = typeof total === 'number' && Number.isSafeInteger(total) && total >= rows.length
+  const note = typeof widget.note === 'string' ? widget.note.trim() : ''
 
   return {
     title: readString(widget.title, 'message.widget.title'),
     columns,
     rows,
     totals: readTotals(widget.totals),
+    ...(validTotal ? { rowsTotal: total } : {}),
+    ...(note ? { note } : {}),
   }
 }
 

@@ -11,6 +11,7 @@ import '../styles/chat-dialogs.css'
 import '../styles/chat-motion.css'
 import '../styles/chat-responsive.css'
 import '../styles/chat-widget.css'
+import '../styles/chat-markdown.css'
 import '../styles/chat-thinking.css'
 
 type ChatProps = {
@@ -55,10 +56,11 @@ export function Chat({ controller }: ChatProps) {
                 draft={controller.draft}
                 isSendDisabled={controller.isSendDisabled}
                 isSending={controller.isSending}
-                sendError={controller.chatState.sending.status === 'error' ? controller.chatState.sending.error : undefined}
+                sendError={controller.sendFailure?.error}
                 onRefresh={() => void controller.refreshMessages()}
                 onCheckStatus={() => void controller.checkMessageRequest()}
-                operationStatus={controller.chatState.sending.status === 'error' ? controller.chatState.sending.operationStatus : undefined}
+                operationStatus={controller.sendFailure?.operationStatus}
+                onRetry={controller.sendFailure?.retry ? () => void controller.retryMessage() : undefined}
                 onDraftChange={controller.setDraft}
                 onKeyDown={controller.submitMessageFromKeyboard}
                 onSubmit={controller.submitMessage}

@@ -86,6 +86,17 @@ describe('createHttpChatGateway', () => {
     })
   })
 
+  it('treats a stream that ends before the final message as an interrupted send', async () => {
+    const postStream = vi.fn().mockImplementation(async (_path, _body, onEvent) => {
+      onEvent({ event: 'delta', data: { text: 'Выручка ' } })
+    })
+    const gateway = createHttpChatGateway({ postStream } as unknown as ApiClient)
+
+    await expect(gateway.streamMessage(4, { content: 'Покажи продажи' }, () => undefined))
+      .rejects.toMatchObject({ kind: 'network' })
+    expect(postStream).toHaveBeenCalledTimes(1)
+  })
+
   it('reads message request status', async () => {
     const id = '11111111-1111-4111-8111-111111111111'
     const get = vi.fn().mockResolvedValue({ request_id: id, status: 'processing' })
