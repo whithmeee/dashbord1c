@@ -28,7 +28,7 @@ export function MonthCloseDetailsDialog({ state, title, exportUrl, onClose }: {
           <>
             <div className="month-close-detail-toolbar">
               <span>{state.value.total > state.value.items.length ? `Показано ${state.value.items.length} из ${state.value.total}, в файл попадут все.` : `Найдено: ${state.value.total}`}</span>
-              <a className="cabinet-button" href={exportUrl(state.value.check)} download><Download size={16} />Скачать CSV</a>
+              <a className="cabinet-button" href={exportUrl(state.value.check)} download><Download size={16} />Скачать Excel</a>
             </div>
             <div className="month-close-detail-list">
               {state.value.items.map((item) => 'difference' in item ? (

@@ -53,7 +53,7 @@ describe('month close document details actions', () => {
     expect(html).toContain('rel="noopener noreferrer"')
     expect(html).toContain('Открыть в 1С')
     expect(html).toContain('href="/api/export/unposted"')
-    expect(html).toContain('Скачать CSV')
+    expect(html).toContain('Скачать Excel')
   })
 
   it('shows no link for a document whose address in 1C cannot be built', () => {

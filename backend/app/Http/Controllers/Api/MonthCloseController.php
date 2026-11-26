@@ -9,6 +9,7 @@ use App\Http\Requests\MonthCloseRequest;
 use App\Services\MonthClose\MonthCloseInvoices;
 use App\Services\MonthClose\MonthCloseRules;
 use App\Services\MonthClose\MonthCloseService;
+use App\Services\MonthClose\MonthCloseSpreadsheet;
 use App\Services\MonthClose\MonthCloseTurnover;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -44,9 +45,9 @@ class MonthCloseController extends Controller
         return $this->respond(
             $request,
             fn ($integration): string => $this->service->export($integration, $month, $check),
-            fn (string $csv): Response => response($csv, 200, [
-                'Content-Type' => 'text/csv; charset=UTF-8',
-                'Content-Disposition' => 'attachment; filename="month-close-'.$check.'-'.$month.'.csv"',
+            fn (string $workbook): Response => response($workbook, 200, [
+                'Content-Type' => MonthCloseSpreadsheet::CONTENT_TYPE,
+                'Content-Disposition' => 'attachment; filename="month-close-'.$check.'-'.$month.'.xlsx"',
             ]),
         );
     }

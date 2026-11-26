@@ -16,7 +16,7 @@ class MonthCloseService
     public function __construct(
         private readonly MonthCloseInspector $inspector,
         private readonly MonthCloseTurnoverLabels $turnoverLabels,
-        private readonly MonthCloseCsv $csv,
+        private readonly MonthCloseSpreadsheet $spreadsheet,
     ) {}
 
     public function summary(Integration $integration, string $month, bool $refresh): array
@@ -40,7 +40,7 @@ class MonthCloseService
 
     public function export(Integration $integration, string $month, string $check): string
     {
-        return $this->csv->render($check, $this->labelled($integration, $check, $this->issues($integration, $month, $check)));
+        return $this->spreadsheet->render($check, $this->labelled($integration, $check, $this->issues($integration, $month, $check)));
     }
 
     /**

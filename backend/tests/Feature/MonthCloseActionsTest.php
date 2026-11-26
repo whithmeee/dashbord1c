@@ -4,10 +4,15 @@ namespace Tests\Feature;
 
 use App\Models\Company;
 use App\Models\Integration;
+use App\Services\MonthClose\MonthCloseSpreadsheet;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use Tests\TestCase;
 
 class MonthCloseActionsTest extends TestCase
@@ -37,27 +42,27 @@ class MonthCloseActionsTest extends TestCase
             ->assertJsonPath('items.1.open_url', null);
     }
 
-    public function test_problems_are_exported_as_an_excel_friendly_csv_with_links(): void
+    public function test_problems_are_exported_as_an_excel_workbook_with_typed_cells_and_links(): void
     {
         $response = $this->fetch('/checks/unposted/export')->assertOk();
 
-        $this->assertStringStartsWith('text/csv', $response->headers->get('Content-Type'));
-        $this->assertStringContainsString('month-close-unposted-2026-09.csv', $response->headers->get('Content-Disposition'));
-        $this->assertStringStartsWith("\xEF\xBB\xBF", $response->getContent());
-        $rows = array_map(
-            fn (string $line): array => str_getcsv($line, ';', '"', ''),
-            explode("\n", rtrim(substr($response->getContent(), 3))),
-        );
-        $this->assertSame(['Вид документа', 'Номер', 'Дата', 'Сумма', 'Замечание', 'Ссылка в 1С'], $rows[0]);
-        $this->assertSame([
-            'Реализация товаров и услуг',
-            "'=1+1",
-            '2026-09-10',
-            '1234,5',
-            'Документ не проведён.',
-            'https://actions.test/base/#e1cib/data/Document.РеализацияТоваровУслуг?ref=a49baa6d27756d1011f116c97c3ffc88',
-        ], $rows[1]);
-        $this->assertSame('', $rows[2][5]);
+        $this->assertSame(MonthCloseSpreadsheet::CONTENT_TYPE, $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('month-close-unposted-2026-09.xlsx', $response->headers->get('Content-Disposition'));
+        $sheet = $this->workbook($response->getContent());
+
+        $this->assertSame(['Вид документа', 'Номер', 'Дата', 'Сумма', 'Замечание', 'Ссылка в 1С'], $sheet->rangeToArray('A1:F1')[0]);
+        $this->assertSame('Реализация товаров и услуг', $sheet->getCell('A2')->getValue());
+        $this->assertSame('=1+1', $sheet->getCell('B2')->getValue());
+        $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('B2')->getDataType());
+        $this->assertSame('2026-09-10', Date::excelToDateTimeObject($sheet->getCell('C2')->getValue())->format('Y-m-d'));
+        $this->assertSame('DD.MM.YYYY', $sheet->getStyle('C2')->getNumberFormat()->getFormatCode());
+        $this->assertSame(1234.5, $sheet->getCell('D2')->getValue());
+        $this->assertSame('Документ не проведён.', $sheet->getCell('E2')->getValue());
+        $link = 'https://actions.test/base/#e1cib/data/Document.РеализацияТоваровУслуг?ref=a49baa6d27756d1011f116c97c3ffc88';
+        $this->assertSame($link, $sheet->getCell('F2')->getValue());
+        $this->assertSame($link, $sheet->getCell('F2')->getHyperlink()->getUrl());
+        $this->assertNull($sheet->getCell('F3')->getValue());
+        $this->assertGreaterThanOrEqual(14, $sheet->getColumnDimension('C')->getWidth());
         Http::assertNotSent(fn (Request $request): bool => $request->method() !== 'GET');
     }
 
@@ -72,6 +77,18 @@ class MonthCloseActionsTest extends TestCase
 
         $this->getJson('/api/month-close/checks/unposted/export?'.http_build_query(['integration_id' => $foreign->id, 'month' => '2026-09']))
             ->assertNotFound();
+    }
+
+    private function workbook(string $content): Worksheet
+    {
+        $path = tempnam(sys_get_temp_dir(), 'export').'.xlsx';
+        file_put_contents($path, $content);
+
+        try {
+            return IOFactory::load($path)->getActiveSheet();
+        } finally {
+            unlink($path);
+        }
     }
 
     /**
