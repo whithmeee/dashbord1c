@@ -7,6 +7,7 @@ use App\Models\Chat;
 use App\Models\ChatMessageRequest;
 use App\Models\Message;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
 class ChatService
@@ -34,6 +35,7 @@ class ChatService
      */
     public function ask(Chat $chat, string $question, ?ChatMessageRequest $request = null): Message
     {
+        $started = hrtime(true);
         $history = $this->history($chat);
 
         $userMessage = $request?->userMessage;
@@ -50,6 +52,15 @@ class ChatService
         }
 
         [$content, $widget] = $this->converse($chat, $question, $history, $request);
+
+        Log::info('chat.timing', [
+            'chat_id' => $chat->id,
+            'request_id' => $request?->request_id,
+            'ms' => (int) ((hrtime(true) - $started) / 1_000_000),
+            'history_messages' => count($history),
+            'answer_chars' => mb_strlen($content),
+            'has_widget' => $widget !== null,
+        ]);
 
         return DB::transaction(function () use ($chat, $content, $widget, $request): Message {
             $assistant = $chat->messages()->create([
@@ -149,9 +160,19 @@ class ChatService
     {
         $name = (string) ($toolCall['function']['name'] ?? '');
         $arguments = json_decode((string) ($toolCall['function']['arguments'] ?? '{}'), true);
+        $started = hrtime(true);
 
         try {
-            return $this->tools->execute($chat->integration, $name, is_array($arguments) ? $arguments : []);
+            $result = $this->tools->execute($chat->integration, $name, is_array($arguments) ? $arguments : []);
+            Log::info('tool.timing', [
+                'chat_id' => $chat->id,
+                'tool' => $name,
+                'ms' => (int) ((hrtime(true) - $started) / 1_000_000),
+                'result_chars' => mb_strlen($result['text']),
+                'rows' => count($result['widget']['rows'] ?? []),
+            ]);
+
+            return $result;
         } catch (InvalidArgumentException $exception) {
             return ['text' => 'Ошибка вызова: '.$exception->getMessage(), 'widget' => null];
         } catch (OneCRejectedException $exception) {

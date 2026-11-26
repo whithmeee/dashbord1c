@@ -10,6 +10,7 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class OneCClient
@@ -150,6 +151,8 @@ class OneCClient
         $url = rtrim($this->integration->odata_url, '/').'/'.rawurlencode($entity).$virtualTable
             .'?'.http_build_query($query + ['$format' => 'json'], '', '&', PHP_QUERY_RFC3986);
 
+        $started = hrtime(true);
+
         try {
             $request = $this->request();
             if ($entity === 'Catalog_Организации') {
@@ -159,8 +162,20 @@ class OneCClient
 
             $response = $request->get($url);
         } catch (ConnectionException $exception) {
+            Log::warning('onec.timing', ['entity' => $entity, 'lookup' => $lookup, 'ms' => (int) ((hrtime(true) - $started) / 1_000_000), 'status' => 'connection_error']);
+
             throw (new OneCException('Не удалось подключиться к 1С: '.$exception->getMessage(), 0, $exception))->duringRead($entity, $lookup);
         }
+
+        Log::info('onec.timing', [
+            'entity' => $entity,
+            'lookup' => $lookup,
+            'skip' => $query['$skip'] ?? 0,
+            'rows' => count($response->json('value') ?? []),
+            'bytes' => strlen($response->body()),
+            'ms' => (int) ((hrtime(true) - $started) / 1_000_000),
+            'status' => $response->status(),
+        ]);
 
         if ($response->failed()) {
             $message = "1С ответила ошибкой {$response->status()} на запрос {$entity}.";

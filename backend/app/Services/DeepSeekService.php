@@ -7,6 +7,7 @@ use App\Models\Chat;
 use App\Models\ChatMessageRequest;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class DeepSeekService
@@ -41,11 +42,23 @@ class DeepSeekService
 
         $usage = $chat === null ? null : $this->usageRecorder->begin($chat, $request, $callIndex);
         $usageRecorded = false;
+        $started = hrtime(true);
 
         try {
             $response = Http::withToken((string) config('services.deepseek.api_key'))
                 ->timeout((int) config('services.deepseek.timeout'))
                 ->post(rtrim((string) config('services.deepseek.base_url'), '/').'/chat/completions', $payload);
+            Log::info('deepseek.timing', [
+                'chat_id' => $chat?->id,
+                'round' => $callIndex,
+                'ms' => (int) ((hrtime(true) - $started) / 1_000_000),
+                'status' => $response->status(),
+                'messages' => count($messages),
+                'tools' => count($tools),
+                'prompt_tokens' => $response->json('usage.prompt_tokens'),
+                'completion_tokens' => $response->json('usage.completion_tokens'),
+                'tool_calls' => count($response->json('choices.0.message.tool_calls') ?? []),
+            ]);
             if ($response->failed()) {
                 throw new DeepSeekException("DeepSeek ответил ошибкой {$response->status()}.", $response->status());
             }
@@ -72,6 +85,12 @@ class DeepSeekService
                 }
             }
             if ($exception instanceof ConnectionException) {
+                Log::warning('deepseek.timing', [
+                    'chat_id' => $chat?->id,
+                    'round' => $callIndex,
+                    'ms' => (int) ((hrtime(true) - $started) / 1_000_000),
+                    'status' => 'connection_error',
+                ]);
                 throw new DeepSeekException('Не удалось подключиться к DeepSeek: '.$exception->getMessage(), 0, $exception);
             }
             throw $exception;
