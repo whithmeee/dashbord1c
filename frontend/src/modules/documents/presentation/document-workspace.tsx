@@ -44,7 +44,7 @@ export function DocumentWorkspace({ documents, integrations, integrationId, pend
         <div><span>ОПЕРАТОР ПЕРВИЧКИ</span><h1>Входящие документы</h1><p>Распознаём первичку, сверяем со справочниками и готовим черновик для 1С.</p></div>
         <div className="documents-actions">
           <label>База 1С<Select ariaLabel="База 1С" value={String(integrationId)} options={integrations.map((item) => ({ value: String(item.id), label: item.name }))} onValueChange={(value) => onIntegrationChange(Number(value))} /></label>
-          <input ref={input} className="documents-file-input" type="file" accept=".pdf,.jpg,.jpeg,.png,.txt" onChange={selectFile} />
+          <input ref={input} className="documents-file-input" type="file" accept=".pdf,.jpg,.jpeg,.png,.txt,.xls,.xlsx" onChange={selectFile} />
           <button className="cabinet-button cabinet-button-primary" type="button" disabled={uploading} onClick={() => input.current?.click()}>
             {uploading ? <LoaderCircle className="documents-spinner" size={17} /> : <FilePlus2 size={17} />}{uploading ? 'Загружаем…' : 'Загрузить документ'}
           </button>

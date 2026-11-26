@@ -9,7 +9,10 @@ use Illuminate\Support\Facades\Http;
 
 class OcrClient
 {
-    public function __construct(private readonly PdfTextReader $pdfText) {}
+    public function __construct(
+        private readonly PdfTextReader $pdfText,
+        private readonly SpreadsheetTextReader $spreadsheetText,
+    ) {}
 
     private const MIME_TYPES = [
         'pdf' => 'application/pdf',
@@ -29,8 +32,12 @@ class OcrClient
             return trim((string) file_get_contents($file->getRealPath()));
         }
 
+        if (in_array($extension, ['xls', 'xlsx'], true)) {
+            return $this->spreadsheetText->read($file->getRealPath());
+        }
+
         if (! isset(self::MIME_TYPES[$extension])) {
-            throw new DocumentException('Поддерживаются PDF, JPG, PNG и TXT.');
+            throw new DocumentException('Поддерживаются PDF, JPG, PNG, TXT, XLS и XLSX.');
         }
 
         if ($extension === 'pdf' && ($text = $this->pdfText->read($file->getRealPath())) !== null) {

@@ -23,7 +23,7 @@ class StoreDocumentDraftRequest extends FormRequest
             'file' => [
                 'required',
                 'file',
-                'mimes:pdf,jpg,jpeg,png,txt',
+                'mimes:pdf,jpg,jpeg,png,txt,xls,xlsx',
                 'max:'.config('services.ocr.max_kilobytes'),
             ],
         ];
