@@ -28,13 +28,17 @@ class ReceivablesTest extends TestCase
         $this->actingAs($company, 'company');
     }
 
-    private function metadata(): string
+    private function metadata(bool $typedPayments): string
     {
+        $paymentFields = $typedPayments
+            ? str_replace('<Property Name="Контрагент_Key" Type="Edm.Guid"/>', '<Property Name="Контрагент" Type="Edm.String"/><Property Name="Контрагент_Type" Type="Edm.String"/>', self::DOCUMENT_FIELDS)
+            : self::DOCUMENT_FIELDS;
+
         return '<?xml version="1.0" encoding="UTF-8"?><edmx:Edmx xmlns:edmx="http://schemas.microsoft.com/ado/2007/06/edmx" Version="1.0">'
             .'<edmx:DataServices><Schema xmlns="http://schemas.microsoft.com/ado/2008/09/edm" Namespace="StandardODATA">'
             .'<EntityType Name="Catalog_Контрагенты"><Property Name="Ref_Key" Type="Edm.Guid"/><Property Name="Description" Type="Edm.String"/></EntityType>'
             .'<EntityType Name="Document_РеализацияТоваровУслуг">'.self::DOCUMENT_FIELDS.'</EntityType>'
-            .'<EntityType Name="Document_ПоступлениеНаРасчетныйСчет">'.self::DOCUMENT_FIELDS.'<Property Name="ВидОперации" Type="Edm.String"/></EntityType>'
+            .'<EntityType Name="Document_ПоступлениеНаРасчетныйСчет">'.$paymentFields.'<Property Name="ВидОперации" Type="Edm.String"/></EntityType>'
             .'<EntityContainer Name="Container">'.$this->entitySets().'</EntityContainer>'
             .'</Schema></edmx:DataServices></edmx:Edmx>';
     }
@@ -46,11 +50,7 @@ class ReceivablesTest extends TestCase
             ->implode('');
     }
 
-    /**
-     * @param  list<array{string, float}>  $sales
-     * @param  list<array{string, float}>  $payments
-     */
-    private function fakeBase(array $sales, array $payments): void
+    private function fakeBase(array $sales, array $payments, bool $typedPayments = false): void
     {
         $rows = fn (array $documents): array => array_map(fn (array $pair): array => [
             'Ref_Key' => 'doc-'.$pair[0],
@@ -58,11 +58,11 @@ class ReceivablesTest extends TestCase
             'СуммаДокумента' => $pair[1],
         ], $documents);
 
-        Http::fake(function (Request $request) use ($sales, $payments, $rows) {
+        Http::fake(function (Request $request) use ($sales, $payments, $rows, $typedPayments) {
             $url = urldecode($request->url());
 
             return match (true) {
-                str_contains($url, '$metadata') => Http::response($this->metadata()),
+                str_contains($url, '$metadata') => Http::response($this->metadata($typedPayments)),
                 str_contains($url, 'Catalog_Контрагенты') => Http::response(['value' => [
                     ['Ref_Key' => 'unpaid-buyer', 'Description' => 'ООО Должник'],
                     ['Ref_Key' => 'partial-buyer', 'Description' => 'ООО Частично'],
@@ -70,9 +70,23 @@ class ReceivablesTest extends TestCase
                     ['Ref_Key' => 'advance-buyer', 'Description' => 'ООО Аванс'],
                 ]]),
                 str_contains($url, 'Document_Реализация') => Http::response(['value' => $rows($sales)]),
-                default => Http::response(['value' => $rows($payments)]),
+                default => Http::response(['value' => $typedPayments ? $payments : $rows($payments)]),
             };
         });
+    }
+
+    public function test_debtor_balance_includes_typed_counterparty_payments_only(): void
+    {
+        $buyer = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+        $this->fakeBase([[$buyer, 600]], [
+            ['Ref_Key' => 'bank', 'Контрагент' => $buyer, 'Контрагент_Type' => 'StandardODATA.Catalog_Контрагенты', 'СуммаДокумента' => 200],
+            ['Ref_Key' => 'employee', 'Контрагент' => $buyer, 'Контрагент_Type' => 'StandardODATA.Catalog_ФизическиеЛица', 'СуммаДокумента' => 100],
+        ], typedPayments: true);
+
+        $this->fetch()->assertOk()
+            ->assertJsonPath('paid', 200)
+            ->assertJsonPath('outstanding', 400);
+        Http::assertSent(fn (Request $request): bool => str_contains(urldecode($request->url()), '$select=Ref_Key,Контрагент,Контрагент_Type,СуммаДокумента'));
     }
 
     private function fetch(string $path = '/api/receivables', array $extra = []): TestResponse

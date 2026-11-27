@@ -5,6 +5,7 @@ namespace App\Services\Receivables;
 use App\Models\Integration;
 use App\Services\OneCClient;
 use App\Services\OneCConfiguration;
+use App\Services\OneCCounterpartyReference;
 use App\Services\OneCSchemaIndex;
 use Carbon\CarbonImmutable;
 
@@ -69,7 +70,8 @@ class ReceivablesInspector
         foreach ($entities as $entity) {
             $fields = $schema[$entity] ?? [];
 
-            if (! isset($fields['Date'], $fields['Контрагент_Key'], $fields['СуммаДокумента'])) {
+            $counterparty = OneCCounterpartyReference::fields($fields);
+            if ($counterparty === [] || ! isset($fields['Date'], $fields['СуммаДокумента'])) {
                 continue;
             }
 
@@ -79,10 +81,14 @@ class ReceivablesInspector
                 $filter .= " and ВидОперации eq '".self::CUSTOMER_PAYMENT."'";
             }
 
-            $rows = [...$rows, ...$client->fetchAll($entity, [
+            $documents = $client->fetchAll($entity, [
                 '$filter' => $filter,
-                '$select' => 'Ref_Key,Контрагент_Key,СуммаДокумента',
-            ], (int) config('services.onec.query_max_pages'))];
+                '$select' => implode(',', ['Ref_Key', ...$counterparty, 'СуммаДокумента']),
+            ], (int) config('services.onec.query_max_pages'));
+            foreach ($documents as $document) {
+                $document['Контрагент_Key'] = OneCCounterpartyReference::key($document);
+                $rows[] = $document;
+            }
         }
 
         return $rows;

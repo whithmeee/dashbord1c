@@ -63,11 +63,13 @@ class MonthCloseInspector
         $flagged = [];
 
         foreach ($entities as $entity => $label) {
+            $available = array_keys($schema[$entity]);
+            $invoiceFields = $invoiceSource === null ? [] : $this->invoices->extraFields($invoiceSource, $entity);
             $extra = array_values(array_unique([
                 ...($sources[$entity]['fields'] ?? []),
-                ...($invoiceSource === null ? [] : $this->invoices->extraFields($invoiceSource, $entity)),
+                ...array_intersect($invoiceFields, $available),
             ]));
-            $rows = $this->documents($client, $entity, array_keys($schema[$entity]), $month, $extra);
+            $rows = $this->documents($client, $entity, $available, $month, $extra);
             if ($extra !== []) {
                 $turnoverRows[$entity] = $rows;
             }
@@ -135,7 +137,7 @@ class MonthCloseInspector
 
         return $client->fetchAll($entity, [
             '$filter' => "Date ge datetime'{$from}' and Date lt datetime'{$to}' and DeletionMark eq false",
-            '$select' => implode(',', array_intersect(array_unique([...self::FIELDS, ...$extra]), $available)),
+            '$select' => implode(',', array_unique([...array_intersect(self::FIELDS, $available), ...$extra])),
         ] + ($extra === [] ? [] : ['$orderby' => 'Ref_Key']), (int) config('services.onec.query_max_pages'));
     }
 

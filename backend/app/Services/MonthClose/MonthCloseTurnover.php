@@ -3,6 +3,7 @@
 namespace App\Services\MonthClose;
 
 use App\Services\OneCConfiguration;
+use App\Services\OneCCounterpartyReference;
 
 class MonthCloseTurnover
 {
@@ -10,7 +11,7 @@ class MonthCloseTurnover
 
     public const DEFINITION = ['label' => 'Неоплаченные реализации', 'severity' => 'warning'];
 
-    private const COMMON = ['Организация_Key', 'Контрагент_Key', 'СуммаДокумента'];
+    private const COMMON = ['Организация_Key', 'СуммаДокумента'];
 
     private const DOCUMENT_CURRENCY = 'ВалютаДокумента_Key';
 
@@ -47,11 +48,18 @@ class MonthCloseTurnover
         foreach ($sales + $payments as $entity => [$currency, $operation]) {
             $extra = $operation === '' ? [$currency] : [$currency, 'ВидОперации'];
             $fields = [...self::COMMON, ...$extra];
-            if (! isset($published[$entity]) || array_diff($fields, array_keys($schema[$entity])) !== []) {
+            $available = $schema[$entity] ?? [];
+            $counterparty = OneCCounterpartyReference::fields($available);
+            if (! isset($published[$entity]) || $counterparty === [] || array_diff($fields, array_keys($available)) !== []) {
                 return [];
             }
 
-            $sources[$entity] = ['currency' => $currency, 'operation' => $operation, 'fields' => $fields, 'payment' => isset($payments[$entity])];
+            $sources[$entity] = [
+                'currency' => $currency,
+                'operation' => $operation,
+                'fields' => [...$fields, ...$counterparty],
+                'payment' => isset($payments[$entity]),
+            ];
         }
 
         return $sources;
@@ -104,7 +112,7 @@ class MonthCloseTurnover
 
             $dimensions = [
                 'organization_key' => (string) ($row['Организация_Key'] ?? ''),
-                'counterparty_key' => (string) ($row['Контрагент_Key'] ?? ''),
+                'counterparty_key' => OneCCounterpartyReference::key($row),
                 'currency_key' => (string) ($row[$source['currency']] ?? ''),
             ];
             if (in_array('', $dimensions, true) || in_array(self::EMPTY_REF, $dimensions, true)) {

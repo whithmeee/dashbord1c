@@ -86,6 +86,34 @@ class MonthCloseTurnoverTest extends TestCase
         $this->fetch('/checks/unpaid_sales')->assertNotFound();
     }
 
+    public function test_unpaid_sales_include_bank_and_cash_payments_with_typed_counterparties(): void
+    {
+        $sale = 'Document_РеализацияТоваровУслуг';
+        $bank = 'Document_ПоступлениеНаРасчетныйСчет';
+        $cash = 'Document_ПриходныйКассовыйОрдер';
+        $payment = [
+            'Контрагент_Key' => null,
+            'Контрагент' => self::CUSTOMER,
+            'Контрагент_Type' => 'StandardODATA.Catalog_Контрагенты',
+            'ВидОперации' => 'ОплатаПокупателя',
+        ];
+        $paymentFields = ['Контрагент', 'Контрагент_Type', 'ВалютаДокумента_Key', 'ВидОперации'];
+        $this->base([
+            $sale => [$this->row('sale', 800)],
+            $bank => [$this->row('bank', 200, $payment)],
+            $cash => [$this->row('cash', 100, $payment)],
+        ], [$sale => ['ВалютаДокумента_Key'], $bank => $paymentFields, $cash => $paymentFields]);
+
+        $this->fetch('/checks/unpaid_sales')->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('items.0.paid', 300)
+            ->assertJsonPath('items.0.difference', 500);
+        Http::assertSent(fn (Request $request): bool => str_contains(urldecode($request->url()), $bank)
+            && str_contains(urldecode($request->url()), 'Контрагент,Контрагент_Type'));
+        Http::assertSent(fn (Request $request): bool => str_contains(urldecode($request->url()), $cash)
+            && str_contains(urldecode($request->url()), 'Контрагент,Контрагент_Type'));
+    }
+
     public function test_unf_includes_service_acts_and_excludes_supplier_returns(): void
     {
         $currency = 'ВалютаДенежныхСредств_Key';
@@ -117,7 +145,8 @@ class MonthCloseTurnoverTest extends TestCase
         $types = '';
         $sets = '';
         foreach ($entities as $entity => $extra) {
-            $properties = array_map(fn ($field) => "<Property Name=\"{$field}\" Type=\"Edm.String\"/>", [...$standard, ...$extra]);
+            $common = in_array('Контрагент_Type', $extra, true) ? array_diff($standard, ['Контрагент_Key']) : $standard;
+            $properties = array_map(fn ($field) => "<Property Name=\"{$field}\" Type=\"Edm.String\"/>", [...$common, ...$extra]);
             $types .= "<EntityType Name=\"{$entity}\">".implode('', $properties).'</EntityType>';
             $sets .= "<EntitySet Name=\"{$entity}\" EntityType=\"StandardODATA.{$entity}\"/>";
         }
