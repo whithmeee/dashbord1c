@@ -33,6 +33,8 @@ final class DocumentKinds
         if ($profile === OneCConfiguration::Unf->value) {
             $kinds['invoice'] = $kinds['invoice']->asItemizedInvoice();
             $kinds['invoice_out'] = $kinds['invoice_out']->asItemizedInvoice();
+            $kinds['factura_in'] = $kinds['factura_in']->withBasis('receipt');
+            $kinds['factura_out'] = $kinds['factura_out']->withBasis('sale');
         }
 
         return $kinds;

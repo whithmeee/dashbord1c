@@ -47,7 +47,7 @@ function writeConfirmation(document: DocumentDraft): DocumentConfirmation {
     { label: 'Документ', value: `№ ${data.number || '—'} от ${formatDocumentDate(data.date)}` },
     { label: kind.counterpartyLabel, value: data.counterparty.catalogName ?? data.counterparty.name },
     { label: kind.organizationLabel, value: data.buyer.catalogName ?? data.buyer.name },
-    ...(kind.correction ? [{ label: 'Исходный документ', value: `№ ${data.baseDocument.number || '—'} от ${formatDocumentDate(data.baseDocument.date)}` }] : []),
+    ...(kind.requiresBasis ? [{ label: 'Исходный документ', value: `№ ${data.baseDocument.number || '—'} от ${formatDocumentDate(data.baseDocument.date)}` }] : []),
     { label: 'Сумма', value: `${formatDocumentAmount(data.total)} ₽` },
     ...(warnings > 0 ? [{ label: 'Предупреждения', value: `${warnings}, проверьте их` }] : []),
   ]

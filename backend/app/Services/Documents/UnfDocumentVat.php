@@ -65,6 +65,30 @@ class UnfDocumentVat
         ];
     }
 
+    public function correctionLine(OneCClient $client, array $item, array $original, float $vatTotal): array
+    {
+        $catalog = $this->catalog($client);
+        $reference = $original['СтавкаНДС_Key'] ?? '';
+        $text = trim($item['vat_rate']);
+        if ($text === '' && $reference !== '' && $reference !== '00000000-0000-0000-0000-000000000000') {
+            $entry = array_column($catalog, null, 'Ref_Key')[$reference] ?? null;
+            if ($entry === null) {
+                throw new DocumentException('Ставка НДС исходной позиции не найдена. Укажите ставку после изменения в редакторе.');
+            }
+
+            $rate = ($entry['НеОблагается'] ?? false) ? null : (float) $entry['Ставка'];
+            $key = $reference;
+        } else {
+            $originalVat = (float) ($original['СуммаНДС'] ?? $vatTotal);
+            $rate = $this->rate(preg_replace('/^ндс\s+(?=\d)/iu', '', $text) ?? $text, $originalVat);
+            $key = $this->findRate($catalog, $rate);
+        }
+
+        $gross = (float) $item['amount'];
+
+        return ['key' => $key, 'amount' => round($gross - $gross / (1 + ($rate ?? 0) / 100), 2)];
+    }
+
     private function catalog(OneCClient $client): array
     {
         return Cache::remember(

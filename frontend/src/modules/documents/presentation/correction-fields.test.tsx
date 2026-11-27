@@ -5,15 +5,17 @@ import { draftResponse } from '../testing/document-draft-fixture'
 import { DocumentEditor } from './document-editor'
 import { DocumentPreview } from './document-preview'
 
+const invoiceKind = { key: 'factura_in', label: 'Счёт-фактура полученный', short_label: 'Счёт-фактура', direction: 'purchase', items_part: null, counterparty_label: 'Поставщик', organization_label: 'Организация-покупатель', uses_units: false, uses_warehouse: false, has_items: false, correction: false, requires_basis: false, vat_total: true }
+
 const kinds = [
-  { key: 'factura_in', label: 'Счёт-фактура полученный', short_label: 'Счёт-фактура', direction: 'purchase', items_part: null, counterparty_label: 'Поставщик', organization_label: 'Организация-покупатель', uses_units: false, uses_warehouse: false, has_items: false, correction: false, vat_total: true },
+  invoiceKind,
   { key: 'correction_receipt', label: 'Корректировка поступления, товары (УКД)', short_label: 'УКД', direction: 'purchase', items_part: 'Товары', counterparty_label: 'Поставщик', organization_label: 'Организация-покупатель', uses_units: false, uses_warehouse: false, has_items: true, correction: true, vat_total: false },
 ]
 
 const baseDocument = { number: '418', date: '2026-11-10', ref_key: null, match: 'missing', chosen_key: null }
 
-function draft(type: string, data: Record<string, unknown> = {}) {
-  return mapDocumentDraft({ ...draftResponse, kinds, data: { ...draftResponse.data, type, warehouse_mode: 'none', base_document: baseDocument, vat_total: 200, ...data } }).data
+function draft(type: string, data: Record<string, unknown> = {}, documentKinds = kinds) {
+  return mapDocumentDraft({ ...draftResponse, kinds: documentKinds, data: { ...draftResponse.data, type, warehouse_mode: 'none', base_document: baseDocument, vat_total: 200, ...data } }).data
 }
 
 function editor(type: string, data: Record<string, unknown> = {}) {
@@ -21,6 +23,13 @@ function editor(type: string, data: Record<string, unknown> = {}) {
 }
 
 describe('document editor for correction documents', () => {
+  it('shows the editable new VAT rate for an UNF correction', () => {
+    const html = renderToStaticMarkup(<DocumentEditor data={draft('correction_receipt')} disabled={false} profile="unf" onSave={() => undefined} />)
+
+    expect(html).toContain('Ставка НДС после изменения')
+    expect(editor('correction_receipt')).not.toContain('Ставка НДС после изменения')
+  })
+
   it('asks for the original document and the values before the correction', () => {
     const html = editor('correction_receipt')
 
@@ -46,6 +55,15 @@ describe('document editor for correction documents', () => {
 })
 
 describe('document editor for invoices', () => {
+  it('shows the basis in the editor and preview for an invoice that requires it', () => {
+    const data = draft('factura_in', {}, [{ ...invoiceKind, requires_basis: true }])
+    const html = renderToStaticMarkup(<DocumentEditor data={data} disabled={false} onSave={() => undefined} />)
+
+    expect(html).toContain('Номер исходного документа')
+    expect(html).not.toContain('Было: количество')
+    expect(renderToStaticMarkup(<DocumentPreview data={data} />)).toContain('Исходный документ: № 418 от 10.11.2026')
+  })
+
   it('shows the amount of VAT of an invoice and no items', () => {
     const html = editor('factura_in')
 

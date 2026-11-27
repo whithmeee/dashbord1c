@@ -2,6 +2,7 @@
 
 namespace App\Services\Documents;
 
+use App\Services\Documents\Kinds\DocumentKinds;
 use App\Services\OneCClient;
 use App\Services\OneCConfiguration;
 
@@ -18,7 +19,11 @@ class UnfProfile implements ConfigurationProfile
         'return_from_customer' => [OneCConfiguration::UNF_RECEIPT, 'Запасы', 'ВозвратОтПокупателя'],
     ];
 
-    public function __construct(private readonly UnfDocumentVat $vat, private readonly UnfCashPayment $cash) {}
+    public function __construct(
+        private readonly UnfDocumentVat $vat,
+        private readonly UnfCashPayment $cash,
+        private readonly UnfCorrection $correction,
+    ) {}
 
     public function key(): string
     {
@@ -44,7 +49,7 @@ class UnfProfile implements ConfigurationProfile
 
         return OneCConfiguration::detect($schema) === OneCConfiguration::Unf
             && array_diff($this->requiredEntities(), array_keys($schema)) === []
-            && collect(array_keys(self::TYPES))->contains(fn (string $type): bool => $this->entity($type, $schema) !== null);
+            && collect(DocumentKinds::keys())->contains(fn (string $type): bool => $this->entity($type, $schema) !== null);
     }
 
     public function entity(string $type, array $schema): ?string
@@ -52,6 +57,14 @@ class UnfProfile implements ConfigurationProfile
         $order = CashOrder::tryFrom($type);
         if ($order !== null) {
             return $this->cash->entity($order, $schema);
+        }
+
+        if (UnfTaxInvoice::handles($type)) {
+            return UnfTaxInvoice::entity($type, $schema);
+        }
+
+        if (UnfCorrection::supports($type)) {
+            return UnfCorrection::entity($type, $schema);
         }
 
         $mapping = self::TYPES[$type] ?? null;
@@ -74,6 +87,14 @@ class UnfProfile implements ConfigurationProfile
         $order = CashOrder::tryFrom($type);
         if ($order !== null) {
             return $this->cash->payload($client, $order, $data, $fields, $refs);
+        }
+
+        if (UnfTaxInvoice::handles($type)) {
+            return UnfTaxInvoice::payload($type, $data, $fields, $refs);
+        }
+
+        if (UnfCorrection::supports($type)) {
+            return $this->correction->payload($client, $type, $data, $fields, $refs);
         }
 
         [$entity, $part, $operation] = self::TYPES[$type];

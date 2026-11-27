@@ -16,9 +16,10 @@ import { DocumentAmountsFix } from './document-amounts-fix'
 import { Field, PartyFields, UnitField, WarehouseField } from './document-editor-fields'
 import { numeric } from '../domain/numeric-input'
 
-export function DocumentEditor({ data, disabled, onSave }: {
+export function DocumentEditor({ data, disabled, profile, onSave }: {
   data: DocumentData
   disabled: boolean
+  profile?: string
   onSave: (data: DocumentData) => void
 }) {
   const [value, setValue] = useState<DocumentData>(data)
@@ -61,11 +62,11 @@ export function DocumentEditor({ data, disabled, onSave }: {
     }))
   }
 
-  function item(index: number, field: keyof Pick<DocumentItem, 'name' | 'quantity' | 'price' | 'amount'>, next: string) {
+  function item(index: number, field: keyof Pick<DocumentItem, 'name' | 'quantity' | 'price' | 'amount' | 'vatRate'>, next: string) {
     setValue((current) => ({
       ...current,
       items: current.items.map((entry, entryIndex) => entryIndex === index
-        ? { ...entry, [field]: field === 'name' ? next : numeric(next) }
+        ? { ...entry, [field]: field === 'name' || field === 'vatRate' ? next : numeric(next) }
         : entry),
     }))
   }
@@ -115,7 +116,7 @@ export function DocumentEditor({ data, disabled, onSave }: {
         )}
       </div>
       <CashOrderFields type={value.type} cash={value.cash} onChange={(cash) => setValue((current) => ({ ...current, cash }))} />
-      {kindOf(value).correction && <BaseDocumentFields base={value.baseDocument} onChange={baseDocument} onChoose={chooseBaseDocument} />}
+      {kindOf(value).requiresBasis && <BaseDocumentFields base={value.baseDocument} onChange={baseDocument} onChoose={chooseBaseDocument} />}
       <PartyFields title={kindOf(value).counterpartyLabel} party={value.counterparty} onChange={(field, next) => party('counterparty', field, next)} onChoose={(chosen) => chooseParty('counterparty', chosen)} />
       <PartyFields title={kindOf(value).organizationLabel} party={value.buyer} onChange={(field, next) => party('buyer', field, next)} onChoose={(chosen) => chooseParty('buyer', chosen)} />
       {needsRecordChoice(value.contract) && (
@@ -153,6 +154,11 @@ export function DocumentEditor({ data, disabled, onSave }: {
                 <Field label="Количество"><input type="number" min="0" step="0.0001" value={entry.quantity} onChange={(event) => item(index, 'quantity', event.target.value)} /></Field>
                 <Field label="Цена"><input type="number" min="0" step="0.01" value={entry.price} onChange={(event) => item(index, 'price', event.target.value)} /></Field>
                 <Field label="Сумма"><input type="number" min="0" step="0.01" value={entry.amount} onChange={(event) => item(index, 'amount', event.target.value)} /></Field>
+                {profile === 'unf' && kindOf(value).correction && (
+                  <Field label="Ставка НДС после изменения">
+                    <input maxLength={20} value={entry.vatRate} onChange={(event) => item(index, 'vatRate', event.target.value)} />
+                  </Field>
+                )}
               </div>
               <CashOrderFields type={value.type} cash={value.cash} onChange={(cash) => setValue((current) => ({ ...current, cash }))} />
       {kindOf(value).correction && <BeforeFields item={entry} index={index} onChange={(field, next) => before(index, field, next)} />}

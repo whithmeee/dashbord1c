@@ -70,6 +70,7 @@ function mapKind(value: unknown, index: number): DocumentKind {
     usesWarehouse: boolean(source.uses_warehouse, `${path}.uses_warehouse`),
     hasItems: boolean(source.has_items, `${path}.has_items`),
     correction: source.correction === undefined ? false : boolean(source.correction, `${path}.correction`),
+    requiresBasis: source.requires_basis === undefined ? source.correction === true : boolean(source.requires_basis, `${path}.requires_basis`),
     vatTotal: source.vat_total === undefined ? false : boolean(source.vat_total, `${path}.vat_total`),
   }
 }

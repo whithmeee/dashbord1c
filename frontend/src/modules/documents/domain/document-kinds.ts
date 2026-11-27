@@ -12,6 +12,7 @@ const purchaseKind: DocumentKind = {
   usesWarehouse: true,
   hasItems: true,
   correction: false,
+  requiresBasis: false,
   vatTotal: false,
 }
 

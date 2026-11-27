@@ -41,7 +41,7 @@ export function DocumentPreview({ data }: { data: DocumentData }) {
           {data.cash.application && <p>Приложение — {data.cash.application}</p>}
         </div>
       )}
-      {kind.correction && (
+      {kind.requiresBasis && (
         <p className="document-preview-contract">
           Исходный документ: № {data.baseDocument.number || '—'} от {formatDocumentDate(data.baseDocument.date)} <MatchBadge match={data.baseDocument.match} />
         </p>

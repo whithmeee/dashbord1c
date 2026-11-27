@@ -35,7 +35,30 @@ final class DocumentKind
 
     public function isCorrection(): bool
     {
+        return str_starts_with($this->key, 'correction_');
+    }
+
+    public function requiresBasis(): bool
+    {
         return $this->basisKind !== null;
+    }
+
+    public function withBasis(string $kind): self
+    {
+        return new self(
+            $this->key,
+            $this->label,
+            $this->shortLabel,
+            $this->direction,
+            $this->itemsPart,
+            $this->counterpartyLabel,
+            $this->organizationLabel,
+            $this->usesUnits,
+            $this->usesWarehouse,
+            $this->incomingNumber,
+            $kind,
+            $this->vatTotal,
+        );
     }
 
     public function comparesTotal(): bool
@@ -74,6 +97,7 @@ final class DocumentKind
             'uses_warehouse' => $this->usesWarehouse,
             'has_items' => $this->hasItems(),
             'correction' => $this->isCorrection(),
+            'requires_basis' => $this->requiresBasis(),
             'vat_total' => $this->vatTotal,
         ];
     }

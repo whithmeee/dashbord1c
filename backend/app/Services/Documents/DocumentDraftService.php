@@ -154,9 +154,10 @@ class DocumentDraftService
         $kind = DocumentKinds::find($data['type'], $draft->profile);
         $data['contract'] = $this->contractReference->read($draft->source_text, $data['contract'] ?? []);
         $resolved = $this->resolver->resolve($client, $this->vat->correct($data, $kind));
-        $entity = $this->documentEntity($draft, $client, $resolved['type']);
-        $basisKind = $kind->basisKind;
-        $resolved = $this->basis->apply($client, $resolved, $basisKind === null ? null : $this->documentEntity($draft, $client, $basisKind));
+        $schema = $this->documentSchema($client);
+        $profile = $this->profiles->byKey($draft->profile);
+        $entity = $profile->entity($resolved['type'], $schema);
+        $resolved = $this->basis->apply($client, $resolved, $kind, $profile, $schema);
         $resolved = $this->units->apply($client, $resolved, $entity, $kind);
         $resolved = $this->cashOrders->apply($client, $this->warehouses->apply($client, $resolved, $entity), $entity);
         $issues = $this->validator->validate($resolved, $kind);
@@ -174,12 +175,12 @@ class DocumentDraftService
         return $this->normalizer->normalize($raw) + ['direction_uncertain' => (bool) ($raw['direction_uncertain'] ?? false)];
     }
 
-    private function documentEntity(DocumentDraft $draft, OneCClient $client, string $type): ?string
+    private function documentSchema(OneCClient $client): array
     {
         try {
-            return $this->profiles->byKey($draft->profile)->entity($type, $this->schemaIndex->load($client));
+            return $this->schemaIndex->load($client);
         } catch (OneCException) {
-            return null;
+            return [];
         }
     }
 

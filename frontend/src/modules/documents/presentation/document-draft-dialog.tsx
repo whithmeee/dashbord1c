@@ -86,7 +86,7 @@ export function DocumentDraftDialog({ document, pending, onClose, onUpdate, onRe
               </div>
               {view === 'preview' && <DocumentPreview data={document.data} />}
               <div hidden={view !== 'edit'}>
-                <DocumentEditor data={document.data} disabled={busy} onSave={(data) => onUpdate(document.id, data)} />
+                <DocumentEditor data={document.data} disabled={busy} profile={document.profile} onSave={(data) => onUpdate(document.id, data)} />
               </div>
             </>
           ) : (

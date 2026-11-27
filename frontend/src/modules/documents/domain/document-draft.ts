@@ -88,6 +88,7 @@ export type DocumentKind = {
   readonly usesWarehouse: boolean
   readonly hasItems: boolean
   readonly correction: boolean
+  readonly requiresBasis: boolean
   readonly vatTotal: boolean
 }
 

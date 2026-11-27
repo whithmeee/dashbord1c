@@ -27,7 +27,7 @@ class DraftValidator
             ...$this->party($data['counterparty'], 'counterparty', $kind->counterpartyLabel),
             ...$this->party($data['buyer'], 'buyer', $kind->organizationLabel),
             ...$this->items($data, $kind),
-            ...$this->basis($data),
+            ...$this->basis($data, $kind),
         );
 
         if (($data['direction_uncertain'] ?? false) === true) {
@@ -96,9 +96,9 @@ class DraftValidator
         return $name === '' ? 'стороной документа' : "«{$name}»";
     }
 
-    private function basis(array $data): array
+    private function basis(array $data, DocumentKind $kind): array
     {
-        if (! DocumentKinds::find($data['type'])->isCorrection()) {
+        if (! $kind->requiresBasis()) {
             return [];
         }
 
@@ -109,7 +109,7 @@ class DraftValidator
 
         return match ($base['match'] ?? 'missing') {
             'missing' => [$this->error('base_document', $description === ''
-                ? 'Не найден исходный документ корректировки. Впишите его номер и дату в блоке «Исходный документ».'
+                ? 'Укажите номер и дату документа-основания в блоке «Исходный документ».'
                 : "Исходный документ ({$description}) не найден в 1С. Загрузите или создайте его в 1С, затем нажмите «Сохранить и проверить».")],
             CatalogLookup::AMBIGUOUS => [$this->error('base_document', 'Исходному документу подходит несколько записей в 1С. Выберите нужную в блоке «Исходный документ».')],
             default => [],
