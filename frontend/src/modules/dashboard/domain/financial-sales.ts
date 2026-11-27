@@ -1,5 +1,26 @@
 export type SalesReportPeriod = { from: string; to: string }
 
+export type SalesChange = {
+  readonly currentAmount: number
+  readonly previousAmount: number
+  readonly changeAmount: number
+  readonly changePercent: number | null
+}
+
+export type SalesChangeDriver = SalesChange & { readonly key: string; readonly name: string }
+
+export type SalesChangeRanking = { readonly up: readonly SalesChangeDriver[]; readonly down: readonly SalesChangeDriver[] }
+
+export type SalesComparison =
+  | { readonly status: 'empty_period' }
+  | (SalesChange & {
+    readonly status: 'available'
+    readonly currentPeriod: SalesReportPeriod
+    readonly previousPeriod: SalesReportPeriod
+    readonly buyers: SalesChangeRanking
+    readonly productGroups: SalesChangeRanking | null
+  })
+
 export type SalesReportMoney = {
   currencyKey: string | null
   currency: string | null

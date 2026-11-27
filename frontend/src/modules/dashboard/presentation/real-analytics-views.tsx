@@ -5,6 +5,7 @@ import type { MonthlyAmount, RankedAmount, SalesReport } from '../domain/financi
 import { AnalyticsChart, type AnalyticsChartVariant } from './charts/analytics-chart'
 import { ReportDetails } from './reports/report-details'
 import { AnalyticsDetailsDialog, type AnalyticsDetailKind } from './analytics-details-dialog'
+import { SalesComparisonPanel } from './sales-comparison-panel'
 import './analytics-charts.css'
 
 const previewLimit = 5
@@ -25,6 +26,7 @@ export function AnalyticsOverview({ report }: { report: SalesReport }) {
         <ReportCard title="Реализации по месяцам" description="Сумма документов" currency={currency} points={points(report.monthly)} color="var(--analytics-sales, #2676d8)" variant="area" />
         <ReportCard title="Покупатели по реализациям" chartLabel="Суммы реализаций по покупателям" description="Сумма документов" currency={currency} points={rankedPoints(report.customers)} color="var(--analytics-ranked, #3478be)" variant="ranked" />
       </div>
+      <SalesComparisonPanel report={report} />
       <AnalyticsDetailsDialog kind={detail} report={report} onClose={() => setDetail(null)} />
     </div>
   )

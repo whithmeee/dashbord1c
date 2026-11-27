@@ -14,6 +14,12 @@ class OneCSalesReader
 
     private const UNF_ACT = 'Document_АктВыполненныхРабот';
 
+    public const ITEM_PARTS = [
+        OneCConfiguration::ACCOUNTING_SALE => ['Товары', 'Услуги'],
+        OneCConfiguration::UNF_SALE => ['Запасы'],
+        self::UNF_ACT => ['РаботыИУслуги'],
+    ];
+
     public function __construct(
         private readonly OneCReportConfiguration $configuration,
         private readonly OneCSchemaIndex $schemaIndex,
@@ -34,7 +40,31 @@ class OneCSalesReader
         return isset($row['Date']) ? CarbonImmutable::parse((string) $row['Date']) : null;
     }
 
+    public function comparisonDocuments(OneCClient $client, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        try {
+            $schema = $this->schemaIndex->load($client);
+        } catch (OneCException) {
+            $schema = [];
+        }
+
+        try {
+            return $this->readDocuments($client, $from, $to, $schema);
+        } catch (OneCRejectedException $exception) {
+            if (! isset($schema['Catalog_Номенклатура']['Parent_Key']) || ! in_array($exception->getCode(), [400, 404], true)) {
+                throw $exception;
+            }
+
+            return $this->documents($client, $from, $to);
+        }
+    }
+
     public function documents(OneCClient $client, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return $this->readDocuments($client, $from, $to, []);
+    }
+
+    private function readDocuments(OneCClient $client, CarbonImmutable $from, CarbonImmutable $to, array $itemSchema): array
     {
         $filter = "Date ge datetime'{$from->startOfDay()->format('Y-m-d\\TH:i:s')}'"
             ." and Date le datetime'{$to->endOfDay()->format('Y-m-d\\TH:i:s')}'"
@@ -44,8 +74,8 @@ class OneCSalesReader
         ];
         $rows = $this->configuration->read(
             $client,
-            fn (): array => $client->fetchAll(OneCConfiguration::ACCOUNTING_SALE, $query + ['$filter' => $filter]),
-            fn (): array => $this->unfDocuments($client, $query, $filter),
+            fn (): array => $client->fetchAll(OneCConfiguration::ACCOUNTING_SALE, $this->withItems($query, OneCConfiguration::ACCOUNTING_SALE, $itemSchema) + ['$filter' => $filter]),
+            fn (): array => $this->unfDocuments($client, $query, $filter, $itemSchema),
         );
         $unique = [];
 
@@ -79,15 +109,26 @@ class OneCSalesReader
         return $latest;
     }
 
-    private function unfDocuments(OneCClient $client, array $query, string $filter): array
+    private function unfDocuments(OneCClient $client, array $query, string $filter, array $itemSchema): array
     {
         $rows = [];
         foreach ($this->unfSources($client) as $entity => $operation) {
-            $documents = $client->fetchAll($entity, $query + ['$filter' => $filter.$operation, '$orderby' => 'Ref_Key']);
+            $documents = $client->fetchAll($entity, $this->withItems($query, $entity, $itemSchema) + ['$filter' => $filter.$operation, '$orderby' => 'Ref_Key']);
             array_push($rows, ...$documents);
         }
 
         return $rows;
+    }
+
+    private function withItems(array $query, string $entity, array $schema): array
+    {
+        $parts = array_intersect(self::ITEM_PARTS[$entity], array_keys($schema[$entity] ?? []));
+        if ($parts !== [] && isset($schema['Catalog_Номенклатура']['Parent_Key'])) {
+            $fields = isset($schema[$entity]['СуммаВключаетНДС']) ? [...$parts, 'СуммаВключаетНДС'] : $parts;
+            $query['$select'] .= ','.implode(',', $fields);
+        }
+
+        return $query;
     }
 
     private function unfSources(OneCClient $client): array

@@ -28,6 +28,7 @@ Route::prefix('cabinet')->middleware(['auth:company,employee', 'last.seen', 'com
     Route::get('/dashboard', Cabinet\DashboardController::class);
     Route::get('/finance/sales/documents', Cabinet\FinanceSalesDocumentsController::class)->middleware('section:finance');
     Route::get('/finance/sales', Cabinet\FinanceSalesController::class)->middleware('section:finance');
+    Route::get('/finance/sales/comparison', Cabinet\SalesComparisonController::class)->middleware('section:finance');
     Route::middleware('section:integrations')->group(function () {
         Route::get('/integrations', [Cabinet\IntegrationController::class, 'index']);
         Route::get('/integrations/{integration}/check', [Cabinet\IntegrationController::class, 'check'])->middleware('throttle:30,1');

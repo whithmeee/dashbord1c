@@ -1,0 +1,73 @@
+.dashboard-report.analytics-comparison {
+  grid-column: 1 / -1;
+}
+
+.analytics-comparison h2,
+.analytics-comparison h3,
+.analytics-comparison h4,
+.analytics-comparison p,
+.analytics-comparison dd {
+  margin: 0;
+}
+
+.analytics-comparison p,
+.analytics-comparison dt,
+.analytics-comparison h4 {
+  color: var(--app-muted);
+}
+
+.analytics-comparison-totals,
+.analytics-comparison-directions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+}
+
+.analytics-comparison-totals > div,
+.analytics-comparison-directions > div {
+  padding: 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+}
+
+.analytics-comparison-totals dd {
+  margin-top: 4px;
+  font-weight: 650;
+}
+
+.analytics-comparison-ranking {
+  margin-top: 16px;
+}
+
+.analytics-comparison-directions {
+  margin-top: 8px;
+}
+
+.analytics-comparison-directions ul {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 8px 0 0;
+  list-style: none;
+}
+
+.analytics-comparison-directions li {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  overflow-wrap: anywhere;
+}
+
+.analytics-comparison-change {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.analytics-comparison-change[data-direction="1"] {
+  color: var(--analytics-receipts, #25866c);
+}
+
+.analytics-comparison-change[data-direction="-1"] {
+  color: var(--analytics-payments, #a3426c);
+}

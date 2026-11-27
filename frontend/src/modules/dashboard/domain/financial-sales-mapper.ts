@@ -2,6 +2,9 @@ import type {
   CurrencyOption,
   MonthlyAmount,
   RankedAmount,
+  SalesChange,
+  SalesChangeRanking,
+  SalesComparison,
   SalesReport,
   SalesReportMoney,
   SalesReportPeriod,
@@ -34,6 +37,40 @@ export function mapSalesReport(value: unknown): SalesReport {
     payments: readArray(payload.payments, 'payments').map(mapMonthly),
     totalAmount: readDecimal(payload.total_amount, 'total_amount'),
   }
+}
+
+export function mapSalesComparison(value: unknown): SalesComparison {
+  const item = readRecord(value, 'comparison')
+  if (item.status === 'empty_period') return { status: 'empty_period' }
+  if (item.status !== 'available') throw invalid('comparison.status is unknown')
+
+  return {
+    status: 'available',
+    ...mapChange(item),
+    currentPeriod: mapPeriod(readRecord(item.current_period, 'comparison.current_period')),
+    previousPeriod: mapPeriod(readRecord(item.previous_period, 'comparison.previous_period')),
+    buyers: mapRanking(item.buyers),
+    productGroups: item.product_groups === null ? null : mapRanking(item.product_groups),
+  }
+}
+
+function mapChange(item: Record<string, unknown>): SalesChange {
+  return {
+    currentAmount: readDecimal(item.current_amount, 'change.current_amount'),
+    previousAmount: readDecimal(item.previous_amount, 'change.previous_amount'),
+    changeAmount: readDecimal(item.change_amount, 'change.change_amount'),
+    changePercent: item.change_percent === null ? null : readDecimal(item.change_percent, 'change.change_percent'),
+  }
+}
+
+function mapRanking(value: unknown): SalesChangeRanking {
+  const ranking = readRecord(value, 'ranking')
+  const mapDrivers = (items: unknown) => readArray(items, 'drivers').map((value) => {
+    const item = readRecord(value, 'driver')
+    return { key: readString(item.key, 'driver.key'), name: readString(item.name, 'driver.name'), ...mapChange(item) }
+  })
+
+  return { up: mapDrivers(ranking.up), down: mapDrivers(ranking.down) }
 }
 
 function mapPeriod(value: Record<string, unknown>): SalesReportPeriod {

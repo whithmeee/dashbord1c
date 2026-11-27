@@ -1,6 +1,6 @@
 import { api, type ApiClient, type RequestOptions } from '../../../../shared/api'
-import { mapSalesReport } from '../../domain/financial-sales-mapper'
-import type { SalesReport } from '../../domain/financial-sales'
+import { mapSalesComparison, mapSalesReport } from '../../domain/financial-sales-mapper'
+import type { SalesComparison, SalesReport, SalesReportPeriod } from '../../domain/financial-sales'
 
 export type SalesReportQuery = {
   integrationId: number
@@ -27,3 +27,18 @@ export function createHttpSalesSource(client: ApiClient): SalesSource {
 }
 
 export const salesSource = createHttpSalesSource(api)
+
+export async function getSalesComparison(
+  integrationId: number,
+  period: SalesReportPeriod,
+  currencyKey: string,
+  options: RequestOptions,
+): Promise<SalesComparison> {
+  const params = new URLSearchParams({
+    integration_id: String(integrationId),
+    from: period.from,
+    to: period.to,
+    currency_key: currencyKey,
+  })
+  return mapSalesComparison(await api.get<unknown>(`/cabinet/finance/sales/comparison?${params.toString()}`, options))
+}
