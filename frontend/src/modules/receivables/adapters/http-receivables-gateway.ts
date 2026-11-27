@@ -35,3 +35,12 @@ export function receivablesExportUrl(
 ): string {
   return buildApiUrl(baseUrl, `/api/receivables/export?integration_id=${integrationId}&month=${encodeURIComponent(month)}`)
 }
+
+export function receivablesCheckExportUrl(
+  integrationId: number,
+  month: string,
+  check: string,
+  baseUrl = resolveApiBaseUrl(import.meta.env.VITE_API_BASE_URL),
+): string {
+  return buildApiUrl(baseUrl, `/api/receivables/checks/${encodeURIComponent(check)}/export?integration_id=${integrationId}&month=${encodeURIComponent(month)}`)
+}

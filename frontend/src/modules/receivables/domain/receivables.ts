@@ -39,6 +39,7 @@ export type ReceivablesIssue = {
   readonly paid: number
   readonly outstanding: number
   readonly message: string
+  readonly openUrl: string | null
   readonly buckets?: Readonly<Record<string, number>>
 }
 

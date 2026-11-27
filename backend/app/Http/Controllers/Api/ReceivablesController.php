@@ -43,11 +43,28 @@ class ReceivablesController extends Controller
         return $this->respond(
             $request,
             fn ($integration): string => $this->service->export($integration, $month),
-            fn (string $workbook): Response => response($workbook, 200, [
-                'Content-Type' => ReceivablesSpreadsheet::CONTENT_TYPE,
-                'Content-Disposition' => 'attachment; filename="receivables-aging-'.$month.'.xlsx"',
-            ]),
+            fn (string $workbook): Response => $this->download($workbook, "receivables-aging-{$month}.xlsx"),
         );
+    }
+
+    public function exportCheck(MonthCloseRequest $request, string $check): Response
+    {
+        abort_unless(isset(ReceivablesRules::CHECKS[$check]), 404);
+        $month = $request->string('month')->toString();
+
+        return $this->respond(
+            $request,
+            fn ($integration): string => $this->service->exportCheck($integration, $month, $check),
+            fn (string $workbook): Response => $this->download($workbook, "receivables-{$check}-{$month}.xlsx"),
+        );
+    }
+
+    private function download(string $workbook, string $filename): Response
+    {
+        return response($workbook, 200, [
+            'Content-Type' => ReceivablesSpreadsheet::CONTENT_TYPE,
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
     }
 
     private function respond(MonthCloseRequest $request, callable $action, ?callable $present = null): Response

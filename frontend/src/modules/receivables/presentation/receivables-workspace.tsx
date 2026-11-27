@@ -5,7 +5,7 @@ import { Select } from '../../../shared/ui/select'
 import { MonthCloseChecks } from '../../month-close/presentation/month-close-checks'
 import type { ReceivablesDetailsState } from '../application/receivables-store'
 import type { ReceivablesSummary } from '../domain/receivables'
-import { receivablesExportUrl } from '../adapters/http-receivables-gateway'
+import { receivablesCheckExportUrl, receivablesExportUrl } from '../adapters/http-receivables-gateway'
 import { ReceivablesAging } from './receivables-aging'
 import { ReceivablesDetailsDialog } from './receivables-details-dialog'
 import { formatMoney, formatMonth, paidShare } from './receivables-format'
@@ -56,7 +56,7 @@ export function ReceivablesWorkspace({ summary, integrations, integrationId, mon
       </section>
       {summary.aging && <ReceivablesAging aging={summary.aging} exportUrl={receivablesExportUrl(integrationId, month)} />}
       <MonthCloseChecks checks={summary.checks} onOpen={onOpenCheck} title="Что проверить по дебиторке" countLabel="Покупателей" />
-      <ReceivablesDetailsDialog state={details} title={detailTitle} fromSettlements={fromSettlements} buckets={summary.aging?.buckets ?? []} onClose={onCloseDetails} />
+      <ReceivablesDetailsDialog state={details} title={detailTitle} fromSettlements={fromSettlements} buckets={summary.aging?.buckets ?? []} exportUrl={(check) => receivablesCheckExportUrl(integrationId, month, check)} onClose={onCloseDetails} />
     </section>
   )
 }

@@ -44,6 +44,14 @@ class OneCDocumentLinkTest extends TestCase
         $this->assertNull($links->document($this->integration('https://host.test/base/odata/standard.odata'), 'Document_РасходнаяНакладная', 'not-a-guid'));
     }
 
+    public function test_counterparty_links_require_a_valid_reference_and_public_web_address(): void
+    {
+        $links = new OneCDocumentLink;
+
+        $this->assertNull($links->counterparty($this->integration('https://user:secret@host.test/base/odata/standard.odata'), self::SALE));
+        $this->assertNull($links->counterparty($this->integration('https://host.test/base/odata/standard.odata'), '00000000-0000-0000-0000-000000000000'));
+    }
+
     private function integration(string $url): Integration
     {
         return new Integration(['odata_url' => $url]);

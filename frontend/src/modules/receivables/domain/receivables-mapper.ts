@@ -71,6 +71,7 @@ function mapIssue(value: unknown, index: number): ReceivablesIssue {
     paid: money(source.paid, `${path}.paid`),
     outstanding: money(source.outstanding, `${path}.outstanding`),
     message: text(source.message, `${path}.message`),
+    openUrl: source.open_url == null ? null : text(source.open_url, `${path}.open_url`),
     ...(source.buckets ? { buckets: mapBuckets(source.buckets, `${path}.buckets`) } : {}),
   }
 }
