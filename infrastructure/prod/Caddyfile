@@ -3,8 +3,7 @@
 }
 
 :80 {
-    encode zstd gzip
-    reverse_proxy app:10000
+    redir https://assistent-ai.online{uri} 308
 }
 
 assistent-ai.online {
@@ -13,5 +12,5 @@ assistent-ai.online {
 }
 
 www.assistent-ai.online {
-    redir https://assistent-ai.online{uri} permanent
+    redir https://assistent-ai.online{uri} 308
 }

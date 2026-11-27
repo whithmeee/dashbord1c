@@ -9,6 +9,10 @@ services:
     env_file: .env
     environment:
       DOCUMENTS_QUEUE_CONNECTION: documents-redis
+      APP_URL: https://assistent-ai.online
+      FRONTEND_URL: https://assistent-ai.online
+      SANCTUM_STATEFUL_DOMAINS: assistent-ai.online
+      SESSION_SECURE_COOKIE: "true"
     stop_grace_period: 320s
     volumes:
       - document_uploads:/var/www/storage/app/private/document-uploads
