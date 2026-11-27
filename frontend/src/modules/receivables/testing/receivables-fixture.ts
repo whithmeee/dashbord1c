@@ -7,6 +7,19 @@ export const receivablesSummaryResponse = {
   outstanding: 1400000,
   debtors_total: 2,
   counterparties_total: 4,
+  aging: {
+    as_of: '2026-10-31',
+    complete: false,
+    months: 12,
+    total: 1400000,
+    debtors: 2,
+    buckets: [
+      { key: 'd0_30', label: 'До 30 дней', amount: 300000 },
+      { key: 'd31_60', label: '31–60 дней', amount: 500000 },
+      { key: 'd61_90', label: '61–90 дней', amount: 0 },
+      { key: 'd90_plus', label: 'Свыше 90 дней', amount: 600000 },
+    ],
+  },
   checks: [
     { key: 'unpaid', label: 'Нет оплаты за месяц', count: 1, status: 'critical' },
     { key: 'partial', label: 'Оплачено частично', count: 1, status: 'warning' },

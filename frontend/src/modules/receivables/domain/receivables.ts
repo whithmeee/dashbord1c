@@ -2,7 +2,23 @@ import type { MonthCloseCheck } from '../../month-close/domain/month-close'
 
 export type ReceivablesCheck = MonthCloseCheck
 
+export type ReceivablesBucket = {
+  readonly key: string
+  readonly label: string
+  readonly amount: number
+}
+
+export type ReceivablesAging = {
+  readonly asOf: string
+  readonly complete: boolean
+  readonly months: number
+  readonly total: number
+  readonly debtors: number
+  readonly buckets: readonly ReceivablesBucket[]
+}
+
 export type ReceivablesSummary = {
+  readonly aging?: ReceivablesAging
   readonly integrationId: number
   readonly month: string
   readonly generatedAt: string
@@ -23,6 +39,7 @@ export type ReceivablesIssue = {
   readonly paid: number
   readonly outstanding: number
   readonly message: string
+  readonly buckets?: Readonly<Record<string, number>>
 }
 
 export type ReceivablesDetails = {

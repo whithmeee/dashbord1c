@@ -12,14 +12,22 @@ class ReceivablesService
 
     private const DETAILS_LIMIT = 200;
 
-    public function __construct(private readonly ReceivablesInspector $inspector) {}
+    public function __construct(
+        private readonly ReceivablesInspector $inspector,
+        private readonly ReceivablesSpreadsheet $spreadsheet,
+    ) {}
 
     public function summary(Integration $integration, string $month, bool $refresh): array
     {
         $snapshot = $this->snapshot($integration, $month, $refresh);
-        unset($snapshot['issues']);
+        unset($snapshot['issues'], $snapshot['debtors']);
 
         return $snapshot;
+    }
+
+    public function export(Integration $integration, string $month): string
+    {
+        return $this->spreadsheet->render($this->snapshot($integration, $month, false)['debtors']);
     }
 
     public function details(Integration $integration, string $month, string $check): array
@@ -38,7 +46,7 @@ class ReceivablesService
 
     private function snapshot(Integration $integration, string $month, bool $refresh): array
     {
-        $key = $integration->onecCacheKey("receivables:{$month}");
+        $key = $integration->onecCacheKey("receivables:v2:{$month}");
 
         if ($refresh) {
             Cache::forget($key);

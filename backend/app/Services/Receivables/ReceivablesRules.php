@@ -8,6 +8,8 @@ class ReceivablesRules
         'unpaid' => ['label' => 'Нет оплаты за месяц', 'severity' => 'critical'],
         'partial' => ['label' => 'Оплачено частично', 'severity' => 'warning'],
         'overpaid' => ['label' => 'Оплат больше отгрузки', 'severity' => 'warning'],
+        'overdue' => ['label' => 'Долг 31–90 дней', 'severity' => 'warning'],
+        'long_overdue' => ['label' => 'Долг свыше 90 дней', 'severity' => 'critical'],
     ];
 
     private const EMPTY_REF = '00000000-0000-0000-0000-000000000000';
@@ -18,6 +20,8 @@ class ReceivablesRules
             'unpaid' => ['label' => 'Нет погашения за месяц', 'severity' => 'critical'],
             'partial' => ['label' => 'Погашено меньше начисленного', 'severity' => 'warning'],
             'overpaid' => ['label' => 'Погашено больше начисленного', 'severity' => 'warning'],
+            'overdue' => self::CHECKS['overdue'],
+            'long_overdue' => self::CHECKS['long_overdue'],
         ] : self::CHECKS;
     }
 

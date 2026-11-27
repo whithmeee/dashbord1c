@@ -8,7 +8,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\MonthCloseRequest;
 use App\Services\Receivables\ReceivablesRules;
 use App\Services\Receivables\ReceivablesService;
+use App\Services\Receivables\ReceivablesSpreadsheet;
 use Illuminate\Http\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class ReceivablesController extends Controller
 {
@@ -34,7 +36,21 @@ class ReceivablesController extends Controller
         ));
     }
 
-    private function respond(MonthCloseRequest $request, callable $action): JsonResponse
+    public function export(MonthCloseRequest $request): Response
+    {
+        $month = $request->string('month')->toString();
+
+        return $this->respond(
+            $request,
+            fn ($integration): string => $this->service->export($integration, $month),
+            fn (string $workbook): Response => response($workbook, 200, [
+                'Content-Type' => ReceivablesSpreadsheet::CONTENT_TYPE,
+                'Content-Disposition' => 'attachment; filename="receivables-aging-'.$month.'.xlsx"',
+            ]),
+        );
+    }
+
+    private function respond(MonthCloseRequest $request, callable $action, ?callable $present = null): Response
     {
         $integration = $request->user()->ownerCompany()->integrations()->findOrFail($request->integer('integration_id'));
 
@@ -43,7 +59,9 @@ class ReceivablesController extends Controller
         }
 
         try {
-            return response()->json($action($integration));
+            $result = $action($integration);
+
+            return $present === null ? response()->json($result) : $present($result);
         } catch (OneCRejectedException $exception) {
             return response()->json(['message' => $exception->getMessage(), 'code' => 'onec_rejected'], 422);
         } catch (OneCException $exception) {

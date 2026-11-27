@@ -1,12 +1,14 @@
 import { AlertCircle, LoaderCircle } from 'lucide-react'
 import { Dialog, DialogContent } from '../../../shared/ui/dialog'
 import type { ReceivablesDetailsState } from '../application/receivables-store'
+import type { ReceivablesBucket } from '../domain/receivables'
 import { formatMoney } from './receivables-format'
 
-export function ReceivablesDetailsDialog({ state, title, fromSettlements, onClose }: {
+export function ReceivablesDetailsDialog({ state, title, fromSettlements, buckets, onClose }: {
   state: ReceivablesDetailsState
   title: string
   fromSettlements: boolean
+  buckets: readonly ReceivablesBucket[]
   onClose: () => void
 }) {
   if (state.status === 'idle') return null
@@ -23,11 +25,15 @@ export function ReceivablesDetailsDialog({ state, title, fromSettlements, onClos
               <article className="month-close-detail" key={item.counterpartyKey}>
                 <div><strong>{item.counterparty}</strong><span>Долг: {formatMoney(item.outstanding)}</span></div>
                 <p>{item.message}</p>
-                <small>
-                  {fromSettlements ? 'Начислено' : 'Отгружено'}: {formatMoney(item.shipped)}
-                  {' · '}
-                  {fromSettlements ? 'Погашено' : 'Оплачено'}: {formatMoney(item.paid)}
-                </small>
+                {item.buckets ? (
+                  <small>{buckets.filter((bucket) => (item.buckets?.[bucket.key] ?? 0) > 0).map((bucket) => `${bucket.label}: ${formatMoney(item.buckets?.[bucket.key] ?? 0)}`).join(' · ')}</small>
+                ) : (
+                  <small>
+                    {fromSettlements ? 'Начислено' : 'Отгружено'}: {formatMoney(item.shipped)}
+                    {' · '}
+                    {fromSettlements ? 'Погашено' : 'Оплачено'}: {formatMoney(item.paid)}
+                  </small>
+                )}
               </article>
             ))}
           </div>

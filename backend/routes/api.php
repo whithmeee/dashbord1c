@@ -45,4 +45,5 @@ Route::middleware(['auth:sanctum', 'last.seen', 'company.access:subscription', '
 Route::middleware(['auth:sanctum', 'last.seen', 'company.access:subscription', 'section:receivables'])->group(function () {
     Route::get('/receivables', [ReceivablesController::class, 'summary']);
     Route::get('/receivables/checks/{check}', [ReceivablesController::class, 'details']);
+    Route::get('/receivables/export', [ReceivablesController::class, 'export']);
 });

@@ -1,5 +1,5 @@
 import type { MonthCloseCheckStatus } from '../../month-close/domain/month-close'
-import type { ReceivablesCheck, ReceivablesDetails, ReceivablesIssue, ReceivablesSummary } from './receivables'
+import type { ReceivablesAging, ReceivablesBucket, ReceivablesCheck, ReceivablesDetails, ReceivablesIssue, ReceivablesSummary } from './receivables'
 
 const statuses = ['ok', 'warning', 'critical'] as const
 
@@ -16,7 +16,28 @@ export function mapReceivablesSummary(value: unknown): ReceivablesSummary {
     counterpartiesTotal: integer(source.counterparties_total, 'receivables.counterparties_total'),
     checks: list(source.checks, 'receivables.checks').map(mapCheck),
     ...(source.basis === 'settlements' ? { basis: 'settlements' } : {}),
+    ...(source.aging ? { aging: mapAging(source.aging) } : {}),
   }
+}
+
+function mapAging(value: unknown): ReceivablesAging {
+  const source = record(value, 'receivables.aging')
+  return {
+    asOf: text(source.as_of, 'receivables.aging.as_of'),
+    complete: source.complete === true,
+    months: integer(source.months, 'receivables.aging.months'),
+    total: money(source.total, 'receivables.aging.total'),
+    debtors: integer(source.debtors, 'receivables.aging.debtors'),
+    buckets: list(source.buckets, 'receivables.aging.buckets').map((bucket, index): ReceivablesBucket => {
+      const path = `receivables.aging.buckets.${index}`
+      const item = record(bucket, path)
+      return { key: text(item.key, `${path}.key`), label: text(item.label, `${path}.label`), amount: money(item.amount, `${path}.amount`) }
+    }),
+  }
+}
+
+function mapBuckets(value: unknown, path: string): Readonly<Record<string, number>> {
+  return Object.fromEntries(Object.entries(record(value, path)).map(([key, amount]) => [key, money(amount, `${path}.${key}`)]))
 }
 
 export function mapReceivablesDetails(value: unknown): ReceivablesDetails {
@@ -50,6 +71,7 @@ function mapIssue(value: unknown, index: number): ReceivablesIssue {
     paid: money(source.paid, `${path}.paid`),
     outstanding: money(source.outstanding, `${path}.outstanding`),
     message: text(source.message, `${path}.message`),
+    ...(source.buckets ? { buckets: mapBuckets(source.buckets, `${path}.buckets`) } : {}),
   }
 }
 

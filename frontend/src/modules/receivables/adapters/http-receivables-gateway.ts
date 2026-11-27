@@ -1,4 +1,5 @@
 import { api, type ApiClient } from '../../../shared/api'
+import { buildApiUrl, resolveApiBaseUrl } from '../../../shared/api/api-config'
 import type { PeriodReportGateway } from '../../../shared/period-report/period-report-store'
 import type { ReceivablesDetails, ReceivablesSummary } from '../domain/receivables'
 import { mapReceivablesDetails, mapReceivablesSummary } from '../domain/receivables-mapper'
@@ -26,3 +27,11 @@ export function createHttpReceivablesGateway(client: ApiClient): ReceivablesGate
 }
 
 export const receivablesGateway = createHttpReceivablesGateway(api)
+
+export function receivablesExportUrl(
+  integrationId: number,
+  month: string,
+  baseUrl = resolveApiBaseUrl(import.meta.env.VITE_API_BASE_URL),
+): string {
+  return buildApiUrl(baseUrl, `/api/receivables/export?integration_id=${integrationId}&month=${encodeURIComponent(month)}`)
+}

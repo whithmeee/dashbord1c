@@ -2,31 +2,24 @@
 
 namespace App\Services\Receivables;
 
+use App\Exceptions\OneCException;
 use App\Models\Integration;
 use App\Services\OneCClient;
 use App\Services\OneCConfiguration;
-use App\Services\OneCCounterpartyReference;
 use App\Services\OneCSchemaIndex;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Log;
 
 class ReceivablesInspector
 {
-    private const SHIPMENTS = ['Document_РеализацияТоваровУслуг'];
-
-    private const PAYMENTS = [
-        'Document_ПоступлениеНаРасчетныйСчет',
-        'Document_ПоступлениеБезналичныхДенежныхСредств',
-        'Document_ПриходныйКассовыйОрдер',
-    ];
-
-    private const CUSTOMER_PAYMENT = 'ОплатаПокупателя';
-
-    private const NAME_CHUNK = 25;
-
     public function __construct(
         private readonly OneCSchemaIndex $schemaIndex,
         private readonly ReceivablesRules $rules,
         private readonly UnfCustomerSettlements $settlements,
+        private readonly ReceivablesDocuments $documents,
+        private readonly ReceivablesCounterpartyNames $names,
+        private readonly ReceivablesAging $aging,
+        private readonly ReceivablesAgingPresenter $agingPresenter,
     ) {}
 
     public function inspect(Integration $integration, CarbonImmutable $month): array
@@ -40,12 +33,14 @@ class ReceivablesInspector
             $paid = $totals['decreases'];
             $positions = $this->rules->analyze($shipped, $paid, $totals['balances']);
         } else {
-            $shipped = $this->rules->sumByCounterparty($this->documents($client, $schema, self::SHIPMENTS, $month));
-            $paid = $this->rules->sumByCounterparty($this->documents($client, $schema, self::PAYMENTS, $month, true));
+            $shipped = $this->rules->sumByCounterparty($this->monthDocuments($client, $schema, ReceivablesDocuments::SHIPMENTS, $month));
+            $paid = $this->rules->sumByCounterparty($this->monthDocuments($client, $schema, ReceivablesDocuments::PAYMENTS, $month, true));
             $positions = $this->rules->analyze($shipped, $paid);
         }
-        $names = $this->names($client, $schema, array_column($positions, 'key'));
-        $issues = $this->issues($positions, $names);
+        $aging = $this->agingOf($client, $schema, $isUnf, $month);
+        $overdue = $aging['positions'] ?? [];
+        $names = $this->names->load($client, $schema, [...array_column($positions, 'key'), ...array_column($overdue, 'key')]);
+        $issues = [...$this->issues($positions, $names), ...$this->agingPresenter->issues($overdue, $names)];
 
         return [
             'integration_id' => $integration->id,
@@ -56,61 +51,27 @@ class ReceivablesInspector
             'outstanding' => round(array_sum(array_column($positions, 'outstanding')), 2),
             'debtors_total' => count(array_filter($positions, fn (array $position): bool => $position['outstanding'] > 0)),
             'counterparties_total' => count($positions),
+            'aging' => $aging === null ? null : $this->agingPresenter->summary($aging),
             'checks' => $this->checks($issues, $isUnf),
             'issues' => $issues,
+            'debtors' => $this->agingPresenter->debtors($overdue, $names),
         ] + ($isUnf ? ['basis' => 'settlements'] : []);
     }
 
-    private function documents(OneCClient $client, array $schema, array $entities, CarbonImmutable $month, bool $customerPaymentsOnly = false): array
+    private function agingOf(OneCClient $client, array $schema, bool $settlements, CarbonImmutable $month): ?array
     {
-        $from = $month->startOfMonth()->format('Y-m-d\T00:00:00');
-        $to = $month->startOfMonth()->addMonth()->format('Y-m-d\T00:00:00');
-        $rows = [];
+        try {
+            return $this->aging->forMonth($client, $schema, $settlements, $month);
+        } catch (OneCException $exception) {
+            Log::warning('receivables.aging_failed', ['message' => $exception->getMessage()]);
 
-        foreach ($entities as $entity) {
-            $fields = $schema[$entity] ?? [];
-
-            $counterparty = OneCCounterpartyReference::fields($fields);
-            if ($counterparty === [] || ! isset($fields['Date'], $fields['СуммаДокумента'])) {
-                continue;
-            }
-
-            $filter = "Date ge datetime'{$from}' and Date lt datetime'{$to}' and DeletionMark eq false and Posted eq true";
-
-            if ($customerPaymentsOnly && isset($fields['ВидОперации'])) {
-                $filter .= " and ВидОперации eq '".self::CUSTOMER_PAYMENT."'";
-            }
-
-            $documents = $client->fetchAll($entity, [
-                '$filter' => $filter,
-                '$select' => implode(',', ['Ref_Key', ...$counterparty, 'СуммаДокумента']),
-            ], (int) config('services.onec.query_max_pages'));
-            foreach ($documents as $document) {
-                $document['Контрагент_Key'] = OneCCounterpartyReference::key($document);
-                $rows[] = $document;
-            }
+            return null;
         }
-
-        return $rows;
     }
 
-    private function names(OneCClient $client, array $schema, array $keys): array
+    private function monthDocuments(OneCClient $client, array $schema, array $entities, CarbonImmutable $month, bool $customerPaymentsOnly = false): array
     {
-        if (! isset($schema['Catalog_Контрагенты']['Description'])) {
-            return [];
-        }
-
-        $names = [];
-
-        foreach (array_chunk($keys, self::NAME_CHUNK) as $chunk) {
-            $filter = implode(' or ', array_map(fn (string $key): string => "Ref_Key eq guid'{$key}'", $chunk));
-
-            foreach ($client->fetchAll('Catalog_Контрагенты', ['$filter' => $filter, '$select' => 'Ref_Key,Description'], 1) as $row) {
-                $names[$row['Ref_Key']] = (string) $row['Description'];
-            }
-        }
-
-        return $names;
+        return $this->documents->read($client, $schema, $entities, $month->startOfMonth(), $month->startOfMonth()->addMonth(), $customerPaymentsOnly);
     }
 
     private function issues(array $positions, array $names): array

@@ -15,6 +15,23 @@ describe('receivables mapper', () => {
     })
   })
 
+  it('maps the debt by age and the age split of a debtor', () => {
+    expect(mapReceivablesSummary(receivablesSummaryResponse).aging).toMatchObject({
+      asOf: '2026-10-31',
+      complete: false,
+      total: 1400000,
+      buckets: [{ key: 'd0_30', amount: 300000 }, { key: 'd31_60' }, { key: 'd61_90' }, { key: 'd90_plus', label: 'Свыше 90 дней' }],
+    })
+    expect(mapReceivablesDetails({
+      ...receivablesDetailsResponse,
+      items: [{ ...receivablesDetailsResponse.items[0], buckets: { d31_60: 500, d90_plus: 600 } }],
+    }).items[0].buckets).toEqual({ d31_60: 500, d90_plus: 600 })
+  })
+
+  it('maps a summary without the age split', () => {
+    expect(mapReceivablesSummary({ ...receivablesSummaryResponse, aging: null }).aging).toBeUndefined()
+  })
+
   it('maps debtor details with amounts', () => {
     expect(mapReceivablesDetails(receivablesDetailsResponse).items[0]).toMatchObject({
       counterparty: 'ООО Ромашка',
