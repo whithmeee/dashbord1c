@@ -59,7 +59,10 @@ class DataQualityController extends Controller
         }
 
         try {
-            $snapshot = $service->snapshot($integration, $request->boolean('refresh'));
+            $refresh = $request->boolean('refresh');
+            $report = $summary
+                ? $service->snapshot($integration, $refresh)->summary()
+                : $service->issues($integration, $refresh, $request->string('severity')->toString() ?: null, $request->string('category')->toString() ?: null);
         } catch (OneCException $exception) {
             return response()->json([
                 'message' => $exception->getMessage(),
@@ -67,8 +70,6 @@ class DataQualityController extends Controller
             ], 502);
         }
 
-        return response()->json($summary
-            ? $snapshot->summary()
-            : $snapshot->issueList($request->string('severity')->toString() ?: null, $request->string('category')->toString() ?: null));
+        return response()->json($report);
     }
 }

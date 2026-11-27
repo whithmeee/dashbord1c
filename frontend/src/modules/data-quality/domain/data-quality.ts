@@ -34,6 +34,7 @@ export type DataQualityIssue = {
   readonly category: DataQualityCategory
   readonly entity: string
   readonly objectId: string
+  readonly openUrl?: string | null
   readonly title: string
   readonly message: string
   readonly fields: Readonly<Record<string, string>>

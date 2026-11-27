@@ -1,5 +1,19 @@
-.data-quality-issue-item {
+.data-quality-issue-body {
   position: relative;
+}
+
+.data-quality-open-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin: 4px 0 0 12px;
+  padding: 4px 6px;
+  color: var(--app-text);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .data-quality-hint {

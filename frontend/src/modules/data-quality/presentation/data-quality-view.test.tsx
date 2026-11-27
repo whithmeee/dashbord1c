@@ -4,6 +4,8 @@ import { filterDataQualityIssues } from './data-quality-filter'
 import { DataQualityReportView } from './data-quality-report-view'
 import type { DataQualityReport } from '../domain/data-quality'
 
+const counterpartyUrl = 'https://base.test/demo/#e1cib/data/Catalog.Контрагенты?ref=a49baa6d27756d1011f116c900000002'
+
 const report: DataQualityReport = {
   summary: {
     integrationId: 1,
@@ -12,7 +14,7 @@ const report: DataQualityReport = {
     capabilities: { taxDetails: true, innValidation: true, kppValidation: true, legalType: true, contracts: true },
   },
   issues: [
-    { id: 'a', rule: 'missing_inn', severity: 'critical', category: 'tax_details', entity: 'Catalog', objectId: '1', title: 'Альфа', message: 'Нет ИНН', fields: {} },
+    { id: 'a', rule: 'missing_inn', severity: 'critical', category: 'tax_details', entity: 'Catalog', objectId: '1', title: 'Альфа', message: 'Нет ИНН', fields: {}, openUrl: counterpartyUrl },
     { id: 'b', rule: 'missing_contract', severity: 'warning', category: 'contracts', entity: 'Catalog', objectId: '2', title: 'Бета', message: 'Нет договора', fields: {} },
   ],
 }
@@ -29,6 +31,9 @@ describe('data quality report view', () => {
     expect(html.match(/role="combobox"/g)).toHaveLength(3)
     expect(html).toContain('data-quality-issue-grid')
     expect(html.match(/data-quality-issue-card/g)).toHaveLength(2)
+    expect(html).toContain(`href="${counterpartyUrl}" target="_blank"`)
+    expect(html).toContain('aria-label="Открыть в 1С: Альфа"')
+    expect(html.match(/class="data-quality-open-link"/g)).toHaveLength(1)
   })
 
   it('filters issues by severity and category', () => {

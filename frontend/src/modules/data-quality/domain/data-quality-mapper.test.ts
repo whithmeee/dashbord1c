@@ -38,6 +38,7 @@ describe('data quality mappers', () => {
       category: 'tax_details',
       entity: 'Catalog_Контрагенты',
       objectId: 'c1',
+      openUrl: null,
       title: 'Альфа',
       message: 'Не указан ИНН.',
       fields: {},

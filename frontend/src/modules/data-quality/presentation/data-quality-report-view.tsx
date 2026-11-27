@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, ChevronRight, CircleAlert, Database, RefreshCw, ScanSearch } from 'lucide-react'
+import { AlertTriangle, ChevronRight, CircleAlert, Database, ExternalLink, RefreshCw, ScanSearch } from 'lucide-react'
 import { Select } from '../../../shared/ui/select'
 import type { DataQualityIssue, DataQualityReport } from '../domain/data-quality'
 import { issuePage } from '../domain/data-quality-pages'
@@ -100,15 +100,22 @@ function IssueCard({ issue, onSelect }: { issue: DataQualityIssue; onSelect: (is
 
   return (
     <div className="data-quality-issue-item">
-      <button type="button" className="data-quality-issue-card" onClick={() => onSelect(issue)}>
-        <span className="data-quality-issue-meta">
-          <span className={`data-quality-severity data-quality-severity-${issue.severity}`}>{severityLabels[issue.severity]}</span>
-          <span className="data-quality-category">{categoryLabels[issue.category]}</span>
-        </span>
-        <span className="data-quality-issue-content"><strong>{issue.title}</strong><small>{issue.message}</small></span>
-        <span className="data-quality-issue-action">{resolution.kind === 'edit' ? 'Исправить' : 'Подробнее'}<ChevronRight size={16} /></span>
-      </button>
-      {resolution.kind === 'advice' && <DataQualityHint advice={resolution.advice} />}
+      <div className="data-quality-issue-body">
+        <button type="button" className="data-quality-issue-card" onClick={() => onSelect(issue)}>
+          <span className="data-quality-issue-meta">
+            <span className={`data-quality-severity data-quality-severity-${issue.severity}`}>{severityLabels[issue.severity]}</span>
+            <span className="data-quality-category">{categoryLabels[issue.category]}</span>
+          </span>
+          <span className="data-quality-issue-content"><strong>{issue.title}</strong><small>{issue.message}</small></span>
+          <span className="data-quality-issue-action">{resolution.kind === 'edit' ? 'Исправить' : 'Подробнее'}<ChevronRight size={16} /></span>
+        </button>
+        {resolution.kind === 'advice' && <DataQualityHint advice={resolution.advice} />}
+      </div>
+      {issue.openUrl && (
+        <a className="data-quality-open-link" href={issue.openUrl} target="_blank" rel="noopener noreferrer" aria-label={`Открыть в 1С: ${issue.title}`}>
+          <ExternalLink size={15} />Открыть в 1С
+        </a>
+      )}
     </div>
   )
 }

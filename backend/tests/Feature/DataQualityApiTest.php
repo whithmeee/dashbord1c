@@ -23,7 +23,7 @@ class DataQualityApiTest extends TestCase
         parent::setUp();
         Cache::flush();
         $this->company = Company::factory()->create();
-        $this->integration = Integration::factory()->for($this->company)->create();
+        $this->integration = Integration::factory()->for($this->company)->create(['odata_url' => 'https://base.test/demo/odata/standard.odata']);
         $this->fakeOneC();
     }
 
@@ -62,6 +62,25 @@ class DataQualityApiTest extends TestCase
 
         $this->getJson("/cabinet/data-quality/summary?integration_id={$this->integration->id}")
             ->assertOk();
+    }
+
+    public function test_links_point_to_the_counterparty_of_each_issue_even_from_the_cached_snapshot(): void
+    {
+        $this->actingAs($this->company, 'company');
+        $query = "?integration_id={$this->integration->id}";
+        $this->getJson('/cabinet/data-quality/summary'.$query)->assertOk();
+
+        $rows = $this->getJson('/cabinet/data-quality/issues'.$query)->assertOk()->json('items');
+        $links = array_column($rows, 'open_url', 'id');
+
+        $this->assertEquals([
+            'duplicate_inn:00000002-16c9-11f1-a49b-aa6d27756d10' => 'https://base.test/demo/#e1cib/data/Catalog.Контрагенты?ref=a49baa6d27756d1011f116c900000002',
+            'duplicate_inn:00000003-16c9-11f1-a49b-aa6d27756d10' => 'https://base.test/demo/#e1cib/data/Catalog.Контрагенты?ref=a49baa6d27756d1011f116c900000003',
+            'missing_inn:c1' => null,
+            'missing_contract:c1' => null,
+            'missing_kpp:c1' => null,
+            'missing_contract:00000003-16c9-11f1-a49b-aa6d27756d10' => 'https://base.test/demo/#e1cib/data/Catalog.Контрагенты?ref=a49baa6d27756d1011f116c900000003',
+        ], $links);
     }
 
     public function test_foreign_and_inactive_integrations_are_rejected(): void
@@ -114,8 +133,8 @@ class DataQualityApiTest extends TestCase
     {
         return [
             $this->counterparty('c1', 'Альфа', '', '', false, false, 'ЮридическоеЛицо'),
-            $this->counterparty('c2', 'Бета', '123', '7701', true, true, 'ЮридическоеЛицо'),
-            $this->counterparty('c3', 'Бета Север', '123', '7701', true, true, 'ЮридическоеЛицо'),
+            $this->counterparty('00000002-16c9-11f1-a49b-aa6d27756d10', 'Бета', '123', '7701', true, true, 'ЮридическоеЛицо'),
+            $this->counterparty('00000003-16c9-11f1-a49b-aa6d27756d10', 'Бета Север', '123', '7701', true, true, 'ЮридическоеЛицо'),
             $this->counterparty('c4', 'Архив', '999', '999', true, true, 'ЮридическоеЛицо', true),
             $this->counterparty('c5', 'Иван', '500', '', true, true, 'ФизическоеЛицо'),
         ];
@@ -129,7 +148,7 @@ class DataQualityApiTest extends TestCase
     private function contracts(): array
     {
         return [
-            ['Ref_Key' => 'd1', 'Description' => 'Основной', 'Owner_Key' => 'c2', 'DeletionMark' => false],
+            ['Ref_Key' => 'd1', 'Description' => 'Основной', 'Owner_Key' => '00000002-16c9-11f1-a49b-aa6d27756d10', 'DeletionMark' => false],
             ['Ref_Key' => 'd2', 'Description' => 'Договор Ивана', 'Owner_Key' => 'c5', 'DeletionMark' => false],
         ];
     }
