@@ -1,5 +1,7 @@
 export type SalesReportPeriod = { from: string; to: string }
 
+export type SalesMonths = 1 | 3 | 6 | 12
+
 export type SalesChange = {
   readonly currentAmount: number
   readonly previousAmount: number

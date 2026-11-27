@@ -2,7 +2,8 @@
 
 namespace App\Services;
 
-use App\Exceptions\OneCException;
+use App\Exceptions\OneCRejectedException;
+use Illuminate\Support\Facades\Cache;
 
 class SalesProductGroups
 {
@@ -14,28 +15,20 @@ class SalesProductGroups
 
     private const LOOKUP_BATCH = 20;
 
-    public function compare(OneCClient $client, array $current, array $previous): ?array
+    private const INDEX_THRESHOLD = 120;
+
+    public function compareTotals(OneCClient $client, array $current, array $previous): array
     {
-        try {
-            $now = $this->byProduct($current);
-            $then = $this->byProduct($previous);
-            if ($now === null || $then === null || $current === [] && $previous === []) {
-                return null;
-            }
+        $parents = $this->parents($client, array_keys($current + $previous));
 
-            $parents = $this->parents($client, array_keys($now + $then));
-
-            return SalesChanges::rank(
-                $this->byGroup($now, $parents),
-                $this->byGroup($then, $parents),
-                fn (array $keys): array => $this->labels($client, $keys),
-            );
-        } catch (OneCException) {
-            return null;
-        }
+        return SalesChanges::rank(
+            $this->byGroup($current, $parents),
+            $this->byGroup($previous, $parents),
+            fn (array $keys): array => $this->labels($client, $keys),
+        );
     }
 
-    private function byProduct(array $documents): ?array
+    public function productTotals(array $documents): ?array
     {
         $parts = array_merge(...array_values(OneCSalesReader::ITEM_PARTS));
         $zero = SalesChanges::amount(0);
@@ -70,9 +63,27 @@ class SalesProductGroups
 
     private function parents(OneCClient $client, array $items): array
     {
-        $rows = $this->catalogRows($client, $items, 'Ref_Key,Parent_Key');
+        $parents = count($items) > self::INDEX_THRESHOLD ? $this->parentIndex($client) : [];
+        $missing = array_keys(array_diff_key(array_fill_keys($items, true), $parents));
+        $rows = $this->catalogRows($client, $missing, 'Ref_Key,Parent_Key');
 
-        return array_column($rows, 'Parent_Key', 'Ref_Key');
+        return $parents + array_column($rows, 'Parent_Key', 'Ref_Key');
+    }
+
+    private function parentIndex(OneCClient $client): array
+    {
+        try {
+            return Cache::remember(
+                $client->cacheKey('sales-product-parents'),
+                (int) config('services.onec.reference_cache_ttl'),
+                fn (): array => array_column($client->fetchAll(self::CATALOG, [
+                    '$select' => 'Ref_Key,Parent_Key',
+                    '$orderby' => 'Ref_Key',
+                ]), 'Parent_Key', 'Ref_Key'),
+            );
+        } catch (OneCRejectedException) {
+            return [];
+        }
     }
 
     private function byGroup(array $amounts, array $parents): array

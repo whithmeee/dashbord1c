@@ -22,9 +22,9 @@ class OneCPages
      * @param  array<string, mixed>  $query
      * @return list<array<string, mixed>>
      */
-    public function all(string $entity, array $query, int $maxPages, string $virtualTable = ''): array
+    public function all(string $entity, array $query, int $maxPages, string $virtualTable = '', ?int $pageSize = null): array
     {
-        $pageSize = $this->pageSize();
+        $pageSize ??= $this->pageSize();
         $rows = [];
 
         for ($page = 0; $page < $maxPages; $page++) {

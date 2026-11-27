@@ -43,9 +43,10 @@ class SalesComparisonTest extends TestCase
             return Http::response(['value' => $rows]);
         });
 
-        $this->getJson('/cabinet/finance/sales/comparison?'.http_build_query([
+        $url = '/cabinet/finance/sales/comparison?'.http_build_query([
             'integration_id' => $integration->id, 'from' => '2026-11-01', 'to' => '2026-11-30', 'currency_key' => 'rub',
-        ]))->assertOk()
+        ]);
+        $this->getJson($url)->assertOk()
             ->assertJsonPath('current_period', ['from' => '2026-11-01', 'to' => '2026-11-12'])
             ->assertJsonPath('previous_period', ['from' => '2026-10-20', 'to' => '2026-10-31'])
             ->assertJsonPath('change_amount', '50.00')
@@ -55,6 +56,9 @@ class SalesComparisonTest extends TestCase
             ->assertJsonPath('buyers.down.0.name', 'Перестал покупать')
             ->assertJsonPath('buyers.down.0.change_amount', '-100.00');
         Http::assertSent(fn (Request $request) => str_contains(urldecode($request->url()), "Date le datetime'2026-11-12T23:59:59'"));
+        Http::assertNotSent(fn (Request $request) => str_contains(urldecode($request->url()), '$metadata'));
+        $this->getJson($url)->assertOk()->assertJsonPath('change_amount', '50.00');
+        $this->assertCount(2, Http::recorded(fn (Request $request) => str_contains(urldecode($request->url()), 'Document_РеализацияТоваровУслуг')));
     }
 
     private function sale(string $key, string $date, string $buyer, int $amount, string $currency = 'rub'): array
@@ -105,6 +109,7 @@ class SalesComparisonTest extends TestCase
 
         $this->getJson('/cabinet/finance/sales/comparison?'.http_build_query([
             'integration_id' => $integration->id, 'from' => '2026-08-02', 'to' => '2026-08-02', 'currency_key' => 'rub',
+            'section' => 'products',
         ]))->assertOk()->assertJsonPath('product_groups.up.0.name', 'Инструменты')
             ->assertJsonPath('product_groups.up.0.current_amount', '120.00')
             ->assertJsonPath('product_groups.up.0.change_amount', '60.00');
@@ -117,5 +122,27 @@ class SalesComparisonTest extends TestCase
             'accounting' => ['Document_РеализацияТоваровУслуг', 'Товары', ['Сумма' => 100, 'СуммаНДС' => 20], ['Сумма' => 50, 'СуммаНДС' => 10]],
             'unf' => ['Document_РасходнаяНакладная', 'Запасы', ['Всего' => 120], ['Всего' => 60]],
         ];
+    }
+
+    #[DataProvider('reportMonths')]
+    public function test_the_sales_report_accepts_one_month_and_one_year(int $months, string $from): void
+    {
+        $company = Company::factory()->create();
+        $integration = Integration::factory()->for($company)->create();
+        $this->actingAs($company, 'company');
+        Http::fake(fn (Request $request) => Http::response([
+            'value' => str_contains(urldecode($request->url()), 'Document_РеализацияТоваровУслуг')
+                ? [$this->sale('sale', '2026-11-12', 'buyer', 100)] : [],
+        ]));
+
+        $this->getJson("/cabinet/finance/sales?integration_id={$integration->id}&months={$months}")
+            ->assertOk()->assertJsonPath('period.from', $from)
+            ->assertJsonPath('period.to', '2026-11-30')
+            ->assertJsonCount($months, 'monthly');
+    }
+
+    public static function reportMonths(): array
+    {
+        return [[1, '2026-11-01'], [12, '2025-12-01']];
     }
 }

@@ -54,6 +54,11 @@ export function mapSalesComparison(value: unknown): SalesComparison {
   }
 }
 
+export function mapSalesComparisonProducts(value: unknown): SalesChangeRanking | null {
+  const groups = readRecord(value, 'comparison').product_groups
+  return groups === null ? null : mapRanking(groups)
+}
+
 function mapChange(item: Record<string, unknown>): SalesChange {
   return {
     currentAmount: readDecimal(item.current_amount, 'change.current_amount'),

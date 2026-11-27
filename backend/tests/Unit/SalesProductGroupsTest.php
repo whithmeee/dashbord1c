@@ -32,7 +32,8 @@ class SalesProductGroupsTest extends TestCase
         ], range(1, 45));
         $client = new OneCClient(new Integration(['odata_url' => 'https://base.test/odata', 'login' => 'fixture', 'password' => 'fixture']));
 
-        $report = (new SalesProductGroups)->compare($client, [['Запасы' => $items]], []);
+        $groups = new SalesProductGroups;
+        $report = $groups->compareTotals($client, $groups->productTotals([['Запасы' => $items]]), []);
 
         $this->assertSame('Инструменты', $report['up'][0]['name'] ?? null);
         $this->assertSame('450.00', $report['up'][0]['change_amount']);

@@ -1,5 +1,5 @@
 import type { SalesChangeDriver, SalesChangeRanking, SalesComparison, SalesReport, SalesReportPeriod } from '../domain/financial-sales'
-import { useSalesComparison } from '../react/use-sales-comparison'
+import { useSalesComparison, useSalesComparisonProducts } from '../react/use-sales-comparison'
 import './sales-comparison.css'
 
 const date = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeZone: 'UTC' })
@@ -7,16 +7,22 @@ const money = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximum
 const signed = new Intl.NumberFormat('ru-RU', { signDisplay: 'exceptZero', maximumFractionDigits: 2 })
 
 export function SalesComparisonPanel({ report }: { report: SalesReport }) {
-  const { enabled, result } = useSalesComparison(report)
+  const { enabled, result, retry } = useSalesComparison(report)
   if (!enabled) return null
+  const comparison = result?.status === 'success' ? result.data : null
 
   return (
     <section className="dashboard-report analytics-comparison" aria-busy={result === null}>
       <h2>Сравнение продаж</h2>
       {result === null && <p role="status">Загружаем сравнение периодов…</p>}
-      {result?.data === null && <p role="status">Не удалось загрузить сравнение продаж из 1С.</p>}
-      {result?.data?.status === 'empty_period' && <p>Выбранный период ещё не начался.</p>}
-      {result?.data?.status === 'available' && <ComparisonResults comparison={result.data} currency={report.money.currency ?? ''} />}
+      {result?.status === 'error' && <ComparisonError message="Не удалось загрузить сравнение продаж из 1С." retry={retry} />}
+      {comparison?.status === 'empty_period' && <p>Выбранный период ещё не начался.</p>}
+      {comparison?.status === 'available' && (
+        <>
+          <ComparisonResults comparison={comparison} currency={report.money.currency ?? ''} />
+          {comparison.productGroups === null && <ComparisonProducts report={report} />}
+        </>
+      )}
     </section>
   )
 }
@@ -34,9 +40,29 @@ export function ComparisonResults({ comparison, currency }: {
       <Ranking title="Покупатели" ranks={comparison.buyers} currency={currency} />
       {comparison.productGroups ? (
         <Ranking title="Товарные группы" ranks={comparison.productGroups} currency={currency} />
-      ) : <p>Разбивка по товарным группам недоступна для этих данных 1С.</p>}
+      ) : null}
     </>
   )
+}
+
+function ComparisonProducts({ report }: { report: SalesReport }) {
+  const { result, retry } = useSalesComparisonProducts(report)
+  if (result?.status === 'success' && result.data !== null) {
+    return <Ranking title="Товарные группы" ranks={result.data} currency={report.money.currency ?? ''} />
+  }
+
+  return (
+    <section className="analytics-comparison-ranking" aria-busy={result === null}>
+      <h3>Товарные группы</h3>
+      {result === null && <p role="status">Загружаем товарные группы…</p>}
+      {result?.status === 'error' && <ComparisonError message="Не удалось загрузить товарные группы из 1С." retry={retry} />}
+      {result?.status === 'success' && <p>Разбивка по товарным группам недоступна для этих данных 1С.</p>}
+    </section>
+  )
+}
+
+function ComparisonError({ message, retry }: { message: string; retry: () => void }) {
+  return <div className="analytics-comparison-error"><p role="status">{message}</p><button className="dashboard-refresh" type="button" onClick={retry}>Повторить</button></div>
 }
 
 function Ranking({ title, ranks, currency }: { title: string; ranks: SalesChangeRanking; currency: string }) {

@@ -14,6 +14,8 @@ class OneCSalesReader
 
     private const UNF_ACT = 'Document_АктВыполненныхРабот';
 
+    private const ITEM_PAGE_SIZE = 200;
+
     public const ITEM_PARTS = [
         OneCConfiguration::ACCOUNTING_SALE => ['Товары', 'Услуги'],
         OneCConfiguration::UNF_SALE => ['Запасы'],
@@ -74,7 +76,7 @@ class OneCSalesReader
         ];
         $rows = $this->configuration->read(
             $client,
-            fn (): array => $client->fetchAll(OneCConfiguration::ACCOUNTING_SALE, $this->withItems($query, OneCConfiguration::ACCOUNTING_SALE, $itemSchema) + ['$filter' => $filter]),
+            fn (): array => $this->readSource($client, OneCConfiguration::ACCOUNTING_SALE, $query + ['$filter' => $filter], $itemSchema),
             fn (): array => $this->unfDocuments($client, $query, $filter, $itemSchema),
         );
         $unique = [];
@@ -113,11 +115,19 @@ class OneCSalesReader
     {
         $rows = [];
         foreach ($this->unfSources($client) as $entity => $operation) {
-            $documents = $client->fetchAll($entity, $this->withItems($query, $entity, $itemSchema) + ['$filter' => $filter.$operation, '$orderby' => 'Ref_Key']);
+            $documents = $this->readSource($client, $entity, $query + ['$filter' => $filter.$operation], $itemSchema);
             array_push($rows, ...$documents);
         }
 
         return $rows;
+    }
+
+    private function readSource(OneCClient $client, string $entity, array $query, array $schema): array
+    {
+        $selected = $this->withItems($query, $entity, $schema);
+        $pageSize = $selected === $query ? null : self::ITEM_PAGE_SIZE;
+
+        return $client->fetchAll($entity, $selected + ['$orderby' => 'Ref_Key'], pageSize: $pageSize);
     }
 
     private function withItems(array $query, string $entity, array $schema): array

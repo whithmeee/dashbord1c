@@ -6,6 +6,7 @@ import { Select } from '../../../shared/ui/select'
 import { authSessionStore } from '../../auth/react/auth-runtime'
 import { integrationsStore } from '../../integrations/integrations-runtime'
 import { financialSalesStore } from '../financial-sales-runtime'
+import type { SalesMonths } from '../domain/financial-sales'
 import { AnalyticsCatalog, AnalyticsOverview } from './real-analytics-views'
 import './page/dashboard.css'
 import './page/dashboard-overview.css'
@@ -26,7 +27,7 @@ export function FinancialSalesPage({
   const session = useSyncExternalStore(authSessionStore.subscribe, authSessionStore.getSnapshot, authSessionStore.getSnapshot)
   const reducedMotion = useReducedMotion()
   const [selectedIntegrationId, setSelectedIntegrationId] = useState<number>()
-  const [months, setMonths] = useState<3 | 6>(6)
+  const [months, setMonths] = useState<SalesMonths>(6)
 
   useEffect(() => { void integrationsStore.load() }, [])
   useEffect(() => {
@@ -101,7 +102,7 @@ export function FinancialSalesPage({
           </label>
         )}
         <div className="dashboard-periods" role="group" aria-label="Период отчёта">
-          {([{ value: 3, label: '3 месяца' }, { value: 6, label: '6 месяцев' }] as const).map(({ value, label }) => (
+          {([{ value: 1, label: '1 месяц' }, { value: 3, label: '3 месяца' }, { value: 6, label: '6 месяцев' }, { value: 12, label: '1 год' }] as const).map(({ value, label }) => (
             <button
               key={value}
               type="button"

@@ -1,7 +1,7 @@
 import type { ApiError } from '../../../shared/api'
 import type { Integration } from '../../integrations/domain/integration'
 import type { IntegrationsState } from '../../integrations/application/integrations-store'
-import type { SalesReport } from '../domain/financial-sales'
+import type { SalesMonths, SalesReport } from '../domain/financial-sales'
 import type { SalesReportQuery, SalesSource } from '../adapters/http/http-sales-source'
 
 export type FinancialSalesState =
@@ -23,7 +23,7 @@ export interface FinancialSalesStore {
   load(): Promise<void>
   retry(): Promise<void>
   setIntegration(id: number): void
-  setMonths(months: 3 | 6): void
+  setMonths(months: SalesMonths): void
   setCurrency(currencyKey: string): void
   reset(): void
 }
@@ -35,7 +35,7 @@ export function createFinancialSalesStore(
 ): FinancialSalesStore {
   let state: FinancialSalesState = { status: 'idle' }
   let integrationId: number | undefined
-  let months: 3 | 6 = 6
+  let months: SalesMonths = 6
   let currencyKey: string | undefined
   let revision = 0
   let activeRequest: Promise<void> | undefined

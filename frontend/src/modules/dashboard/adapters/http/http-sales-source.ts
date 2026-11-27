@@ -1,10 +1,10 @@
 import { api, type ApiClient, type RequestOptions } from '../../../../shared/api'
-import { mapSalesComparison, mapSalesReport } from '../../domain/financial-sales-mapper'
-import type { SalesComparison, SalesReport, SalesReportPeriod } from '../../domain/financial-sales'
+import { mapSalesComparison, mapSalesComparisonProducts, mapSalesReport } from '../../domain/financial-sales-mapper'
+import type { SalesChangeRanking, SalesComparison, SalesMonths, SalesReport, SalesReportPeriod } from '../../domain/financial-sales'
 
 export type SalesReportQuery = {
   integrationId: number
-  months: 3 | 6
+  months: SalesMonths
   currencyKey?: string
 }
 
@@ -34,11 +34,25 @@ export async function getSalesComparison(
   currencyKey: string,
   options: RequestOptions,
 ): Promise<SalesComparison> {
+  return mapSalesComparison(await api.get<unknown>(comparisonUrl(integrationId, period, currencyKey, 'summary'), options))
+}
+
+export async function getSalesComparisonProducts(
+  integrationId: number,
+  period: SalesReportPeriod,
+  currencyKey: string,
+  options: RequestOptions,
+): Promise<SalesChangeRanking | null> {
+  return mapSalesComparisonProducts(await api.get<unknown>(comparisonUrl(integrationId, period, currencyKey, 'products'), options))
+}
+
+function comparisonUrl(integrationId: number, period: SalesReportPeriod, currencyKey: string, section: 'summary' | 'products') {
   const params = new URLSearchParams({
     integration_id: String(integrationId),
     from: period.from,
     to: period.to,
     currency_key: currencyKey,
+    section,
   })
-  return mapSalesComparison(await api.get<unknown>(`/cabinet/finance/sales/comparison?${params.toString()}`, options))
+  return `/cabinet/finance/sales/comparison?${params.toString()}`
 }

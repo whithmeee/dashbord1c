@@ -16,7 +16,7 @@ class FinanceSalesRequest extends FormRequest
             'from' => ['nullable', 'required_with:to', 'date_format:Y-m-d'],
             'to' => ['nullable', 'required_with:from', 'date_format:Y-m-d', 'after_or_equal:from'],
             'currency_key' => ['nullable', 'string', 'max:64'],
-            'months' => ['nullable', 'integer', 'in:3,6'],
+            'months' => ['nullable', 'integer', 'in:1,3,6,12'],
         ];
     }
 }

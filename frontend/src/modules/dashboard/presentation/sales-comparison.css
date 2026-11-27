@@ -39,6 +39,13 @@
   margin-top: 16px;
 }
 
+.analytics-comparison-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .analytics-comparison-directions {
   margin-top: 8px;
 }

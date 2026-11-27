@@ -97,4 +97,19 @@ describe('FinancialSalesPage integration selection', () => {
     expect(runtime.financialSalesStore.load).toHaveBeenCalledTimes(2)
     act(() => renderer.unmount())
   })
+
+  it.each([['1 месяц', 1], ['1 год', 12]])('loads the selected period %s', async (label, months) => {
+    let renderer!: ReactTestRenderer
+    await act(async () => {
+      renderer = create(<FinancialSalesPage view="overview" navigation={<span>Навигация</span>} />)
+    })
+    await act(async () => runtime.finishReload())
+
+    const button = renderer.root.findAllByType('button').find((option) => option.children.includes(label))
+    expect(button).toBeDefined()
+    await act(async () => button?.props.onClick())
+
+    expect(runtime.financialSalesStore.setMonths).toHaveBeenCalledWith(months)
+    act(() => renderer.unmount())
+  })
 })

@@ -24,7 +24,12 @@ class SalesComparisonController extends Controller
         $from = CarbonImmutable::createFromFormat('!Y-m-d', $request->string('from')->toString());
         $to = CarbonImmutable::createFromFormat('!Y-m-d', $request->string('to')->toString());
         try {
-            return response()->json($comparison->report($integration, $from, $to, $request->string('currency_key')->toString()));
+            $currency = $request->string('currency_key')->toString();
+            $report = $request->string('section')->toString() === 'products'
+                ? $comparison->products($integration, $from, $to, $currency)
+                : $comparison->report($integration, $from, $to, $currency);
+
+            return response()->json($report);
         } catch (OneCException $exception) {
             return response()->json(['message' => $exception->getMessage(), 'code' => 'onec_unavailable'], 502);
         }

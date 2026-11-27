@@ -20,9 +20,9 @@ class OneCClient
 
     private ?OneCPages $pages = null;
 
-    public function fetchAll(string $entity, array $query = [], int $maxPages = self::MAX_PAGES, string $virtualTable = ''): array
+    public function fetchAll(string $entity, array $query = [], int $maxPages = self::MAX_PAGES, string $virtualTable = '', ?int $pageSize = null): array
     {
-        return $this->pages()->all($entity, $query, $maxPages, $virtualTable);
+        return $this->pages()->all($entity, $query, $maxPages, $virtualTable, $pageSize);
     }
 
     /**
