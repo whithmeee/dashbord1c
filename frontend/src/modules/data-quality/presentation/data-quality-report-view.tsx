@@ -109,13 +109,17 @@ function IssueCard({ issue, onSelect }: { issue: DataQualityIssue; onSelect: (is
           <span className="data-quality-issue-content"><strong>{issue.title}</strong><small>{issue.message}</small></span>
           <span className="data-quality-issue-action">{resolution.kind === 'edit' ? 'Исправить' : 'Подробнее'}<ChevronRight size={16} /></span>
         </button>
-        {resolution.kind === 'advice' && <DataQualityHint advice={resolution.advice} />}
+        {(issue.openUrl || resolution.kind === 'advice') && (
+          <div className="data-quality-issue-actions">
+            {issue.openUrl && (
+              <a className="data-quality-open-link" href={issue.openUrl} target="_blank" rel="noopener noreferrer" aria-label={`Открыть в 1С: ${issue.title}`}>
+                <ExternalLink size={15} />Открыть в 1С
+              </a>
+            )}
+            {resolution.kind === 'advice' && <DataQualityHint advice={resolution.advice} />}
+          </div>
+        )}
       </div>
-      {issue.openUrl && (
-        <a className="data-quality-open-link" href={issue.openUrl} target="_blank" rel="noopener noreferrer" aria-label={`Открыть в 1С: ${issue.title}`}>
-          <ExternalLink size={15} />Открыть в 1С
-        </a>
-      )}
     </div>
   )
 }

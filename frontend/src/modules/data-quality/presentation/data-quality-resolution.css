@@ -2,12 +2,20 @@
   position: relative;
 }
 
+.data-quality-issue-actions {
+  position: absolute;
+  inset-inline-start: 16px;
+  inset-block-end: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .data-quality-open-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
-  margin: 4px 0 0 12px;
+  min-height: 32px;
   padding: 4px 6px;
   color: var(--app-text);
   font-size: 13px;
@@ -17,9 +25,6 @@
 }
 
 .data-quality-hint {
-  position: absolute;
-  bottom: 16px;
-  left: 16px;
   display: inline-grid;
   width: 30px;
   height: 30px;
