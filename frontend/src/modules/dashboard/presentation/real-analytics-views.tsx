@@ -6,6 +6,7 @@ import { AnalyticsChart, type AnalyticsChartVariant } from './charts/analytics-c
 import { ReportDetails } from './reports/report-details'
 import { AnalyticsDetailsDialog, type AnalyticsDetailKind } from './analytics-details-dialog'
 import { SalesComparisonPanel } from './sales-comparison-panel'
+import { OrderAnalyticsPanel } from './order-analytics-panel'
 import './analytics-charts.css'
 
 const previewLimit = 5
@@ -27,6 +28,7 @@ export function AnalyticsOverview({ report }: { report: SalesReport }) {
         <ReportCard title="Покупатели по реализациям" chartLabel="Суммы реализаций по покупателям" description="Сумма документов" currency={currency} points={rankedPoints(report.customers)} color="var(--analytics-ranked, #3478be)" variant="ranked" />
       </div>
       <SalesComparisonPanel report={report} />
+      <OrderAnalyticsPanel report={report} />
       <AnalyticsDetailsDialog kind={detail} report={report} onClose={() => setDetail(null)} />
     </div>
   )
