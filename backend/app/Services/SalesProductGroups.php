@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Exceptions\OneCRejectedException;
 use Illuminate\Support\Facades\Cache;
 
 class SalesProductGroups
@@ -15,17 +14,22 @@ class SalesProductGroups
 
     private const LOOKUP_BATCH = 20;
 
-    private const INDEX_THRESHOLD = 120;
-
     public function compareTotals(OneCClient $client, array $current, array $previous): array
     {
-        $parents = $this->parents($client, array_keys($current + $previous));
+        $weights = [];
+        foreach (array_keys($current + $previous) as $key) {
+            $weights[$key] = ($current[$key] ?? SalesChanges::amount(0))->abs()->plus(($previous[$key] ?? SalesChanges::amount(0))->abs())->toFloat();
+        }
+        arsort($weights);
+        $parents = $this->parents($client, array_keys($weights));
+        $total = array_sum($weights);
+        $known = array_sum(array_intersect_key($weights, $parents));
 
         return SalesChanges::rank(
             $this->byGroup($current, $parents),
             $this->byGroup($previous, $parents),
             fn (array $keys): array => $this->labels($client, $keys),
-        );
+        ) + ['coverage_percent' => $total > 0 ? (int) floor($known / $total * 100) : 100];
     }
 
     public function productTotals(array $documents): ?array
@@ -63,27 +67,46 @@ class SalesProductGroups
 
     private function parents(OneCClient $client, array $items): array
     {
-        $parents = count($items) > self::INDEX_THRESHOLD ? $this->parentIndex($client) : [];
-        $missing = array_keys(array_diff_key(array_fill_keys($items, true), $parents));
-        $rows = $this->catalogRows($client, $missing, 'Ref_Key,Parent_Key');
+        $key = $client->cacheKey('sales-product-parents:v2');
+        $known = Cache::get($key, []);
+        $missing = array_values(array_diff($items, array_keys($known)));
 
-        return $parents + array_column($rows, 'Parent_Key', 'Ref_Key');
+        if ($missing === []) {
+            return $known;
+        }
+
+        $known += $this->resolveParents($client, $missing);
+        Cache::put($key, $known, (int) config('services.onec.reference_cache_ttl'));
+
+        return $known;
     }
 
-    private function parentIndex(OneCClient $client): array
+    private function resolveParents(OneCClient $client, array $items): array
     {
-        try {
-            return Cache::remember(
-                $client->cacheKey('sales-product-parents'),
-                (int) config('services.onec.reference_cache_ttl'),
-                fn (): array => array_column($client->fetchAll(self::CATALOG, [
-                    '$select' => 'Ref_Key,Parent_Key',
-                    '$orderby' => 'Ref_Key',
-                ]), 'Parent_Key', 'Ref_Key'),
-            );
-        } catch (OneCRejectedException) {
-            return [];
+        $guids = array_values(array_filter($items, fn (string $key): bool => $key !== self::EMPTY_REF && preg_match(self::GUID, $key) === 1));
+        $parents = array_fill_keys(array_diff($items, $guids), 'unknown');
+        $concurrency = max(1, (int) config('services.onec.query_concurrency'));
+        $started = microtime(true);
+
+        foreach (array_chunk(array_chunk($guids, self::LOOKUP_BATCH), $concurrency) as $batch) {
+            $queries = array_map(fn (array $chunk): array => [
+                '$filter' => implode(' or ', array_map(fn (string $key): string => "Ref_Key eq guid'{$key}'", $chunk)),
+                '$select' => 'Ref_Key,Parent_Key',
+            ], $batch);
+            $parents += array_fill_keys(array_merge(...$batch), 'unknown');
+
+            foreach ($client->fetchWindows(self::CATALOG, $queries, 1, $concurrency) as $rows) {
+                foreach ($rows as $row) {
+                    $parents[(string) $row['Ref_Key']] = (string) ($row['Parent_Key'] ?? '');
+                }
+            }
+
+            if (microtime(true) - $started >= (int) config('services.onec.product_groups_budget')) {
+                break;
+            }
         }
+
+        return $parents;
     }
 
     private function byGroup(array $amounts, array $parents): array
@@ -91,7 +114,7 @@ class SalesProductGroups
         $zero = SalesChanges::amount(0);
         $grouped = [];
         foreach ($amounts as $key => $amount) {
-            $parent = $parents[$key] ?? 'unknown';
+            $parent = $parents[$key] ?? 'rest';
             $group = $parent === self::EMPTY_REF || $parent === '' ? 'ungrouped' : $parent;
             $grouped[$group] = ($grouped[$group] ?? $zero)->plus($amount);
         }
@@ -101,7 +124,7 @@ class SalesProductGroups
 
     private function labels(OneCClient $client, array $keys): array
     {
-        return ['ungrouped' => 'Без группы', 'unknown' => 'Группа не определена']
+        return ['ungrouped' => 'Без группы', 'unknown' => 'Группа не определена', 'rest' => 'Остальные товары']
             + array_column($this->catalogRows($client, $keys, 'Ref_Key,Description'), 'Description', 'Ref_Key');
     }
 

@@ -14,7 +14,7 @@ class OneCSalesReader
 
     private const UNF_ACT = 'Document_АктВыполненныхРабот';
 
-    private const ITEM_PAGE_SIZE = 200;
+    private const ITEM_PAGE_SIZE = 50;
 
     public const ITEM_PARTS = [
         OneCConfiguration::ACCOUNTING_SALE => ['Товары', 'Услуги'],

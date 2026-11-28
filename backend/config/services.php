@@ -54,6 +54,7 @@ return [
         'timeout' => (int) env('ONEC_TIMEOUT', 30),
         'page_size' => (int) env('ONEC_PAGE_SIZE', 1000),
         'reference_cache_ttl' => (int) env('ONEC_REFERENCE_CACHE_TTL', 3600),
+        'product_groups_budget' => (int) env('ONEC_PRODUCT_GROUPS_BUDGET', 20),
         'query_max_pages' => (int) env('ONEC_QUERY_MAX_PAGES', 10),
         'query_aggregate_max_pages' => (int) env('ONEC_QUERY_AGGREGATE_MAX_PAGES', 60),
         'query_concurrency' => (int) env('ONEC_QUERY_CONCURRENCY', 4),

@@ -48,7 +48,17 @@ export function ComparisonResults({ comparison, currency }: {
 function ComparisonProducts({ report }: { report: SalesReport }) {
   const { result, retry } = useSalesComparisonProducts(report)
   if (result?.status === 'success' && result.data !== null) {
-    return <Ranking title="Товарные группы" ranks={result.data} currency={report.money.currency ?? ''} />
+    return (
+      <>
+        <Ranking title="Товарные группы" ranks={result.data} currency={report.money.currency ?? ''} />
+        {result.data.coveragePercent !== undefined && result.data.coveragePercent < 100 && (
+          <div className="analytics-comparison-error">
+            <p role="status">{`Группы определены для товаров с наибольшей выручкой (охват %). 1С отвечает медленно, остальные товары подтягиваются порциями.`}</p>
+            <button className="dashboard-refresh" type="button" onClick={retry}>Уточнить</button>
+          </div>
+        )}
+      </>
+    )
   }
 
   return (

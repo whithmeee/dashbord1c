@@ -75,7 +75,11 @@ function mapRanking(value: unknown): SalesChangeRanking {
     return { key: readString(item.key, 'driver.key'), name: readString(item.name, 'driver.name'), ...mapChange(item) }
   })
 
-  return { up: mapDrivers(ranking.up), down: mapDrivers(ranking.down) }
+  return {
+    up: mapDrivers(ranking.up),
+    down: mapDrivers(ranking.down),
+    ...(typeof ranking.coverage_percent === 'number' ? { coveragePercent: ranking.coverage_percent } : {}),
+  }
 }
 
 function mapPeriod(value: Record<string, unknown>): SalesReportPeriod {

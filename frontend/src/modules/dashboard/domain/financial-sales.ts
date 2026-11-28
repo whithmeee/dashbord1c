@@ -11,7 +11,11 @@ export type SalesChange = {
 
 export type SalesChangeDriver = SalesChange & { readonly key: string; readonly name: string }
 
-export type SalesChangeRanking = { readonly up: readonly SalesChangeDriver[]; readonly down: readonly SalesChangeDriver[] }
+export type SalesChangeRanking = {
+  readonly up: readonly SalesChangeDriver[]
+  readonly down: readonly SalesChangeDriver[]
+  readonly coveragePercent?: number
+}
 
 export type SalesComparison =
   | { readonly status: 'empty_period' }

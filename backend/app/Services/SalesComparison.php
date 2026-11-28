@@ -15,6 +15,7 @@ class SalesComparison
         private readonly OneCSalesReader $sales,
         private readonly OneCCatalogNames $names,
         private readonly SalesProductGroups $groups,
+        private readonly SalesRegisterProducts $register,
     ) {}
 
     public function report(Integration $integration, CarbonImmutable $from, CarbonImmutable $to, string $currency): array
@@ -48,8 +49,13 @@ class SalesComparison
 
         [[$from, $to], [$previousFrom, $previousTo]] = $periods;
         $client = new OneCClient($integration);
-        $current = $this->totals($client, $from, $to, $currency, true);
-        $previous = $this->totals($client, $previousFrom, $previousTo, $currency, true);
+        $current = $this->register->totals($client, $from, $to, $currency);
+        $previous = $current === null ? null : $this->register->totals($client, $previousFrom, $previousTo, $currency);
+
+        if ($current === null || $previous === null) {
+            $current = $this->totals($client, $from, $to, $currency, true);
+            $previous = $this->totals($client, $previousFrom, $previousTo, $currency, true);
+        }
 
         return ['product_groups' => $current === null || $previous === null ? null : $this->groups->compareTotals($client, $current, $previous)];
     }

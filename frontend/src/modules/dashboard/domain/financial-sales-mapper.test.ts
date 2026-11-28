@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { InvalidSalesReportError, mapSalesReport } from './financial-sales-mapper'
+import { InvalidSalesReportError, mapSalesComparisonProducts, mapSalesReport } from './financial-sales-mapper'
 
 const payload = {
   integration_id: 7,
@@ -61,5 +61,13 @@ describe('financial sales mapper', () => {
       .toThrow(InvalidSalesReportError)
     expect(() => mapSalesReport({ ...payload, money: { ...payload.money, currency_key: 1 } }))
       .toThrow(InvalidSalesReportError)
+  })
+
+  it('maps the share of product groups that is already resolved', () => {
+    const driver = { key: 'g1', name: 'Инструменты', current_amount: '120.00', previous_amount: '60.00', change_amount: '60.00', change_percent: '100.00' }
+
+    expect(mapSalesComparisonProducts({ product_groups: { up: [driver], down: [], coverage_percent: 42 } })?.coveragePercent).toBe(42)
+    expect(mapSalesComparisonProducts({ product_groups: { up: [], down: [] } })?.coveragePercent).toBeUndefined()
+    expect(mapSalesComparisonProducts({ product_groups: null })).toBeNull()
   })
 })
