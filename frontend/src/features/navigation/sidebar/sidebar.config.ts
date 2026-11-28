@@ -27,7 +27,7 @@ export const sidebarSections = [
   { id: 'chat', label: 'Ассистент', screenLabel: undefined, icon: MessagesSquare, ai: true, section: 'chat' },
   { id: 'dashboards', label: 'Аналитика', screenLabel: undefined, icon: ChartNoAxesCombined, ai: true, section: 'analytics' },
   { id: 'data-quality', label: 'Контроль данных', screenLabel: undefined, icon: ClipboardCheck, ai: false, section: 'data_quality' },
-  { id: 'documents', label: 'Документы', screenLabel: 'Входящие документы', icon: Files, ai: true, section: 'documents' },
+  { id: 'documents', label: 'Первичные документы', screenLabel: undefined, icon: Files, ai: true, section: 'documents' },
   { id: 'month-close', label: 'Закрытие месяца', screenLabel: 'Помощник закрытия месяца', icon: CalendarCheck2, ai: false, section: 'month_close' },
   { id: 'receivables', label: 'Дебиторка', screenLabel: 'Контроль дебиторки', icon: HandCoins, ai: false, section: 'receivables' },
   { id: 'automation', label: 'Автоматизация', screenLabel: undefined, icon: Workflow, ai: true },
