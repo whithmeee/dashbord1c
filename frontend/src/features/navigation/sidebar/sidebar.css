@@ -17,57 +17,6 @@
   right: 0;
 }
 
-.sidebar-navigation {
-  @apply grid gap-1;
-  flex: 0 1 auto;
-  align-self: center;
-  width: min(100%, 228px);
-  margin-top: 8px;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.sidebar-navigation-item {
-  @apply grid min-h-10 cursor-pointer items-center rounded-full border-0 bg-transparent px-3 text-left;
-  grid-template-columns: 34px minmax(0, 1fr) 8px;
-  color: var(--app-muted);
-  position: relative;
-  isolation: isolate;
-}
-@media (hover: hover) and (pointer: fine) {
-  .sidebar-navigation-item:hover {
-    color: var(--app-text);
-    background: var(--app-soft);
-  }
-}
-
-.sidebar-navigation-item[aria-current='page'] {
-  color: var(--app-on-accent);
-}
-
-.sidebar-navigation-icon {
-  @apply grid size-8 place-items-center rounded-lg;
-}
-
-.sidebar-navigation-label {
-  @apply flex min-w-0 items-center gap-2;
-}
-
-.sidebar-ai-badge {
-  @apply inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase;
-  background: var(--app-info-soft, #e5efff);
-  color: var(--app-info, #2563eb);
-  letter-spacing: 0.04em;
-}
-
-.sidebar-active-dot {
-  @apply size-1.5 rounded-full;
-}
-
-.sidebar-navigation-item[aria-current='page'] .sidebar-active-dot {
-  background: var(--app-on-accent);
-}
-
 .sidebar-footer {
   display: grid;
   justify-items: start;
@@ -130,32 +79,8 @@
   position: static;
 }
 
-.sidebar-slot[data-open='false'] :is(
-  .osminog-logo,
-  .sidebar-navigation-label,
-  .sidebar-active-dot
-) {
+.sidebar-slot[data-open='false'] .osminog-logo {
   display: none;
-}
-
-.sidebar-slot[data-open='false'] .sidebar-navigation {
-  justify-items: center;
-  padding-block: 3px;
-  scrollbar-width: thin;
-}
-
-.sidebar-slot[data-open='false'] .sidebar-navigation-item {
-  grid-template-columns: 1fr;
-  place-items: center;
-  width: 44px;
-  max-width: 100%;
-  min-height: 44px;
-  padding: 0;
-  border-radius: var(--app-control-radius);
-}
-
-.sidebar-slot[data-open='false'] .sidebar-navigation-item:focus-visible {
-  outline-offset: 2px;
 }
 
 .sidebar-slot[data-open='false'] .sidebar-footer {

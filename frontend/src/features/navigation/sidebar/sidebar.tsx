@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { LayoutGroup, motion } from 'motion/react'
-import { LogOut } from 'lucide-react'
+import { LogOut, Sparkle } from 'lucide-react'
 import { useInterfaceMotion } from '../../../shared/motion/use-interface-motion'
 import { OsminogLogo } from '../../../shared/brand/osminog-logo'
 import { AnimatedThemeToggler } from '../../../shared/ui/animated-theme-toggler'
 import { SidebarToggle } from './sidebar-toggle'
 import type { SidebarController } from './use-sidebar'
 import './sidebar.css'
+import './sidebar-navigation.css'
 import './sidebar-motion.css'
 
 type SidebarProps = {
@@ -60,15 +61,15 @@ export function Sidebar({ controller, onLogout, logoutError }: SidebarProps) {
               )}
               <motion.span
                 className="sidebar-navigation-icon"
+                aria-hidden={true}
                 animate={{ transform: controller.isSectionActive(id) && !reducedMotion ? 'scale(1.04)' : 'scale(1)' }}
                 transition={movement}
               >
-                <Icon size={20} aria-hidden="true" />
-              </motion.span>
-              <span className="sidebar-navigation-label">
-                {label}
+                <Icon size={24} strokeWidth={2.6} />
+                {id === 'automation' && <Sparkle className="sidebar-navigation-sparkle" size={9} strokeWidth={2.8} />}
                 {ai && <span className="sidebar-ai-badge">AI</span>}
-              </span>
+              </motion.span>
+              <span className="sidebar-navigation-label">{label}</span>
               <span className="sidebar-active-dot" />
             </button>
           ))}

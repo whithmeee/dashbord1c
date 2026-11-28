@@ -4,8 +4,8 @@ import { Sidebar } from './sidebar'
 import { SidebarLayout } from './sidebar-layout'
 import { useSidebar } from './use-sidebar'
 
-function Navigation() {
-  const controller = useSidebar((section) => section === 'analytics')
+function Navigation({ allSections = false }: { allSections?: boolean }) {
+  const controller = useSidebar((section) => allSections || section === 'analytics')
 
   return (
     <SidebarLayout open={controller.isSidebarOpen}>
@@ -13,6 +13,33 @@ function Navigation() {
     </SidebarLayout>
   )
 }
+
+it('attaches the five AI badges to the section icons in both sidebar modes', () => {
+  const view = create(<Navigation allSections />)
+  const badges = (section: string) => view.root.findByProps({ 'data-testid': `navigation-${section}` })
+    .findAll((element) => element.type === 'span' && element.props.className === 'sidebar-ai-badge')
+  const aiSections = ['chat', 'dashboards', 'documents', 'automation', 'agents']
+  const standardSections = ['cabinet', 'data-quality', 'month-close', 'receivables', 'security']
+
+  try {
+    for (const section of aiSections) {
+      expect(badges(section)).toHaveLength(1)
+      expect(badges(section)[0].parent?.props.className).toBe('sidebar-navigation-icon')
+      expect(badges(section)[0].parent?.props['aria-hidden']).toBe(true)
+    }
+    for (const section of standardSections) {
+      expect(badges(section)).toHaveLength(0)
+    }
+
+    act(() => view.root.findByProps({ 'data-testid': 'sidebar-toggle' }).props.onClick())
+    expect(view.root.findByProps({ 'data-testid': 'sidebar-slot' }).props['data-open']).toBe(false)
+    for (const section of aiSections) {
+      expect(badges(section)).toHaveLength(1)
+    }
+  } finally {
+    act(() => view.unmount())
+  }
+})
 
 it('keeps permitted sections navigable when the sidebar is collapsed', () => {
   const view = create(<Navigation />)
