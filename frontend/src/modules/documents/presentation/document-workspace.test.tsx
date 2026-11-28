@@ -32,7 +32,7 @@ describe('document workspace', () => {
       />,
     )
 
-    expect(html).toContain('Первичные документы')
+    expect(html).toContain('<h1>Документы</h1>')
     expect(html).toContain('Загрузить документ')
     expect(html).toContain('УПД № 418')
     expect(html).toContain('ООО Ромашка')

@@ -96,7 +96,7 @@ const sectionLabels: Record<EmployeeSection, string> = {
   system_status: 'Состояние системы',
   chat: 'ИИ-ассистент',
   data_quality: 'Контроль данных',
-  documents: 'Первичные документы',
+  documents: 'Документы',
   month_close: 'Закрытие месяца',
   receivables: 'Дебиторка',
 }

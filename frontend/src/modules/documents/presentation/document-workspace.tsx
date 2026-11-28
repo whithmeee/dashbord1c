@@ -42,7 +42,7 @@ export function DocumentWorkspace({ documents, integrations, integrationId, pend
   return (
     <section className="documents-page" data-testid="documents-page" aria-busy={uploading}>
       <header className="documents-heading">
-        <div><span>ОПЕРАТОР ПЕРВИЧКИ</span><h1>Первичные документы</h1><p>Распознаём первичку, сверяем со справочниками и готовим черновик для 1С.</p></div>
+        <div><span>ОПЕРАТОР ПЕРВИЧКИ</span><h1>Документы</h1><p>Распознаём первичку, сверяем со справочниками и готовим черновик для 1С.</p></div>
         <div className="documents-actions">
           <label>База 1С<Select ariaLabel="База 1С" value={String(integrationId)} options={integrations.map((item) => ({ value: String(item.id), label: item.name }))} onValueChange={(value) => onIntegrationChange(Number(value))} /></label>
           <input ref={input} className="documents-file-input" type="file" accept=".pdf,.jpg,.jpeg,.png,.txt,.xls,.xlsx,.xml" onChange={selectFile} />
