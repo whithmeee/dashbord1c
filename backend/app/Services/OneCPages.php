@@ -25,6 +25,7 @@ class OneCPages
     public function all(string $entity, array $query, int $maxPages, string $virtualTable = '', ?int $pageSize = null): array
     {
         $pageSize ??= $this->pageSize();
+        $query = $this->ordered($entity, $query, $virtualTable);
         $rows = [];
 
         for ($page = 0; $page < $maxPages; $page++) {
@@ -73,6 +74,7 @@ class OneCPages
     public function windows(string $entity, array $queries, int $maxPages, int $concurrency): array
     {
         $size = $this->pageSize();
+        $queries = array_map(fn (array $query): array => $this->ordered($entity, $query, ''), $queries);
         $results = array_fill_keys(array_keys($queries), []);
         $pending = array_fill_keys(array_keys($queries), 0);
 
@@ -137,6 +139,19 @@ class OneCPages
         }
 
         return $result->json('value') ?? [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $query
+     * @return array<string, mixed>
+     */
+    private function ordered(string $entity, array $query, string $virtualTable): array
+    {
+        if ($virtualTable !== '' || isset($query['$orderby']) || ! preg_match('/^(Catalog|Document)_/u', $entity)) {
+            return $query;
+        }
+
+        return $query + ['$orderby' => 'Ref_Key'];
     }
 
     /**
