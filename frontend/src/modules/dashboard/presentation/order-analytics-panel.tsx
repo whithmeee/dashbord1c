@@ -32,7 +32,7 @@ function OrderAnalyticsRequest({ query, currency }: { query: OrderAnalyticsQuery
         }}>
           <label>
             Производитель (необязательно)
-            <input value={brand} maxLength={80} placeholder="Например, Merida" onChange={(event) => setBrand(event.target.value)} />
+            <input value={brand} maxLength={80} onChange={(event) => setBrand(event.target.value)} />
           </label>
           <button type="submit" className="dashboard-refresh" disabled={loading}>Загрузить продажи и прибыль по заказам УНФ</button>
         </form>
