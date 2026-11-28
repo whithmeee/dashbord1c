@@ -1,3 +1,8 @@
+:root:not(.dark) {
+  --app-card-surface: color-mix(in srgb, var(--app-panel-solid) 90%, var(--app-muted));
+  --app-card-border: color-mix(in srgb, var(--app-border) 78%, var(--app-muted));
+}
+
 :root.dark {
   color-scheme: dark;
   --color-background: #17181b;

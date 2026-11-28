@@ -2,8 +2,8 @@
 
 .chat-widget {
   @apply mt-4 min-w-0 overflow-hidden rounded-xl border;
-  border-color: var(--app-border);
-  background: var(--app-panel-solid);
+  border-color: var(--app-card-border, var(--app-border));
+  background: var(--app-card-surface, var(--app-panel-solid));
 }
 
 .chat-widget-markdown {

@@ -7,10 +7,14 @@
 .dashboard-report {
   min-width: 0;
   padding: 18px;
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--app-card-border, var(--app-border));
   border-radius: var(--app-card-radius);
-  background: var(--app-panel-solid);
+  background: var(--app-card-surface, var(--app-panel-solid));
   box-shadow: 0 4px 18px rgb(20 20 24 / 2%);
+}
+
+:where(:root:not(.dark) .dashboard-workspace) :is(.dashboard-metric, .dashboard-report) {
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--app-text) 6%, transparent);
 }
 
 .dashboard-report {

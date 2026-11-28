@@ -40,7 +40,15 @@
 .employees-state p,
 .employees-forbidden p { margin-top: 6px; color: var(--app-muted); font-size: 13px; }
 .employees-list { display: grid; gap: 12px; }
-.employees-card { display: flex; align-items: center; gap: 14px; padding: 18px; border: 1px solid var(--app-border); border-radius: 16px; background: var(--app-panel); }
+.employees-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--app-card-border, var(--app-border));
+  border-radius: 16px;
+  background: var(--app-card-surface, var(--app-panel));
+}
 .employees-status-dot { flex-shrink: 0; width: 9px; height: 9px; border-radius: 50%; background: #b7bdc7; }
 .employees-card-main { flex: 1; min-width: 0; }
 .employees-card h3 { color: var(--app-text); font-size: 15px; font-weight: 600; }

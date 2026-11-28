@@ -68,7 +68,7 @@
 }
 .admin-table-wrap {
   overflow-x: auto;
-  background: var(--app-panel-solid);
+  background: var(--app-card-surface, var(--app-panel-solid));
   border-radius: 14px;
   padding: 16px;
   margin: 16px 0;

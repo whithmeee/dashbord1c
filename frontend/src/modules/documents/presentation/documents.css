@@ -75,9 +75,9 @@
 
 .documents-list {
   overflow: hidden;
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--app-card-border, var(--app-border));
   border-radius: 20px;
-  background: var(--app-panel);
+  background: var(--app-card-surface, var(--app-panel));
   box-shadow: 0 20px 55px rgb(16 29 59 / 6%);
 }
 

@@ -2,9 +2,9 @@
   display: grid;
   gap: 16px;
   padding: 20px;
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--app-card-border, var(--app-border));
   border-radius: 14px;
-  background: var(--app-panel);
+  background: var(--app-card-surface, var(--app-panel));
 }
 
 .document-preview header span,

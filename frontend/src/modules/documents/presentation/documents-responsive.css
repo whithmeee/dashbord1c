@@ -18,9 +18,9 @@
   .documents-row {
     grid-template-columns: 1fr auto;
     gap: 14px;
-    border: 1px solid var(--app-border);
+    border: 1px solid var(--app-card-border, var(--app-border));
     border-radius: 16px;
-    background: var(--app-panel);
+    background: var(--app-card-surface, var(--app-panel));
   }
 
   .documents-row > :not(.documents-main-cell) {

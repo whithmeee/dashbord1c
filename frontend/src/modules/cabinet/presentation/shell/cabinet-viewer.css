@@ -4,9 +4,9 @@
   gap: 10px;
   min-width: 230px;
   padding: 10px 12px;
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--app-card-border, var(--app-border));
   border-radius: 14px;
-  background: var(--app-panel);
+  background: var(--app-card-surface, var(--app-panel));
   box-shadow: 0 6px 18px rgb(16 29 59 / 6%);
 }
 
