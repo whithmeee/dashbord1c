@@ -50,11 +50,9 @@ class OneCPages
         $started = hrtime(true);
 
         try {
-            $request = $this->configure(Http::acceptJson());
-            if ($entity === 'Catalog_Организации') {
-                $request->retry(2, 150, fn (Throwable $error): bool => $error instanceof RequestException
+            $request = $this->configure(Http::acceptJson())
+                ->retry(2, 300, fn (Throwable $error): bool => $error instanceof RequestException
                     && $error->response->status() === 500, throw: false);
-            }
 
             $result = $request->get($this->url($entity, $query, $virtualTable));
         } catch (ConnectionException $exception) {

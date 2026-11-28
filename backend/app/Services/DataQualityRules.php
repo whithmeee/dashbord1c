@@ -6,7 +6,7 @@ class DataQualityRules
 {
     private const COUNTERPARTY = 'Catalog_Контрагенты';
 
-    public function inspect(array $rows, array $contractOwners, array $capabilities): array
+    public function inspect(array $rows, array $contractOwners, array $capabilities, ?array $activity = null): array
     {
         $active = array_values(array_filter(
             $rows,
@@ -15,7 +15,7 @@ class DataQualityRules
         $issues = [];
 
         foreach ($active as $row) {
-            array_push($issues, ...$this->counterpartyIssues($row, $contractOwners, $capabilities));
+            array_push($issues, ...$this->counterpartyIssues($row, $contractOwners, $capabilities, $activity));
         }
 
         array_push($issues, ...$this->duplicateInnIssues($active, $capabilities['tax_details']));
@@ -34,7 +34,7 @@ class DataQualityRules
         return $issues;
     }
 
-    private function counterpartyIssues(array $row, array $contractOwners, array $capabilities): array
+    private function counterpartyIssues(array $row, array $contractOwners, array $capabilities, ?array $activity): array
     {
         $id = (string) ($row['Ref_Key'] ?? '');
         $title = trim((string) ($row['Description'] ?? '')) ?: 'Контрагент без наименования';
@@ -42,30 +42,10 @@ class DataQualityRules
         $fields = $this->taxFields($row);
         $issues = [];
 
-        if ($capabilities['tax_details'] && trim((string) ($row['ИНН'] ?? '')) === '') {
-            $optional = CounterpartyNames::isPrivatePerson($title, $legalType);
-            $issues[] = $this->issue(
-                'missing_inn',
-                $optional ? 'info' : 'critical',
-                'tax_details',
-                $id,
-                $title,
-                $optional ? 'Не указан ИНН: для физического лица он не обязателен.' : 'Не указан ИНН.',
-                $legalType,
-                $fields,
-            );
-        } elseif ($capabilities['inn_validation'] && ($row['ИННВведенКорректно'] ?? true) === false) {
-            $issues[] = $this->issue('invalid_inn', 'critical', 'tax_details', $id, $title, 'ИНН не прошёл проверку 1С.', $legalType, $fields);
-        }
+        array_push($issues, ...TaxDetailIssues::find($row, $title, $legalType, $capabilities, $fields));
 
-        if ($this->isLegalEntity($row, $capabilities) && trim((string) ($row['КПП'] ?? '')) === '') {
-            $issues[] = $this->issue('missing_kpp', 'warning', 'tax_details', $id, $title, 'У юридического лица не указан КПП.', $legalType, $fields);
-        } elseif ($capabilities['kpp_validation'] && trim((string) ($row['КПП'] ?? '')) !== '' && ($row['КППВведенКорректно'] ?? true) === false) {
-            $issues[] = $this->issue('invalid_kpp', 'warning', 'tax_details', $id, $title, 'КПП не прошёл проверку 1С.', $legalType, $fields);
-        }
-
-        if ($capabilities['contracts'] && ! isset($contractOwners[$id])) {
-            $issues[] = $this->issue('missing_contract', 'warning', 'contracts', $id, $title, 'Нет активного договора с контрагентом.', $legalType);
+        if ($capabilities['contracts'] && ! isset($contractOwners[$id]) && ($activity === null || isset($activity[$id]))) {
+            $issues[] = $this->issue('missing_contract', 'warning', 'contracts', $id, $title, $activity === null ? 'Нет активного договора с контрагентом.' : 'Нет активного договора, хотя за последний год с контрагентом были документы.', $legalType);
         }
 
         return $issues;
@@ -98,13 +78,6 @@ class DataQualityRules
         }
 
         return $issues;
-    }
-
-    private function isLegalEntity(array $row, array $capabilities): bool
-    {
-        return $capabilities['legal_type']
-            && $capabilities['tax_details']
-            && ($row['ЮридическоеФизическоеЛицо'] ?? '') === 'ЮридическоеЛицо';
     }
 
     private function issue(string $rule, string $severity, string $category, string $id, string $title, string $message, ?string $legalType, array $fields = []): DataQualityIssue

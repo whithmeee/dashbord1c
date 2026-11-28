@@ -14,6 +14,7 @@ type ChatComposerProps = {
   onDraftChange: (draft: string) => void
   onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
+  onOpenDocuments?: () => void
 }
 
 export function ChatComposer({
@@ -28,6 +29,7 @@ export function ChatComposer({
   onDraftChange,
   onKeyDown,
   onSubmit,
+  onOpenDocuments,
 }: ChatComposerProps) {
   return (
     <footer className="chat-composer-area">
@@ -49,10 +51,12 @@ export function ChatComposer({
           onKeyDown={onKeyDown}
         />
         <div className="chat-composer-actions">
-          <button className="chat-attachment-button" type="button">
-            <Paperclip size={18} />
-            <span>Прикрепить</span>
-          </button>
+          {onOpenDocuments && (
+            <button className="chat-attachment-button" type="button" onClick={onOpenDocuments}>
+              <Paperclip size={18} />
+              <span>Загрузить документ</span>
+            </button>
+          )}
           <button
             className="chat-send-button"
             type="submit"

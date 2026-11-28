@@ -64,7 +64,7 @@ function App({ onLogout, logoutError }: AppProps) {
           {!isActiveSectionVisible ? (
             <SectionNotFound onBack={() => sidebar.selectSection('cabinet')} />
           ) : isChatActive ? (
-            <Chat controller={chat} />
+            <Chat controller={chat} onOpenDocuments={sidebar.isSectionVisible('documents') ? () => sidebar.selectSection('documents') : undefined} />
           ) : isDashboardActive ? (
             <Dashboard
               onBack={() => sidebar.selectSection('cabinet')}

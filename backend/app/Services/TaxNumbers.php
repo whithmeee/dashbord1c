@@ -12,7 +12,7 @@ class TaxNumbers
 
     public static function validInn(string $inn): bool
     {
-        if (preg_match('/^\d{10}$|^\d{12}$/', $inn) !== 1) {
+        if (preg_match('/^\d{10}$|^\d{12}$/', $inn) !== 1 || trim($inn, '0') === '') {
             return false;
         }
 

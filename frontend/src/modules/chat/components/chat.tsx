@@ -16,9 +16,10 @@ import '../styles/chat-thinking.css'
 
 type ChatProps = {
   controller: ChatController
+  onOpenDocuments?: () => void
 }
 
-export function Chat({ controller }: ChatProps) {
+export function Chat({ controller, onOpenDocuments }: ChatProps) {
   const selectedChat = controller.chats.find((chat) => chat.id === controller.selectedChatId)
   const [action, setAction] = useState<{ kind: 'rename' | 'delete'; chat: Chat }>()
 
@@ -64,6 +65,7 @@ export function Chat({ controller }: ChatProps) {
                 onDraftChange={controller.setDraft}
                 onKeyDown={controller.submitMessageFromKeyboard}
                 onSubmit={controller.submitMessage}
+                onOpenDocuments={onOpenDocuments}
               />
             </div>
           </div>

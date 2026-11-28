@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogFooter } from '../../../shared/ui/dialog'
 import type { DataQualityIssue } from '../domain/data-quality'
 import { resolutionOf, type CounterpartyChange } from '../domain/data-quality-resolution'
 import { DataQualityFixForm } from './data-quality-fix-form'
-import { categoryLabels, severityLabels } from './data-quality-labels'
+import { categoryLabels, entityLabels, ruleLabels, severityLabels } from './data-quality-labels'
 import './data-quality-resolution.css'
 
 export function DataQualityIssueDialog({
@@ -32,9 +32,9 @@ export function DataQualityIssueDialog({
             <p>{issue.message}</p>
             <dl>
               <div><dt>Категория</dt><dd>{categoryLabels[issue.category]}</dd></div>
-              <div><dt>Объект 1С</dt><dd>{issue.entity}</dd></div>
+              <div><dt>Объект 1С</dt><dd>{entityLabels[issue.entity] ?? issue.entity}</dd></div>
               <div><dt>Идентификатор</dt><dd>{issue.objectId}</dd></div>
-              <div><dt>Правило</dt><dd>{issue.rule}</dd></div>
+              <div><dt>Правило</dt><dd>{ruleLabels[issue.rule] ?? issue.rule}</dd></div>
             </dl>
             {resolution?.kind === 'advice' && (
               <div className="data-quality-advice" data-testid="data-quality-advice">

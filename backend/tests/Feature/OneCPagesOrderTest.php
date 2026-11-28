@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Integration;
 use App\Services\OneCClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -56,5 +57,15 @@ class OneCPagesOrderTest extends TestCase
 
         $this->client->fetchAll('AccumulationRegister_Продажи', [], 1, '/Turnovers()');
         $this->assertStringNotContainsString('$orderby', $this->sentUrl());
+    }
+
+    public function test_a_transient_server_error_is_retried_before_the_read_fails(): void
+    {
+        Http::swap(new Factory);
+        Http::fake(['*' => Http::sequence()->push('', 500)->push(['value' => [['Ref_Key' => 'a']]])]);
+
+        $rows = $this->client->fetchAll('Catalog_Контрагенты', [], 1);
+
+        $this->assertSame([['Ref_Key' => 'a']], $rows);
     }
 }

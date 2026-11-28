@@ -13,6 +13,7 @@ class DataQualityInspector
     public function __construct(
         private readonly OneCSchemaIndex $schemaIndex,
         private readonly DataQualityRules $rules,
+        private readonly CounterpartyActivity $activity,
     ) {}
 
     public function inspect(Integration $integration): DataQualitySnapshot
@@ -41,7 +42,7 @@ class DataQualityInspector
             now()->toISOString(),
             count($counterparties) + count($contracts),
             $capabilities,
-            $this->rules->inspect($counterparties, $owners, $capabilities),
+            $this->rules->inspect($counterparties, $owners, $capabilities, $capabilities['contracts'] ? $this->activity->keys($client, $schema) : null),
         );
     }
 

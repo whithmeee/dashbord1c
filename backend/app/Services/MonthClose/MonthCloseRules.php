@@ -25,6 +25,7 @@ class MonthCloseRules
     {
         $issues = [];
         $median = $this->median($rows);
+        $repeats = $this->repeats($rows);
 
         foreach ($rows as $row) {
             $posted = $row['Posted'] ?? true;
@@ -43,8 +44,8 @@ class MonthCloseRules
 
             if ($posted !== false && $amount == 0.0) {
                 $issues[] = $this->issue('zero_amount', $row, 'Проведённый документ с нулевой суммой.');
-            } elseif ($median !== null && $amount > $median * self::ANOMALY_FACTOR) {
-                $issues[] = $this->issue('anomalous_amount', $row, 'Сумма в '.self::ANOMALY_FACTOR.' раз больше обычной для этого вида документов.');
+            } elseif ($median !== null && $amount > $median * self::ANOMALY_FACTOR && ($repeats[$this->repeatKey($row)] ?? 0) < 2) {
+                $issues[] = $this->issue('anomalous_amount', $row, $this->unusualMessage($amount, $median));
             }
         }
 
@@ -73,6 +74,40 @@ class MonthCloseRules
         $middle = intdiv(count($amounts), 2);
 
         return count($amounts) % 2 === 1 ? $amounts[$middle] : ($amounts[$middle - 1] + $amounts[$middle]) / 2;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @return array<string, int>
+     */
+    private function repeats(array $rows): array
+    {
+        $counts = [];
+
+        foreach ($rows as $row) {
+            $key = $this->repeatKey($row);
+            $counts[$key] = ($counts[$key] ?? 0) + 1;
+        }
+
+        return $counts;
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     */
+    private function repeatKey(array $row): string
+    {
+        return (string) ($row['Контрагент_Key'] ?? '').'|'.number_format(abs((float) ($row['СуммаДокумента'] ?? 0)), 2, '.', '');
+    }
+
+    private function unusualMessage(float $amount, float $median): string
+    {
+        return 'Сумма '.$this->money($amount).' примерно в '.(int) floor($amount / $median).' раз больше обычной для этого вида документов (медиана за месяц '.$this->money($median).').';
+    }
+
+    private function money(float $amount): string
+    {
+        return number_format($amount, 2, ',', ' ');
     }
 
     /**
