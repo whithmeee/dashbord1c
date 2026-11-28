@@ -52,8 +52,14 @@ class DocumentWarehouses
     {
         $warehouses = $this->options($client, $catalog, $fields);
         $names = array_column($warehouses, 'name', 'key');
+        $mixed = DocumentKinds::find($data['type'])->isMixed();
 
         foreach ($data['items'] as $index => $item) {
+            if ($mixed && ($item['line_type'] ?? null) !== 'goods') {
+                unset($data['items'][$index]['warehouse_key'], $data['items'][$index]['warehouse_name'], $data['items'][$index]['warehouse_invalid']);
+
+                continue;
+            }
             $requested = $item['warehouse_key'] ?? null;
             $invalid = $requested !== null && ! isset($names[$requested]);
             $key = $invalid ? null : $requested;

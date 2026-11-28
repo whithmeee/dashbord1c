@@ -161,7 +161,7 @@ class DocumentDraftService
         $resolved = $this->units->apply($client, $resolved, $entity, $kind);
         $resolved = $this->cashOrders->apply($client, $this->warehouses->apply($client, $resolved, $entity), $entity);
         $issues = $this->validator->validate($resolved, $kind);
-        if ($entity === null && ($draft->profile === 'unf' || CashOrder::tryFrom($resolved['type']) !== null)) {
+        if ($entity === null && ($draft->profile === 'unf' || $kind->isMixed() || CashOrder::tryFrom($resolved['type']) !== null)) {
             $issues[] = ['level' => 'error', 'field' => 'type', 'message' => 'Этот тип документа недоступен для записи в подключённую конфигурацию 1С.'];
         }
 

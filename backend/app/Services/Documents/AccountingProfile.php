@@ -28,6 +28,8 @@ class AccountingProfile implements ConfigurationProfile
 
     private const NOMENCLATURE_TYPE = 'StandardODATA.Catalog_Номенклатура';
 
+    public function __construct(private readonly AccountingCashPayment $cash) {}
+
     public function key(): string
     {
         return 'accounting';
@@ -50,13 +52,27 @@ class AccountingProfile implements ConfigurationProfile
 
     public function entity(string $type, array $schema): ?string
     {
-        $entity = self::ENTITIES[$type] ?? null;
+        $order = CashOrder::tryFrom($type);
+        if ($order !== null) {
+            return $this->cash->entity($order, $schema);
+        }
+
+        $kind = DocumentKinds::find($type);
+        $entity = self::ENTITIES[$kind->isMixed() ? substr($type, 0, -6) : $type] ?? null;
+        if ($kind->isMixed() && (($schema[$entity]['Товары'] ?? null) !== 'Collection' || ($schema[$entity]['Услуги'] ?? null) !== 'Collection')) {
+            return null;
+        }
 
         return $entity !== null && isset($schema[$entity]) ? $entity : null;
     }
 
     public function payload(OneCClient $client, string $type, array $data, array $fields, array $refs): array
     {
+        $order = CashOrder::tryFrom($type);
+        if ($order !== null) {
+            return $this->cash->payload($client, $order, $data, $fields, $refs);
+        }
+
         $kind = DocumentKinds::find($type);
         $date = CarbonImmutable::parse($data['date'])->format('Y-m-d\T00:00:00');
         $values = [
@@ -79,6 +95,16 @@ class AccountingProfile implements ConfigurationProfile
             fn (mixed $value, string $field): bool => isset($fields[preg_replace('/_Type$/', '', $field)]) && $value !== null,
             ARRAY_FILTER_USE_BOTH,
         );
+
+        if ($kind->isMixed()) {
+            $base = substr($type, 0, -6);
+            [$goods, $services] = MixedDocumentLines::split($data['items']);
+
+            return $payload + [
+                'Товары' => $this->rows(DocumentKinds::find($base), ['items' => $goods] + $data),
+                'Услуги' => $this->rows(DocumentKinds::find($base.'_services'), ['items' => $services] + $data),
+            ];
+        }
 
         return $kind->hasItems() ? $payload + [$kind->itemsPart => $this->rows($kind, $data)] : $payload;
     }

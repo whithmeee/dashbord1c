@@ -15,7 +15,9 @@ final class UnfCorrection
     private const TYPES = [
         'correction_receipt' => [self::RECEIPT, 'Запасы', [OneCConfiguration::UNF_RECEIPT => 'Запасы']],
         'correction_receipt_services' => [self::RECEIPT, 'Расходы', [OneCConfiguration::UNF_RECEIPT => 'Расходы']],
+        'correction_receipt_mixed' => [self::RECEIPT, 'Запасы', [OneCConfiguration::UNF_RECEIPT => 'Запасы']],
         'correction_sale' => [self::SALE, 'Запасы', [OneCConfiguration::UNF_SALE => 'Запасы']],
+        'correction_sale_mixed' => [self::SALE, 'Запасы', [OneCConfiguration::UNF_SALE => 'Запасы']],
         'correction_sale_services' => [self::SALE, 'Запасы', [
             'Document_АктВыполненныхРабот' => 'РаботыИУслуги',
             OneCConfiguration::UNF_SALE => 'Запасы',
@@ -28,7 +30,7 @@ final class UnfCorrection
         'Document_АктВыполненныхРабот' => '',
     ];
 
-    public function __construct(private readonly UnfDocumentVat $vat) {}
+    public function __construct(private readonly UnfCorrectionRows $rows) {}
 
     public static function supports(string $type): bool
     {
@@ -41,6 +43,13 @@ final class UnfCorrection
         $fields = $schema[$entity] ?? [];
         $required = ['Date', 'Posted', 'Организация_Key', 'Контрагент_Key', 'ВидОперации', 'ДокументОснование',
             self::correctedDocumentField($entity), 'СуммаВключаетНДС', 'СуммаДокумента', 'НалогообложениеНДС'];
+
+        if ($type === 'correction_receipt_mixed' && ($fields['Расходы'] ?? '') !== 'Collection') {
+            return null;
+        }
+        if ($type === 'correction_sale_mixed' && ! isset($schema[$entity.'_Запасы']['ТипНоменклатурыЗапас'])) {
+            return null;
+        }
 
         return array_diff($required, array_keys($fields)) === []
             && ($fields[$part] ?? '') === 'Collection'
@@ -58,7 +67,12 @@ final class UnfCorrection
             if ($operation !== '') {
                 $required[] = 'ВидОперации';
             }
-            if (array_diff($required, array_keys($fields)) === []) {
+            $mixedBasis = match ($type) {
+                'correction_receipt_mixed' => ($schema[$entity]['Расходы'] ?? '') === 'Collection',
+                'correction_sale_mixed' => isset($schema[$entity.'_Запасы']['ТипНоменклатурыЗапас']),
+                default => true,
+            };
+            if ($mixedBasis && array_diff($required, array_keys($fields)) === []) {
                 $entities[$entity] = $operation;
             }
         }
@@ -81,8 +95,8 @@ final class UnfCorrection
         }
 
         $sale = $entity === self::SALE;
-        $goods = str_ends_with($type, '_services') === false;
-        $rows = $this->rows($client, $data, $original[$sources[$basisEntity]] ?? [], $sale, $goods);
+        $parts = $this->rows->build($client, $type, $part, $original, $sources[$basisEntity], $data, $sale);
+        $rows = array_merge(...array_values($parts));
         $date = $data['date'].'T00:00:00';
         $values = [
             'Date' => $date,
@@ -112,63 +126,8 @@ final class UnfCorrection
         $basisType = 'StandardODATA.'.$basisEntity;
 
         return array_filter($values, fn (mixed $value, string $field): bool => $value !== null && isset($fields[$field]), ARRAY_FILTER_USE_BOTH)
-            + ['ДокументОснование' => $reference, 'ДокументОснование_Type' => $basisType, $corrected => $reference, $corrected.'_Type' => $basisType, $part => $rows];
-    }
-
-    private function rows(OneCClient $client, array $data, array $originals, bool $sale, bool $goods): array
-    {
-        $rows = [];
-        foreach ($data['items'] as $index => $item) {
-            $original = $this->takeOriginal($item, $originals);
-            $vat = $this->vat->correctionLine($client, $item, $original, (float) $data['vat_total']);
-            $before = [
-                'Количество' => $item['before_quantity'],
-                'Цена' => $item['before_price'],
-                'Сумма' => $item['before_amount'],
-                'СуммаНДС' => $original['СуммаНДС'] ?? 0,
-                'Всего' => $item['before_amount'],
-            ];
-            $row = [
-                'LineNumber' => (string) ($index + 1),
-                'Номенклатура_Key' => $item['ref_key'],
-                'Количество' => $item['quantity'],
-                'Цена' => $item['price'],
-                'Сумма' => $item['amount'],
-                'Всего' => $item['amount'],
-                'СтавкаНДС_Key' => $vat['key'],
-                'СуммаНДС' => $vat['amount'],
-                'СтавкаНДСДоИзменения_Key' => $original['СтавкаНДС_Key'] ?? null,
-                'Содержание' => $item['name'],
-                'СодержаниеДоИзменения' => $original['Содержание'] ?? $item['name'],
-                'СтруктурнаяЕдиница_Key' => $original['СтруктурнаяЕдиница_Key'] ?? null,
-            ];
-            foreach ($before as $field => $value) {
-                $row[$field.'ДоИзменения'] = $value;
-                $row[$field.'ДоКорректировки'] = $value;
-            }
-            if ($sale) {
-                $row['ТипНоменклатурыЗапас'] = $goods;
-                $row['НомерСтрокиДокументаОснования'] = $original['LineNumber'] ?? null;
-            }
-            $rows[] = array_filter($row, fn (mixed $value): bool => $value !== null);
-        }
-
-        return $rows;
-    }
-
-    private function takeOriginal(array $item, array &$originals): array
-    {
-        $matches = array_filter($originals, fn (array $row): bool => ($row['Номенклатура_Key'] ?? null) === $item['ref_key']
-            && abs((float) ($row['Количество'] ?? 0) - $item['before_quantity']) < 0.00001
-            && abs((float) ($row['Всего'] ?? $row['Сумма'] ?? 0) - $item['before_amount']) < 0.011);
-        if (count($matches) !== 1) {
-            throw new DocumentException("Позиция «{$item['name']}» не совпадает однозначно со строкой документа-основания. Проверьте номенклатуру, количество и сумму до изменения.");
-        }
-
-        $index = array_key_first($matches);
-        unset($originals[$index]);
-
-        return $matches[$index];
+            + ['ДокументОснование' => $reference, 'ДокументОснование_Type' => $basisType, $corrected => $reference, $corrected.'_Type' => $basisType]
+            + $parts;
     }
 
     private static function correctedDocumentField(string $entity): string

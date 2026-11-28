@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { DatePicker } from '../../../shared/ui/calendar-field'
 import './document-editor.css'
 import { addVat, amountsDifference, itemsSum } from '../domain/document-amounts'
-import type { DocumentData, DocumentItem, DocumentParty } from '../domain/document-draft'
+import type { DocumentData, DocumentItem, DocumentLineType, DocumentParty } from '../domain/document-draft'
 import { assignWarehouse, NO_WAREHOUSE } from '../domain/document-warehouses'
 import { kindOf } from '../domain/document-kinds'
 import { choicesOf, unitOptions, withUnit } from '../domain/item-units'
@@ -13,6 +13,7 @@ import { CandidatePicker } from './candidate-picker'
 import { BaseDocumentFields, BeforeFields, type BeforeField } from './correction-fields'
 import { CashOrderFields } from './cash-order-fields'
 import { DocumentAmountsFix } from './document-amounts-fix'
+import { DocumentLineTypeField } from './document-line-type-field'
 import { Field, PartyFields, UnitField, WarehouseField } from './document-editor-fields'
 import { numeric } from '../domain/numeric-input'
 
@@ -25,6 +26,7 @@ export function DocumentEditor({ data, disabled, profile, onSave }: {
   const [value, setValue] = useState<DocumentData>(data)
 
   useEffect(() => setValue(data), [data])
+  const kind = kindOf(value)
 
   function party(key: 'counterparty' | 'buyer', field: keyof Pick<DocumentParty, 'name' | 'inn' | 'kpp'>, next: string) {
     setValue((current) => ({ ...current, [key]: { ...current[key], [field]: next } }))
@@ -78,6 +80,13 @@ export function DocumentEditor({ data, disabled, profile, onSave }: {
     }))
   }
 
+  function changeLineType(index: number, lineType: DocumentLineType) {
+    setValue((current) => ({
+      ...current,
+      items: current.items.map((entry, entryIndex) => entryIndex === index ? { ...entry, lineType } : entry),
+    }))
+  }
+
   function warehouse(index: number | null, next: string) {
     setValue((current) => assignWarehouse(current, index, next))
   }
@@ -127,7 +136,7 @@ export function DocumentEditor({ data, disabled, profile, onSave }: {
       )}
       {value.warehouseMode === 'header' && (
         <WarehouseField
-          label="Склад для всех позиций"
+          label={kind.mixedItems ? 'Склад для товаров' : 'Склад для всех позиций'}
           value={value.warehouseKey ?? NO_WAREHOUSE}
           warehouses={value.warehouses}
           onChange={(next) => warehouse(null, next)}
@@ -138,12 +147,15 @@ export function DocumentEditor({ data, disabled, profile, onSave }: {
           <h3>Позиции</h3>
           {value.items.map((entry, index) => (
             <div className="document-editor-item-block" key={`${index}-${entry.name}`}>
-              <div className={value.warehouseMode === 'items' ? 'document-editor-item document-editor-item-with-warehouse' : 'document-editor-item'}>
+              {kind.mixedItems && <DocumentLineTypeField index={index} value={entry.lineType} onChange={(next) => changeLineType(index, next)} />}
+              <div className={value.warehouseMode === 'items' && (!kind.mixedItems || entry.lineType === 'goods')
+                ? 'document-editor-item document-editor-item-with-warehouse'
+                : 'document-editor-item'}>
                 <Field label={`Позиция ${index + 1}`}><input value={entry.name} onChange={(event) => item(index, 'name', event.target.value)} /></Field>
-                {value.unitMode !== 'none' && (
+                {value.unitMode !== 'none' && (!kind.mixedItems || entry.lineType === 'goods') && (
                   <UnitField item={entry} index={index} editable={value.unitMode === 'edit'} options={unitOptions(choicesOf(entry, value.units))} onChange={(next) => unit(index, next)} />
                 )}
-                {value.warehouseMode === 'items' && (
+                {value.warehouseMode === 'items' && (!kind.mixedItems || entry.lineType === 'goods') && (
                   <WarehouseField
                     label={`Склад, позиция ${index + 1}`}
                     value={entry.warehouseKey ?? NO_WAREHOUSE}
@@ -160,8 +172,7 @@ export function DocumentEditor({ data, disabled, profile, onSave }: {
                   </Field>
                 )}
               </div>
-              <CashOrderFields type={value.type} cash={value.cash} onChange={(cash) => setValue((current) => ({ ...current, cash }))} />
-      {kindOf(value).correction && <BeforeFields item={entry} index={index} onChange={(field, next) => before(index, field, next)} />}
+              {kind.correction && <BeforeFields item={entry} index={index} onChange={(field, next) => before(index, field, next)} />}
               {needsRecordChoice(entry) && (
                 <CandidatePicker options={recordOptions(entry)} value={entry.chosenKey} ariaLabel={`Выбрать запись, позиция ${index + 1}`} onChoose={(chosen) => chooseItem(index, chosen)} />
               )}

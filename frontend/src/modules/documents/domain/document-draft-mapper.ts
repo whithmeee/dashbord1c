@@ -69,6 +69,7 @@ function mapKind(value: unknown, index: number): DocumentKind {
     usesUnits: boolean(source.uses_units, `${path}.uses_units`),
     usesWarehouse: boolean(source.uses_warehouse, `${path}.uses_warehouse`),
     hasItems: boolean(source.has_items, `${path}.has_items`),
+    ...(source.mixed_items === undefined ? {} : { mixedItems: boolean(source.mixed_items, `${path}.mixed_items`) }),
     correction: source.correction === undefined ? false : boolean(source.correction, `${path}.correction`),
     requiresBasis: source.requires_basis === undefined ? source.correction === true : boolean(source.requires_basis, `${path}.requires_basis`),
     vatTotal: source.vat_total === undefined ? false : boolean(source.vat_total, `${path}.vat_total`),
@@ -144,6 +145,7 @@ function mapItem(value: unknown, index: number): DocumentItem {
   const source = record(value, path)
   return {
     name: string(source.name, `${path}.name`),
+    ...(source.line_type == null ? {} : { lineType: choice(source.line_type, ['goods', 'services'], `${path}.line_type`) }),
     quantity: number(source.quantity, `${path}.quantity`),
     price: number(source.price, `${path}.price`),
     amount: number(source.amount, `${path}.amount`),

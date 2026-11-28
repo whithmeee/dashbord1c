@@ -61,6 +61,17 @@ final class DocumentKinds
             new DocumentKind('correction_sale_services', 'Корректировка реализации, услуги (УКД)', 'УКД', DocumentKind::SALE, 'Услуги', 'Покупатель', 'Организация-продавец', false, false, false, 'sale_services'),
         ];
 
-        return array_combine(array_map(fn (DocumentKind $kind): string => $kind->key, $kinds), $kinds);
+        $byKey = array_combine(array_map(fn (DocumentKind $kind): string => $kind->key, $kinds), $kinds);
+        foreach ([
+            'receipt' => 'Поступление товаров и услуг (УПД)',
+            'sale' => 'Реализация товаров и услуг (УПД)',
+            'correction_receipt' => 'Корректировка поступления, товары и услуги (УКД)',
+            'correction_sale' => 'Корректировка реализации, товары и услуги (УКД)',
+        ] as $key => $label) {
+            $mixed = $byKey[$key]->withMixedItems($label);
+            $byKey[$mixed->key] = $mixed;
+        }
+
+        return $byKey;
     }
 }

@@ -96,6 +96,7 @@ class DocumentNormalizer
 
         return array_values(array_map(fn (array $item): array => [
             'name' => $this->text($item['name'] ?? null),
+            'line_type' => in_array($item['line_type'] ?? null, ['goods', 'services'], true) ? $item['line_type'] : null,
             'quantity' => $this->number($item['quantity'] ?? null),
             'price' => $this->number($item['price'] ?? null),
             'amount' => $this->number($item['amount'] ?? null),

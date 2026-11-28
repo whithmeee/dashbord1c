@@ -7,6 +7,7 @@ export type DocumentMatch = 'found' | 'matched' | 'missing' | 'ambiguous'
 export type ContractMatch = DocumentMatch | 'mismatch' | 'unavailable'
 export type DocumentIssueLevel = 'error' | 'warning'
 export type WarehouseMode = 'none' | 'items' | 'header'
+export type DocumentLineType = 'goods' | 'services'
 
 export type PartyCandidate = {
   readonly key: string
@@ -44,6 +45,7 @@ export type DocumentContract = {
 
 export type DocumentItem = {
   readonly name: string
+  readonly lineType?: DocumentLineType | null
   readonly quantity: number
   readonly price: number
   readonly amount: number
@@ -87,6 +89,7 @@ export type DocumentKind = {
   readonly usesUnits: boolean
   readonly usesWarehouse: boolean
   readonly hasItems: boolean
+  readonly mixedItems?: boolean
   readonly correction: boolean
   readonly requiresBasis: boolean
   readonly vatTotal: boolean

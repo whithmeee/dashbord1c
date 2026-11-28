@@ -12,8 +12,10 @@ class UnfProfile implements ConfigurationProfile
         'invoice' => ['Document_СчетНаОплатуПоставщика', 'Запасы', null],
         'invoice_out' => ['Document_СчетНаОплату', 'Запасы', null],
         'receipt' => [OneCConfiguration::UNF_RECEIPT, 'Запасы', 'ПоступлениеОтПоставщика'],
+        'receipt_mixed' => [OneCConfiguration::UNF_RECEIPT, 'Запасы', 'ПоступлениеОтПоставщика'],
         'receipt_services' => [OneCConfiguration::UNF_RECEIPT, 'Расходы', 'ПоступлениеОтПоставщика'],
         'sale' => [OneCConfiguration::UNF_SALE, 'Запасы', 'ПродажаПокупателю'],
+        'sale_mixed' => [OneCConfiguration::UNF_SALE, 'Запасы', 'ПродажаПокупателю'],
         'sale_services' => ['Document_АктВыполненныхРабот', 'РаботыИУслуги', null],
         'return_to_supplier' => [OneCConfiguration::UNF_SALE, 'Запасы', 'ВозвратПоставщику'],
         'return_from_customer' => [OneCConfiguration::UNF_RECEIPT, 'Запасы', 'ВозвратОтПокупателя'],
@@ -78,6 +80,12 @@ class UnfProfile implements ConfigurationProfile
         if ($operation !== null) {
             $required[] = 'ВидОперации';
         }
+        if ($type === 'receipt_mixed' && ($fields['Расходы'] ?? null) !== 'Collection') {
+            return null;
+        }
+        if ($type === 'sale_mixed' && ! isset($schema[$entity.'_Запасы']['ТипНоменклатурыЗапас'])) {
+            return null;
+        }
 
         return array_diff($required, array_keys($fields)) === [] ? $entity : null;
     }
@@ -124,13 +132,25 @@ class UnfProfile implements ConfigurationProfile
             ARRAY_FILTER_USE_BOTH,
         );
 
-        $payload[$part] = array_map(
-            fn (array $item, int $index): array => $this->row($item, $index, $vat['rows'][$index], $part, $warehouse),
-            $data['items'],
-            array_keys($data['items']),
-        );
+        return $payload + $this->parts($type, $part, $data['items'], $vat['rows'], $warehouse);
+    }
 
-        return $payload;
+    private function parts(string $type, string $part, array $items, array $vat, ?string $warehouse): array
+    {
+        $parts = [$part => []];
+        foreach ($items as $index => $item) {
+            $service = ($item['line_type'] ?? '') === 'services';
+            $target = $type === 'receipt_mixed' && $service ? 'Расходы' : $part;
+            $parts[$target] ??= [];
+            $itemWarehouse = str_ends_with($type, '_mixed') && $service ? null : $warehouse;
+            $row = $this->row($item, count($parts[$target]), $vat[$index], $target, $itemWarehouse);
+            if ($type === 'sale_mixed') {
+                $row['ТипНоменклатурыЗапас'] = ! $service;
+            }
+            $parts[$target][] = $row;
+        }
+
+        return $parts;
     }
 
     private function row(array $item, int $index, array $vat, string $part, ?string $warehouse): array

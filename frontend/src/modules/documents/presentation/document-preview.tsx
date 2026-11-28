@@ -55,13 +55,16 @@ export function DocumentPreview({ data }: { data: DocumentData }) {
           {data.items.map((item, index) => (
             <div className={rowClass} role="row" key={`${index}-${item.name}`}>
               <span>{index + 1}</span>
-              <strong>{item.name || '—'}</strong>
+              <strong>
+                {item.name || '—'}
+                {kind.mixedItems && <small> · {item.lineType === 'goods' ? 'Товар' : item.lineType === 'services' ? 'Услуга' : 'Тип не указан'}</small>}
+              </strong>
               <span>{formatDocumentAmount(item.quantity)}</span>
               <span>{formatDocumentAmount(item.price)}</span>
               <span>{formatDocumentAmount(item.amount)}</span>
               <span>{item.vatRate || '—'}</span>
               <MatchBadge match={item.match} />
-              {data.warehouseMode !== 'none' && <span>{data.warehouseMode === 'header' ? data.warehouseName ?? '—' : item.warehouseName ?? '—'}</span>}
+              {data.warehouseMode !== 'none' && <span>{kind.mixedItems && item.lineType !== 'goods' ? '—' : (data.warehouseMode === 'header' ? data.warehouseName : item.warehouseName) ?? '—'}</span>}
             </div>
           ))}
         </div>

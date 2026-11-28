@@ -31,19 +31,22 @@ class ItemUnits
         if (! $kind->usesUnits) {
             return [...$data, 'units' => [], 'unit_mode' => 'none'];
         }
+        $items = $kind->isMixed()
+            ? array_filter($data['items'], fn (array $item): bool => ($item['line_type'] ?? null) === 'goods')
+            : $data['items'];
 
         try {
             $plan = $this->plan($client, $documentEntity);
-            $cards = $this->cardUnits($client, $plan, $data['items']);
+            $cards = $this->cardUnits($client, $plan, $items);
             $shared = $plan['editable'] && ! $plan['owned'] ? $this->catalog($client, $plan['catalog'], null) : [];
-            $owned = $plan['editable'] && $plan['owned'] ? $this->ownedChoices($client, $plan['catalog'], $data['items']) : [];
+            $owned = $plan['editable'] && $plan['owned'] ? $this->ownedChoices($client, $plan['catalog'], $items) : [];
             $names = $this->names($client, $plan['catalog'], $cards, [...$shared, ...array_merge([], ...array_values($owned))]);
         } catch (OneCException) {
             $plan = ['catalog' => null, 'editable' => false, 'owned' => false];
             $cards = $shared = $owned = $names = [];
         }
 
-        foreach ($data['items'] as $index => $item) {
+        foreach ($items as $index => $item) {
             $card = $cards[$item['ref_key'] ?? ''] ?? null;
             $choices = $plan['owned'] ? ($owned[$item['ref_key'] ?? ''] ?? []) : $shared;
             $key = $this->chosen($plan['editable'], $item, $card, $choices);

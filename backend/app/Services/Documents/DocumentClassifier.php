@@ -46,7 +46,9 @@ class DocumentClassifier
         $sellerOwn = $this->parties->isOwnOrganization($client, $seller);
         $buyerOwn = $this->parties->isOwnOrganization($client, $buyer);
         $direction = $sellerOwn && ! $buyerOwn ? DocumentKind::SALE : DocumentKind::PURCHASE;
-        $kind = $this->kind($form, (string) ($raw['items_kind'] ?? ''), $direction);
+        $rowTypes = array_column((array) ($raw['items'] ?? []), 'line_type');
+        $mixed = in_array('goods', $rowTypes, true) && in_array('services', $rowTypes, true);
+        $kind = $this->kind($form, $mixed ? 'mixed' : (string) ($raw['items_kind'] ?? ''), $direction);
 
         return [
             ...$raw,
@@ -77,6 +79,8 @@ class DocumentClassifier
         $services = $form === 'act' || $itemsKind === 'services';
 
         return match (true) {
+            $itemsKind === 'mixed' && $form === 'ukd' => $sale ? 'correction_sale_mixed' : 'correction_receipt_mixed',
+            $itemsKind === 'mixed' && in_array($form, ['upd', 'torg12'], true) => $sale ? 'sale_mixed' : 'receipt_mixed',
             $form === 'ukd' => 'correction_'.($sale ? 'sale' : 'receipt').($services ? '_services' : ''),
             $form === 'factura' => $sale ? 'factura_out' : 'factura_in',
             $form === 'return' => $sale ? 'return_to_supplier' : 'return_from_customer',

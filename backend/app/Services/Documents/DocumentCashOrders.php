@@ -10,7 +10,10 @@ class DocumentCashOrders
 {
     private const EMPTY_REF = '00000000-0000-0000-0000-000000000000';
 
-    public function __construct(private readonly OneCSchemaIndex $schemaIndex) {}
+    public function __construct(
+        private readonly OneCSchemaIndex $schemaIndex,
+        private readonly AccountingCashPayment $accounting,
+    ) {}
 
     public function assertCurrentConnection(OneCClient $client, array $data): void
     {
@@ -37,17 +40,43 @@ class DocumentCashOrders
     public function apply(OneCClient $client, array $data, ?string $entity): array
     {
         $order = CashOrder::tryFrom($data['type']);
-        if ($order === null || $entity !== $order->unfEntity()) {
+        if ($order === null || $entity === null) {
             return $data;
         }
 
-        $schema = $this->schemaIndex->load($client);
+        $accounting = $entity === $order->accountingEntity();
         $cash = $data['cash'];
         $rubles = $client->fetchTop('Catalog_Валюты', [
             '$select' => 'Ref_Key',
             '$filter' => "Code eq '643' and DeletionMark eq false",
         ], 2);
         $currency = count($rubles) === 1 ? $rubles[0]['Ref_Key'] ?? null : null;
+        $rows = $accounting ? $this->accounting->options($client) : $this->unfOptions($client, $currency);
+        $options = array_column($rows, null, 'key');
+        $selected = ($cash['cash_key'] ?? null) === null
+            ? (count($options) === 1 ? reset($options) : null)
+            : ($options[$cash['cash_key']] ?? null);
+        $enum = $accounting ? $order->accountingEnum() : $order->unfEnum();
+        $operation = $accounting ? $order->accountingOperation() : $order->unfOperation();
+        $members = $this->schemaIndex->enumMembers($client, $enum) ?? [];
+
+        $data['cash_connection'] = $client->cacheKey('cash-draft');
+        $data['cash'] = [
+            ...$cash,
+            'available' => true,
+            'options' => array_values($options),
+            'cash_key' => $selected['key'] ?? null,
+            'cash_name' => $selected['name'] ?? null,
+            'currency_key' => $currency,
+            'operation_available' => in_array($operation, $members, true),
+        ];
+
+        return $data;
+    }
+
+    private function unfOptions(OneCClient $client, ?string $currency): array
+    {
+        $schema = $this->schemaIndex->load($client);
         $fields = $schema['Catalog_Кассы'];
         $filter = 'DeletionMark eq false';
         if (isset($fields['Недействителен'])) {
@@ -67,22 +96,6 @@ class DocumentCashOrders
             }
         }
 
-        $selected = ($cash['cash_key'] ?? null) === null
-            ? (count($options) === 1 ? reset($options) : null)
-            : ($options[$cash['cash_key']] ?? null);
-        $members = $this->schemaIndex->enumMembers($client, $order->unfEnum()) ?? [];
-
-        $data['cash_connection'] = $client->cacheKey('cash-draft');
-        $data['cash'] = [
-            ...$cash,
-            'available' => true,
-            'options' => array_values($options),
-            'cash_key' => $selected['key'] ?? null,
-            'cash_name' => $selected['name'] ?? null,
-            'currency_key' => $currency,
-            'operation_available' => in_array($order->unfOperation(), $members, true),
-        ];
-
-        return $data;
+        return $options;
     }
 }

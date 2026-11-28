@@ -147,7 +147,7 @@ class DocumentContractMatcher
 
     private function linked(array $row, array $reference): array
     {
-        $currency = $row['ВалютаРасчетов_Key'] ?? null;
+        $currency = $row['ВалютаРасчетов_Key'] ?? $row['ВалютаВзаиморасчетов_Key'] ?? null;
 
         return ['ref_key' => $row['Ref_Key'], 'match' => 'found', 'catalog_name' => (string) ($row['Description'] ?? '')]
             + ($currency === null || $currency === self::EMPTY_REF ? [] : ['currency_key' => $currency])

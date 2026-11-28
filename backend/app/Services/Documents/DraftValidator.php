@@ -78,6 +78,8 @@ class DraftValidator
         }
         if (empty($cash['currency_key'])) {
             $issues[] = $this->error('cash.currency', 'В опубликованном справочнике 1С не удалось однозначно найти рубль (код 643).');
+        } elseif (($data['contract']['currency_key'] ?? $cash['currency_key']) !== $cash['currency_key']) {
+            $issues[] = $this->error('contract', 'Для рублёвого кассового ордера выберите договор с расчётами в рублях.');
         }
         if (empty($data['contract']['ref_key']) && ($data['contract']['match'] ?? '') !== CatalogLookup::AMBIGUOUS) {
             $issues[] = $this->error('contract', 'Для оплаты в кассовом ордере выберите или создайте договор контрагента.');
@@ -142,7 +144,7 @@ class DraftValidator
             return [$this->error('items', 'В документе не найдено ни одной позиции. Нажмите «Распознать снова» или проверьте, что файл читаемый.')];
         }
 
-        $issues = [];
+        $issues = $kind->isMixed() ? MixedDocumentLines::issues($data['items']) : [];
         foreach ($data['items'] as $index => $item) {
             $number = $index + 1;
             if (($item['warehouse_invalid'] ?? false) === true) {

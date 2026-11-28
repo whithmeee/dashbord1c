@@ -34,13 +34,15 @@ class NomenclatureCreator
         $kinds = $this->catalog($client, $schema, $kindCatalog);
         $units = $this->unitCatalog($client, $schema);
         $items = [];
+        $mixed = DocumentKinds::find($data['type'])->isMixed();
 
         foreach ($data['items'] as $index => $item) {
-            if ($item['match'] === 'missing' && $item['name'] !== '') {
+            $lineType = $item['line_type'] ?? null;
+            if ($item['match'] === 'missing' && $item['name'] !== '' && (! $mixed || $lineType !== null)) {
                 $items[] = [
                     'index' => $index,
                     'name' => $item['name'],
-                    'kind_key' => $this->defaults->kind($kinds),
+                    'kind_key' => $mixed && $lineType === 'services' ? $this->serviceKind($kinds) : $this->defaults->kind($kinds),
                     'unit_key' => $this->defaults->unit($units, (string) ($item['unit'] ?? '')),
                     'vat_rate' => $this->defaults->vat((string) ($item['vat_rate'] ?? '')),
                 ];
@@ -63,6 +65,15 @@ class NomenclatureCreator
     {
         $fields = $this->requireSchema($client)[self::ENTITY];
         $created = [];
+        $kind = DocumentKinds::find($data['type']);
+
+        if ($kind->isMixed()) {
+            foreach ($specs as $spec) {
+                if (isset($data['items'][$spec['index']]) && empty($data['items'][$spec['index']]['line_type'])) {
+                    throw new DocumentException('Укажите тип каждой позиции смешанного документа перед созданием номенклатуры.');
+                }
+            }
+        }
 
         foreach ($specs as $spec) {
             $item = $data['items'][$spec['index']] ?? null;
@@ -77,11 +88,23 @@ class NomenclatureCreator
                 continue;
             }
 
-            $client->create(self::ENTITY, $this->payload($item['name'], $spec, $fields, $data['type']));
+            $service = $kind->isMixed() ? $item['line_type'] === 'services' : $kind->itemsPart === 'Услуги';
+            $client->create(self::ENTITY, $this->payload($item['name'], $spec, $fields, $service));
         }
     }
 
-    private function payload(string $name, array $spec, array $fields, string $documentType): array
+    private function serviceKind(array $kinds): ?string
+    {
+        foreach ($kinds as $kind) {
+            if (preg_match('/услуг|работ/iu', $kind['name']) === 1) {
+                return $kind['key'];
+            }
+        }
+
+        return null;
+    }
+
+    private function payload(string $name, array $spec, array $fields, bool $service): array
     {
         $values = [
             'НаименованиеПолное' => $name,
@@ -91,7 +114,7 @@ class NomenclatureCreator
             'СтавкаНДС' => $spec['vat_rate'] ?? null,
         ];
         if (isset($fields['КатегорияНоменклатуры_Key'])) {
-            $values['ТипНоменклатуры'] = DocumentKinds::find($documentType)->itemsPart === 'Услуги' ? 'Услуга' : 'Запас';
+            $values['ТипНоменклатуры'] = $service ? 'Услуга' : 'Запас';
             $values['ВидСтавкиНДС'] = $this->unfTaxRate($spec['vat_rate'] ?? null);
         }
 

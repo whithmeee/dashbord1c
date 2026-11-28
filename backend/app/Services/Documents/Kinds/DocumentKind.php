@@ -28,6 +28,29 @@ final class DocumentKind
         return $this->itemsPart !== null;
     }
 
+    public function isMixed(): bool
+    {
+        return str_ends_with($this->key, '_mixed');
+    }
+
+    public function withMixedItems(string $label): self
+    {
+        return new self(
+            $this->key.'_mixed',
+            $label,
+            $this->shortLabel,
+            $this->direction,
+            $this->itemsPart,
+            $this->counterpartyLabel,
+            $this->organizationLabel,
+            $this->usesUnits,
+            $this->usesWarehouse,
+            $this->incomingNumber,
+            $this->basisKind,
+            $this->vatTotal,
+        );
+    }
+
     public function isSale(): bool
     {
         return $this->direction === self::SALE;
@@ -96,6 +119,7 @@ final class DocumentKind
             'uses_units' => $this->usesUnits,
             'uses_warehouse' => $this->usesWarehouse,
             'has_items' => $this->hasItems(),
+            'mixed_items' => $this->isMixed(),
             'correction' => $this->isCorrection(),
             'requires_basis' => $this->requiresBasis(),
             'vat_total' => $this->vatTotal,

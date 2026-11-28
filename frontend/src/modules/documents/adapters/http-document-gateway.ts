@@ -71,6 +71,7 @@ function toRequest(data: DocumentData): Record<string, unknown> {
     base_document: { number: data.baseDocument.number, date: data.baseDocument.date || null, chosen_key: data.baseDocument.chosenKey },
     items: data.items.map((item) => ({
       name: item.name,
+      ...(item.lineType ? { line_type: item.lineType } : {}),
       chosen_key: item.chosenKey,
       quantity: item.quantity,
       price: item.price,
