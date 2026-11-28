@@ -19,6 +19,7 @@ class DataQualityRules
         }
 
         array_push($issues, ...$this->duplicateInnIssues($active, $capabilities['tax_details']));
+        array_push($issues, ...($capabilities['tax_details'] ? SimilarNameIssues::find($active) : []));
 
         usort($issues, fn (DataQualityIssue $left, DataQualityIssue $right): int => [
             $this->severityOrder($left->severity),
@@ -42,7 +43,17 @@ class DataQualityRules
         $issues = [];
 
         if ($capabilities['tax_details'] && trim((string) ($row['ИНН'] ?? '')) === '') {
-            $issues[] = $this->issue('missing_inn', 'critical', 'tax_details', $id, $title, 'Не указан ИНН.', $legalType, $fields);
+            $optional = CounterpartyNames::isPrivatePerson($title, $legalType);
+            $issues[] = $this->issue(
+                'missing_inn',
+                $optional ? 'info' : 'critical',
+                'tax_details',
+                $id,
+                $title,
+                $optional ? 'Не указан ИНН: для физического лица он не обязателен.' : 'Не указан ИНН.',
+                $legalType,
+                $fields,
+            );
         } elseif ($capabilities['inn_validation'] && ($row['ИННВведенКорректно'] ?? true) === false) {
             $issues[] = $this->issue('invalid_inn', 'critical', 'tax_details', $id, $title, 'ИНН не прошёл проверку 1С.', $legalType, $fields);
         }

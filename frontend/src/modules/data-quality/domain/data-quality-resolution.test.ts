@@ -28,6 +28,7 @@ describe('data quality resolution', () => {
   it('sends the person to 1C for the problems that cannot be fixed here', () => {
     expect(resolutionOf(issue('missing_contract'))).toMatchObject({ kind: 'advice', advice: expect.stringContaining('«Договоры»') })
     expect(resolutionOf(issue('duplicate_inn'))).toMatchObject({ kind: 'advice', advice: expect.stringContaining('Поиск и удаление дублей') })
+    expect(resolutionOf(issue('similar_name'))).toMatchObject({ kind: 'advice', advice: expect.stringContaining('возможна опечатка') })
     expect(resolutionOf(issue('something_new'))).toMatchObject({ kind: 'advice' })
   })
 

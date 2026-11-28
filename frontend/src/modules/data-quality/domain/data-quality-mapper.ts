@@ -66,7 +66,7 @@ function mapIssue(value: unknown): DataQualityIssue {
     entity: text(issue.entity, 'issue.entity'),
     objectId: text(issue.object_id, 'issue.object_id'),
     legalType: counterpartyType(issue.legal_type),
-    openUrl: issue.open_url == null ? null : text(issue.open_url, 'issue.open_url'),
+    openUrl: issue.open_url === null || issue.open_url === undefined ? null : text(issue.open_url, 'issue.open_url'),
     title: text(issue.title, 'issue.title'),
     message: text(issue.message, 'issue.message'),
     fields: stringRecord(issue.fields, 'issue.fields'),
