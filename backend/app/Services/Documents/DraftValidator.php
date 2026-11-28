@@ -26,9 +26,11 @@ class DraftValidator
             $issues,
             ...$this->party($data['counterparty'], 'counterparty', $kind->counterpartyLabel),
             ...$this->party($data['buyer'], 'buyer', $kind->organizationLabel),
-            ...$this->items($data, $kind),
-            ...$this->basis($data, $kind),
         );
+        if ($kind->key === 'reconciliation') {
+            return [...$issues, ...ReconciliationDraft::issues($data['reconciliation'] ?? null)];
+        }
+        array_push($issues, ...$this->items($data, $kind), ...$this->basis($data, $kind));
 
         if (($data['direction_uncertain'] ?? false) === true) {
             $issues[] = ['level' => 'warning', 'field' => 'type', 'message' => 'Не удалось понять, вы покупатель или продавец в этом документе: проверьте вид документа и при необходимости смените его.'];

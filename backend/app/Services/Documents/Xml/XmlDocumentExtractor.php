@@ -26,6 +26,12 @@ final class XmlDocumentExtractor
         $document = $documents[0] ?? $root;
         $identifier = strtoupper(XmlFields::value($root, 'ИдФайл'));
         $label = XmlFields::value($document, 'ХозОперация', 'ВидДокумента', 'ТипДокумента', 'НаимДокОпр', 'НаименованиеДокумента', 'type', 'title');
+        if (str_starts_with($identifier, 'ON_AKTSVERPOL_')) {
+            throw new DocumentException('Это ответный титул акта сверки. Загрузите титул отправителя.');
+        }
+        if (str_starts_with($identifier, 'ON_AKTSVEROTP_') || XmlFields::child($document, 'СвДокКрАкт') !== null) {
+            return (new ReconciliationXml)->extract($document);
+        }
         $this->assertPrimary($root, $document, $identifier, $label);
         $raw = $this->fns->extract($document);
         if ($raw === null) {
@@ -72,7 +78,7 @@ final class XmlDocumentExtractor
         if (str_starts_with($identifier, 'ON_AKTSVER') || XmlFields::child($document, 'СвДокКрАкт') !== null
             || XmlFields::child(XmlFields::child($document, 'ТаблАкт'), 'ДогСв') !== null
             || preg_match('/акт.{0,8}свер|актсверки|reconciliation/iu', $label.' '.$document->localName) === 1) {
-            throw new DocumentException('Загрузка актов сверки пока не поддерживается.');
+            throw new DocumentException('Загрузите титул отправителя акта сверки с периодом и таблицей расчётов.');
         }
         if (preg_match('/^(?:ON_(?:NSCHFDOP|N?KORSCHFDOP|AKT|TOVTORG)POK|DP_TOVTORGPOK|DP_REZRUZAK)_/', $identifier) === 1
             || XmlFields::child($document, 'ИдИнфПрод', 'ИдИнфОтпр') !== null) {

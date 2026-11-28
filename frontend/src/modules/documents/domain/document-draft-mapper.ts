@@ -1,5 +1,5 @@
 import type { DocumentBaseDocument, DocumentContract, DocumentData, DocumentKind, DocumentDraft, DocumentIssue, DocumentItem, DocumentMatch, DocumentParty, PartyCandidate, RecordCandidate, UnitChoice, WarehouseChoice } from './document-draft'
-import { readDocumentCash } from './document-cash'
+import { readDocumentExtras } from './document-extras'
 import { emptyDocumentData, processingStatuses } from './document-processing'
 import { array, boolean, choice, integer, nullableString, number, record, string } from './document-draft-reader'
 
@@ -41,7 +41,7 @@ function mapData(value: unknown, kinds: unknown): DocumentData {
     counterparty: mapParty(source.counterparty, 'document.data.counterparty'),
     buyer: mapParty(source.buyer, 'document.data.buyer'),
     contract: mapContract(source.contract),
-    ...(source.cash === undefined ? {} : { cash: readDocumentCash(source.cash) }),
+    ...readDocumentExtras(source),
     baseDocument: mapBaseDocument(source.base_document),
     vatTotal: source.vat_total === undefined ? 0 : number(source.vat_total, 'document.data.vat_total'),
     items: array(source.items, 'document.data.items').map(mapItem),

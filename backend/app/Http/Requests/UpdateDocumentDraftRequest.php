@@ -13,6 +13,7 @@ class UpdateDocumentDraftRequest extends FormRequest
         return [
             'data' => ['required', 'array'],
             'data.type' => ['sometimes', 'string', Rule::in(DocumentKinds::keys())],
+            'data.reconciliation_side' => ['sometimes', 'string', Rule::in(['sender', 'recipient'])],
             'data.number' => ['sometimes', 'nullable', 'string', 'max:100'],
             'data.date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'data.total' => ['sometimes', 'nullable', 'numeric'],

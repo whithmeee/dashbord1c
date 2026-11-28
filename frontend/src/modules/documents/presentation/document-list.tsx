@@ -31,7 +31,7 @@ export function DocumentList({ documents, onSelect }: {
               <span><strong>{documentTitle(document)}</strong>{isDocumentProcessed(document) && <small>{document.fileName}</small>}</span>
             </span>
             <span>{isDocumentProcessed(document) ? document.data.counterparty.name || 'Не распознан' : '—'}</span>
-            <strong>{isDocumentProcessed(document) ? formatDocumentAmount(document.data.total) : '—'}</strong>
+            <strong>{isDocumentProcessed(document) && !document.data.reconciliation ? formatDocumentAmount(document.data.total) : '—'}</strong>
             <span><span className={`documents-status documents-status-${status.tone}`}>{status.label}</span></span>
             <ChevronRight size={18} />
           </button>

@@ -24,15 +24,20 @@ class DocumentClassifier
 
     public function __construct(private readonly PartyMatcher $parties) {}
 
-    public function classify(OneCClient $client, array $raw, string $text): array
+    public function classify(OneCClient $client, array $raw, string $text, bool $xml = false): array
     {
+        if ($xml && ($raw['type'] ?? null) === 'reconciliation' && isset($raw['reconciliation'])) {
+            return ReconciliationDraft::classify($client, $this->parties, $raw);
+        }
+        unset($raw['reconciliation']);
+
         if (isset($raw['counterparty']) && DocumentKinds::has((string) ($raw['type'] ?? ''))) {
             return $raw;
         }
 
         $seller = (array) ($raw['seller'] ?? []);
         $buyer = (array) ($raw['buyer'] ?? []);
-        $form = $this->form($text, (string) ($raw['form'] ?? ''));
+        $form = $this->form($xml ? '' : $text, (string) ($raw['form'] ?? ''));
         if (in_array($form, ['pko', 'rko'], true)) {
             return [
                 ...$raw,

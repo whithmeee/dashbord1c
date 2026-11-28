@@ -67,6 +67,7 @@ function toRequest(data: DocumentData): Record<string, unknown> {
     buyer: toParty(data.buyer),
     vat_total: data.vatTotal,
     ...(data.cash ? { cash: cashRequest(data.cash) } : {}),
+    ...(data.reconciliation?.side ? { reconciliation_side: data.reconciliation.side } : {}),
     contract: { chosen_key: data.contract.chosenKey },
     base_document: { number: data.baseDocument.number, date: data.baseDocument.date || null, chosen_key: data.baseDocument.chosenKey },
     items: data.items.map((item) => ({

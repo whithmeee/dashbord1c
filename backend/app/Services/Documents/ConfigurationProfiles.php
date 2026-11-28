@@ -3,13 +3,27 @@
 namespace App\Services\Documents;
 
 use App\Exceptions\DocumentException;
+use App\Services\OneCClient;
 
 class ConfigurationProfiles
 {
     public function __construct(
         private readonly AccountingProfile $accounting,
         private readonly UnfProfile $unf,
+        private readonly ReconciliationWriter $reconciliation,
     ) {}
+
+    public function entity(ConfigurationProfile $profile, string $type, array $schema): ?string
+    {
+        return $type === 'reconciliation' ? $this->reconciliation->entity($profile->key(), $schema) : $profile->entity($type, $schema);
+    }
+
+    public function payload(ConfigurationProfile $profile, OneCClient $client, array $data, array $fields, array $refs): array
+    {
+        return $data['type'] === 'reconciliation'
+            ? $this->reconciliation->payload($client, $profile->key(), $data, $fields, $refs)
+            : $profile->payload($client, $data['type'], $data, $fields, $refs);
+    }
 
     public function detect(array $schema): ConfigurationProfile
     {

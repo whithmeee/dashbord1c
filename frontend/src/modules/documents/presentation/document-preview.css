@@ -132,3 +132,20 @@
 .document-written {
   margin-bottom: 16px;
 }
+.document-reconciliation-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.document-reconciliation-table caption {
+  padding: 8px;
+  text-align: left;
+  font-weight: 600;
+}
+
+.document-reconciliation-table td,
+.document-reconciliation-table th {
+  border-top: 1px solid var(--app-border);
+  padding: 8px;
+  text-align: left;
+}

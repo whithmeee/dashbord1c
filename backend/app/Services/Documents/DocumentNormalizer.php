@@ -25,7 +25,7 @@ class DocumentNormalizer
             'total' => $this->number($raw['total'] ?? null),
             'vat_total' => $this->number($raw['vat_total'] ?? null),
             'warehouse_key' => $this->key($raw['warehouse_key'] ?? null),
-        ] + $cash;
+        ] + $cash + ($type === 'reconciliation' ? array_intersect_key($raw, ['reconciliation' => true]) : []);
     }
 
     private function cash(mixed $value): array

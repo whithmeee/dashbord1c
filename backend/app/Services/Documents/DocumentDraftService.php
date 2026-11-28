@@ -54,7 +54,7 @@ class DocumentDraftService
             ['number' => true, 'date' => true],
         );
 
-        return $this->fill($draft, new OneCClient($draft->integration), $this->normalizer->normalize($data));
+        return $this->fill($draft, new OneCClient($draft->integration), $this->normalizer->normalize(ReconciliationDraft::update($data, $draft->data ?? [])));
     }
 
     public function retry(DocumentDraft $draft): DocumentDraft
@@ -118,13 +118,13 @@ class DocumentDraftService
             $this->cashOrders->assertCurrentConnection($client, $data);
             $schema = $this->schemaIndex->load($client);
             $profile = $this->profiles->byKey($locked->profile);
-            $entity = $profile->entity($data['type'], $schema);
+            $entity = $this->profiles->entity($profile, $data['type'], $schema);
 
             if ($entity === null) {
                 throw new DocumentException('Этот тип документа не поддерживается в конфигурации базы.');
             }
 
-            $created = $client->create($entity, $profile->payload($client, $data['type'], $data, $schema[$entity], [
+            $created = $client->create($entity, $this->profiles->payload($profile, $client, $data, $schema[$entity], [
                 'buyer' => $data['buyer']['ref_key'],
                 'counterparty' => $data['counterparty']['ref_key'],
                 'contract' => $data['contract']['ref_key'] ?? null,
@@ -157,12 +157,12 @@ class DocumentDraftService
         $resolved = $this->resolver->resolve($client, $this->vat->correct($data, $kind));
         $schema = $this->documentSchema($client);
         $profile = $this->profiles->byKey($draft->profile);
-        $entity = $profile->entity($resolved['type'], $schema);
+        $entity = $this->profiles->entity($profile, $resolved['type'], $schema);
         $resolved = $this->basis->apply($client, $resolved, $kind, $profile, $schema);
         $resolved = $this->units->apply($client, $resolved, $entity, $kind);
         $resolved = $this->cashOrders->apply($client, $this->warehouses->apply($client, $resolved, $entity), $entity);
         $issues = $this->validator->validate($resolved, $kind);
-        if ($entity === null && ($draft->profile === 'unf' || $kind->isMixed() || CashOrder::tryFrom($resolved['type']) !== null)) {
+        if ($entity === null && ($draft->profile === 'unf' || $kind->isMixed() || $kind->key === 'reconciliation' || CashOrder::tryFrom($resolved['type']) !== null)) {
             $issues[] = ['level' => 'error', 'field' => 'type', 'message' => 'Этот тип документа недоступен для записи в подключённую конфигурацию 1С.'];
         }
 
@@ -171,7 +171,7 @@ class DocumentDraftService
 
     private function classified(OneCClient $client, array $raw, DocumentDraft $draft): array
     {
-        $raw = $this->classifier->classify($client, $raw, XmlDocumentReader::isXml($draft->file_name) ? '' : $draft->source_text);
+        $raw = $this->classifier->classify($client, $raw, $draft->source_text, XmlDocumentReader::isXml($draft->file_name));
 
         return $this->normalizer->normalize($raw) + ['direction_uncertain' => (bool) ($raw['direction_uncertain'] ?? false)];
     }

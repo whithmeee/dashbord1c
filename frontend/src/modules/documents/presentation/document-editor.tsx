@@ -14,6 +14,7 @@ import { BaseDocumentFields, BeforeFields, type BeforeField } from './correction
 import { CashOrderFields } from './cash-order-fields'
 import { DocumentAmountsFix } from './document-amounts-fix'
 import { DocumentLineTypeField } from './document-line-type-field'
+import { ReconciliationSideField } from './reconciliation-fields'
 import { Field, PartyFields, UnitField, WarehouseField } from './document-editor-fields'
 import { numeric } from '../domain/numeric-input'
 
@@ -27,6 +28,7 @@ export function DocumentEditor({ data, disabled, profile, onSave }: {
 
   useEffect(() => setValue(data), [data])
   const kind = kindOf(value)
+  const act = value.reconciliation
 
   function party(key: 'counterparty' | 'buyer', field: keyof Pick<DocumentParty, 'name' | 'inn' | 'kpp'>, next: string) {
     setValue((current) => ({ ...current, [key]: { ...current[key], [field]: next } }))
@@ -106,12 +108,12 @@ export function DocumentEditor({ data, disabled, profile, onSave }: {
 
   return (
     <form className="document-editor" onSubmit={submit}>
-      {value.kinds.length > 0 && (
+      {value.kinds.length > 0 && !act && (
         <Field label="Вид документа">
           <Select
             ariaLabel="Вид документа"
             value={value.type}
-            options={value.kinds.map(({ key, label }) => ({ value: key, label }))}
+            options={value.kinds.filter(({ key }) => key !== 'reconciliation').map(({ key, label }) => ({ value: key, label }))}
             onValueChange={(type) => setValue({ ...value, type })}
           />
         </Field>
@@ -119,11 +121,12 @@ export function DocumentEditor({ data, disabled, profile, onSave }: {
       <div className="document-editor-grid">
         <Field label="Номер"><input value={value.number} onChange={(event) => setValue({ ...value, number: event.target.value })} /></Field>
         <Field label="Дата"><DatePicker ariaLabel="Дата документа" value={value.date} onValueChange={(date) => setValue({ ...value, date })} /></Field>
-        <Field label="Сумма"><input type="number" min="0" step="0.01" value={value.total} onChange={(event) => setValue({ ...value, total: numeric(event.target.value) })} /></Field>
+        {!act && <Field label="Сумма"><input type="number" min="0" step="0.01" value={value.total} onChange={(event) => setValue({ ...value, total: numeric(event.target.value) })} /></Field>}
         {kindOf(value).vatTotal && (
           <Field label="Сумма НДС"><input type="number" min="0" step="0.01" value={value.vatTotal} onChange={(event) => setValue({ ...value, vatTotal: numeric(event.target.value) })} /></Field>
         )}
       </div>
+      {act && <ReconciliationSideField act={act} onChange={(side) => setValue({ ...value, reconciliation: { ...act, side } })} />}
       <CashOrderFields type={value.type} cash={value.cash} onChange={(cash) => setValue((current) => ({ ...current, cash }))} />
       {kindOf(value).requiresBasis && <BaseDocumentFields base={value.baseDocument} onChange={baseDocument} onChoose={chooseBaseDocument} />}
       <PartyFields title={kindOf(value).counterpartyLabel} party={value.counterparty} onChange={(field, next) => party('counterparty', field, next)} onChoose={(chosen) => chooseParty('counterparty', chosen)} />

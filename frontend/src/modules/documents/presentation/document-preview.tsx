@@ -1,6 +1,7 @@
 import type { ContractMatch, DocumentData, DocumentParty } from '../domain/document-draft'
 import { kindOf } from '../domain/document-kinds'
 import { formatDocumentAmount, formatDocumentDate } from './document-status'
+import { ReconciliationPreview } from './reconciliation-fields'
 import './document-preview.css'
 
 const matchLabels: Record<ContractMatch, string> = {
@@ -28,11 +29,11 @@ export function DocumentPreview({ data }: { data: DocumentData }) {
         <Party title={kind.counterpartyLabel} party={data.counterparty} />
         <Party title={kind.organizationLabel} party={data.buyer} />
       </div>
-      <p className="document-preview-contract">
+      {!data.reconciliation && <p className="document-preview-contract">
         Договор контрагента: {data.contract.number && `№ ${data.contract.number} `}
         {data.contract.date && `от ${formatDocumentDate(data.contract.date)} `}
         {data.contract.catalogName && `· В 1С: «${data.contract.catalogName}» `}<MatchBadge match={data.contract.match} />
-      </p>
+      </p>}
       {data.cash && (
         <div className="document-preview-contract">
           {data.cash.cashName && <p>Касса {data.cash.cashName}</p>}
@@ -69,12 +70,16 @@ export function DocumentPreview({ data }: { data: DocumentData }) {
           ))}
         </div>
       )}
-      <footer>
+      {data.reconciliation ? <ReconciliationPreview act={data.reconciliation} /> : <footer>
         <span>Итого с НДС</span>
         <strong>{formatDocumentAmount(data.total)} ₽</strong>
-      </footer>
+      </footer>}
       {kind.vatTotal && <p className="document-preview-contract">В том числе НДС: {formatDocumentAmount(data.vatTotal)} ₽</p>}
-      <p className="document-preview-note">В 1С документ попадёт непроведённым, провести его нужно будет вручную. Показаны сохранённые данные: после правок нажмите «Сохранить и проверить».</p>
+      <p className="document-preview-note">
+        {data.reconciliation
+          ? 'Акт будет записан в 1С непроведённым. Строки и остатки в предпросмотре взяты из XML.'
+          : 'В 1С документ попадёт непроведённым, провести его нужно будет вручную. Показаны сохранённые данные: после правок нажмите «Сохранить и проверить».'}
+      </p>
     </article>
   )
 }
