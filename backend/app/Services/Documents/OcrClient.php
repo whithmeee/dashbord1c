@@ -3,6 +3,7 @@
 namespace App\Services\Documents;
 
 use App\Exceptions\DocumentException;
+use App\Services\Documents\Xml\XmlDocumentReader;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -12,6 +13,7 @@ class OcrClient
     public function __construct(
         private readonly PdfTextReader $pdfText,
         private readonly SpreadsheetTextReader $spreadsheetText,
+        private readonly XmlDocumentReader $xml,
     ) {}
 
     private const MIME_TYPES = [
@@ -27,6 +29,9 @@ class OcrClient
     public function read(UploadedFile $file): string
     {
         $extension = strtolower($file->getClientOriginalExtension());
+        if ($extension === 'xml') {
+            return $this->xml->read($file->getRealPath());
+        }
 
         if ($extension === 'txt') {
             return trim((string) file_get_contents($file->getRealPath()));
@@ -37,7 +42,7 @@ class OcrClient
         }
 
         if (! isset(self::MIME_TYPES[$extension])) {
-            throw new DocumentException('Поддерживаются PDF, JPG, PNG, TXT, XLS и XLSX.');
+            throw new DocumentException('Поддерживаются PDF, JPG, PNG, TXT, XLS, XLSX и XML.');
         }
 
         if ($extension === 'pdf' && ($text = $this->pdfText->read($file->getRealPath())) !== null) {

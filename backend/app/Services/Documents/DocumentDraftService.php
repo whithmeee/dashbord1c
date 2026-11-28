@@ -6,6 +6,7 @@ use App\Exceptions\DocumentException;
 use App\Exceptions\OneCException;
 use App\Models\DocumentDraft;
 use App\Services\Documents\Kinds\DocumentKinds;
+use App\Services\Documents\Xml\XmlDocumentReader;
 use App\Services\OneCClient;
 use App\Services\OneCSchemaIndex;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +40,7 @@ class DocumentDraftService
     public function prepare(DocumentDraft $draft, array $raw): array
     {
         $client = new OneCClient($draft->integration);
-        $data = $this->classified($client, $raw, $draft->source_text);
+        $data = $this->classified($client, $raw, $draft);
 
         return $this->resolve($draft, $client, $data);
     }
@@ -62,7 +63,7 @@ class DocumentDraftService
 
         $client = new OneCClient($draft->integration);
 
-        return $this->fill($draft, $client, $this->classified($client, $this->extractor->extract($draft->source_text), $draft->source_text));
+        return $this->fill($draft, $client, $this->classified($client, $this->extractor->extract($draft->source_text, $draft->file_name), $draft));
     }
 
     public function nomenclatureOptions(DocumentDraft $draft): array
@@ -87,7 +88,7 @@ class DocumentDraftService
         $client = new OneCClient($draft->integration);
         $data = $draft->data;
         $this->cashOrders->assertCurrentConnection($client, $data);
-        $data['contract'] = $this->contractReference->read($draft->source_text, $data['contract'] ?? []);
+        $data['contract'] = $this->contractReference->read($draft->source_text, $data['contract'] ?? [], $draft->file_name);
         $this->contracts->create($client, $data, DocumentKinds::find($data['type'], $draft->profile));
 
         return $this->fill($draft, $client, $data);
@@ -152,7 +153,7 @@ class DocumentDraftService
     {
         $data = $this->cashOrders->clearStaleSelections($client, $draft->data ?? [], $data);
         $kind = DocumentKinds::find($data['type'], $draft->profile);
-        $data['contract'] = $this->contractReference->read($draft->source_text, $data['contract'] ?? []);
+        $data['contract'] = $this->contractReference->read($draft->source_text, $data['contract'] ?? [], $draft->file_name);
         $resolved = $this->resolver->resolve($client, $this->vat->correct($data, $kind));
         $schema = $this->documentSchema($client);
         $profile = $this->profiles->byKey($draft->profile);
@@ -168,9 +169,9 @@ class DocumentDraftService
         return ['data' => $resolved, 'issues' => $issues];
     }
 
-    private function classified(OneCClient $client, array $raw, string $text): array
+    private function classified(OneCClient $client, array $raw, DocumentDraft $draft): array
     {
-        $raw = $this->classifier->classify($client, $raw, $text);
+        $raw = $this->classifier->classify($client, $raw, XmlDocumentReader::isXml($draft->file_name) ? '' : $draft->source_text);
 
         return $this->normalizer->normalize($raw) + ['direction_uncertain' => (bool) ($raw['direction_uncertain'] ?? false)];
     }

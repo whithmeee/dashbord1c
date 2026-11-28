@@ -6,6 +6,7 @@ use App\Exceptions\DeepSeekException;
 use App\Exceptions\DocumentException;
 use App\Exceptions\OneCException;
 use App\Models\DocumentDraft;
+use App\Services\Documents\Xml\XmlDocumentReader;
 use Carbon\CarbonImmutable;
 use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Http\Client\ConnectionException;
@@ -72,13 +73,19 @@ class DocumentProcessing
                 throw new DocumentException('Подключение к базе 1С отключено.');
             }
 
-            $draft->profile = $this->drafts->detectProfile($draft);
+            $xml = XmlDocumentReader::isXml($draft->file_name);
+            if (! $xml) {
+                $draft->profile = $this->drafts->detectProfile($draft);
+            }
             if ($draft->extracted_data === null) {
                 $stage = 'recognition';
                 $this->recordStage($attempt, $stage);
                 $this->recognize($draft);
                 $stage = 'matching';
                 $this->recordStage($attempt, $stage);
+            }
+            if ($xml) {
+                $draft->profile = $this->drafts->detectProfile($draft);
             }
 
             $attributes = $this->drafts->prepare($draft, $draft->extracted_data);
@@ -115,7 +122,7 @@ class DocumentProcessing
             $draft->update(['source_text' => $text]);
         }
 
-        $draft->update(['extracted_data' => $this->extractor->extract($draft->source_text)]);
+        $draft->update(['extracted_data' => $this->extractor->extract($draft->source_text, $draft->file_name)]);
     }
 
     private function failed(DocumentDraft $draft, int $attempt, string $stage, int $number, Throwable $error): ?int

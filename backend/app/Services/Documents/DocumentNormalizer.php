@@ -134,8 +134,13 @@ class DocumentNormalizer
 
     private function date(mixed $value): string
     {
+        $value = $this->text($value);
+        if ($value === '') {
+            return '';
+        }
+
         try {
-            return CarbonImmutable::parse($this->text($value))->format('Y-m-d');
+            return CarbonImmutable::parse($value)->format('Y-m-d');
         } catch (Throwable) {
             return '';
         }

@@ -4,6 +4,8 @@ namespace App\Services\Documents;
 
 use App\Exceptions\DocumentException;
 use App\Services\DeepSeekService;
+use App\Services\Documents\Xml\XmlDocumentExtractor;
+use App\Services\Documents\Xml\XmlDocumentReader;
 
 class DocumentExtractor
 {
@@ -36,9 +38,15 @@ TEXT;
 
     public function __construct(
         private readonly DeepSeekService $deepSeek,
+        private readonly XmlDocumentExtractor $xml,
     ) {}
 
-    public function extract(string $text): array
+    public function extract(string $text, string $filename = ''): array
+    {
+        return XmlDocumentReader::isXml($filename) ? $this->xml->extract($text, $this->extractText(...)) : $this->extractText($text);
+    }
+
+    private function extractText(string $text): array
     {
         $reply = $this->deepSeek->complete([
             ['role' => 'system', 'content' => self::PROMPT],

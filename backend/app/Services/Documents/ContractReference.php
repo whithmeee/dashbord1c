@@ -2,10 +2,16 @@
 
 namespace App\Services\Documents;
 
+use App\Services\Documents\Xml\XmlDocumentReader;
+
 class ContractReference
 {
-    public function read(string $text, array $existing): array
+    public function read(string $text, array $existing, string $filename = ''): array
     {
+        if (XmlDocumentReader::isXml($filename)) {
+            return $existing;
+        }
+
         if (preg_match('/\bдоговор(?:а|у|ом|е)?(?:\s+[\p{L}-]+){0,3}\s*№\s*([\p{L}\p{N}][\p{L}\p{N}\/._\-–—]{0,99})(?:\s+от\s+(\d{2})\.(\d{2})\.(\d{4}))?/iu', $text, $parts) !== 1) {
             return $existing;
         }
