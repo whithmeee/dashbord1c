@@ -89,6 +89,10 @@ export function createDataQualityStore(
     }
 
     if (operationRevision === revision && state.status === 'success') {
+      if (change.legalType !== undefined) {
+        await execute(report.summary.integrationId, false)
+        return
+      }
       publish({ status: 'success', report: withoutResolvedIssues(state.report, objectId, resolvedRules(change)) })
     }
   }

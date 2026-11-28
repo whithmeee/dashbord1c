@@ -45,6 +45,7 @@ class DataQualityApiTest extends TestCase
             ->assertOk()
             ->assertJsonCount(3, 'items')
             ->assertJsonPath('items.0.severity', 'warning')
+            ->assertJsonPath('items.0.legal_type', 'legal')
             ->assertJsonMissingPath('items.0.fields.password');
 
         $this->assertStringContainsString('"fields":{}', $issues->getContent());

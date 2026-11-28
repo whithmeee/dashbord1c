@@ -4,7 +4,7 @@ import { Select } from '../../../shared/ui/select'
 import type { DataQualityIssue, DataQualityReport } from '../domain/data-quality'
 import { issuePage } from '../domain/data-quality-pages'
 import { resolutionOf, type CounterpartyChange } from '../domain/data-quality-resolution'
-import { filterDataQualityIssues, type CategoryFilter, type SeverityFilter } from './data-quality-filter'
+import { filterDataQualityIssues, type CategoryFilter, type LegalTypeFilter, type SeverityFilter } from './data-quality-filter'
 import { DataQualityHint } from './data-quality-hint'
 import { DataQualityIssueDialog } from './data-quality-issue-dialog'
 import { DataQualityPager } from './data-quality-pager'
@@ -24,6 +24,15 @@ const categoryOptions = [
   ...Object.entries(categoryLabels).map(([value, label]) => ({ value, label })),
 ]
 
+const legalTypeOptions = [
+  { value: 'all', label: 'Все типы' },
+  { value: 'legal', label: 'Юридические лица' },
+  { value: 'entrepreneur', label: 'ИП' },
+  { value: 'person', label: 'Физические лица' },
+  { value: 'other', label: 'Прочие' },
+  { value: 'unknown', label: 'Тип не указан' },
+] as const
+
 export function DataQualityReportView({ report, integrations, selectedIntegrationId, onSelect, onRefresh, onFix }: {
   report: DataQualityReport
   integrations: readonly IntegrationOption[]
@@ -34,10 +43,11 @@ export function DataQualityReportView({ report, integrations, selectedIntegratio
 }) {
   const [severity, setSeverity] = useState<SeverityFilter>('all')
   const [category, setCategory] = useState<CategoryFilter>('all')
+  const [legalType, setLegalType] = useState<LegalTypeFilter>('all')
   const [selectedIssue, setSelectedIssue] = useState<DataQualityIssue>()
   const [requestedPage, setRequestedPage] = useState(1)
   const listTop = useRef<HTMLDivElement>(null)
-  const issues = filterDataQualityIssues(report.issues, severity, category)
+  const issues = filterDataQualityIssues(report.issues, severity, category, legalType)
   const page = issuePage(issues, requestedPage)
 
   useEffect(() => setRequestedPage(1), [selectedIntegrationId])
@@ -70,6 +80,7 @@ export function DataQualityReportView({ report, integrations, selectedIntegratio
       <div className="data-quality-toolbar">
         <label>Важность<Select ariaLabel="Важность" value={severity} options={severityOptions} onValueChange={(value) => filterBy(setSeverity, value as SeverityFilter)} /></label>
         <label>Категория<Select ariaLabel="Категория" value={category} options={categoryOptions} onValueChange={(value) => filterBy(setCategory, value as CategoryFilter)} /></label>
+        <label>Тип контрагента<Select ariaLabel="Тип контрагента" value={legalType} options={legalTypeOptions} onValueChange={(value) => filterBy(setLegalType, value as LegalTypeFilter)} /></label>
         <time dateTime={report.summary.checkedAt}>Проверено {formatDate(report.summary.checkedAt)}</time>
       </div>
       <div ref={listTop}>

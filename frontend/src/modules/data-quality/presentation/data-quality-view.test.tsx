@@ -14,8 +14,8 @@ const report: DataQualityReport = {
     capabilities: { taxDetails: true, innValidation: true, kppValidation: true, legalType: true, contracts: true },
   },
   issues: [
-    { id: 'a', rule: 'missing_inn', severity: 'critical', category: 'tax_details', entity: 'Catalog', objectId: '1', title: 'Альфа', message: 'Нет ИНН', fields: {}, openUrl: counterpartyUrl },
-    { id: 'b', rule: 'missing_contract', severity: 'warning', category: 'contracts', entity: 'Catalog', objectId: '2', title: 'Бета', message: 'Нет договора', fields: {} },
+    { id: 'a', rule: 'missing_inn', severity: 'critical', category: 'tax_details', entity: 'Catalog', objectId: '1', title: 'Альфа', message: 'Нет ИНН', fields: {}, openUrl: counterpartyUrl, legalType: 'legal' },
+    { id: 'b', rule: 'missing_contract', severity: 'warning', category: 'contracts', entity: 'Catalog', objectId: '2', title: 'Бета', message: 'Нет договора', fields: {}, legalType: 'entrepreneur' },
   ],
 }
 
@@ -28,7 +28,8 @@ describe('data quality report view', () => {
     expect(html).toContain('Альфа')
     expect(html).toContain('Нет ИНН')
     expect(html).toContain('Все категории')
-    expect(html.match(/role="combobox"/g)).toHaveLength(3)
+    expect(html).toContain('aria-label="Тип контрагента"')
+    expect(html.match(/role="combobox"/g)).toHaveLength(4)
     expect(html).toContain('data-quality-issue-grid')
     expect(html.match(/data-quality-issue-card/g)).toHaveLength(2)
     expect(html).toContain(`href="${counterpartyUrl}" target="_blank"`)
@@ -37,8 +38,11 @@ describe('data quality report view', () => {
     expect(html.match(/class="data-quality-open-link"/g)).toHaveLength(1)
   })
 
-  it('filters issues by severity and category', () => {
+  it('combines counterparty type with severity and category', () => {
     expect(filterDataQualityIssues(report.issues, 'warning', 'contracts')).toEqual([report.issues[1]])
+    expect(filterDataQualityIssues(report.issues, 'warning', 'contracts', 'entrepreneur')).toEqual([report.issues[1]])
+    expect(filterDataQualityIssues(report.issues, 'warning', 'contracts', 'legal')).toEqual([])
+    expect(filterDataQualityIssues(report.issues, 'all', 'all', 'legal')).toEqual([report.issues[0]])
     expect(filterDataQualityIssues(report.issues, 'all', 'all')).toEqual(report.issues)
   })
 })

@@ -24,6 +24,20 @@ class CounterpartyLegalTypes
 
     public function __construct(private readonly OneCSchemaIndex $schemaIndex) {}
 
+    public static function classify(string $name): ?string
+    {
+        $name = trim($name);
+
+        return match (true) {
+            $name === '' => null,
+            str_contains($name, 'Нерезидент') => 'other',
+            str_contains($name, 'Предпринимател') => 'entrepreneur',
+            str_starts_with($name, 'Физическ') => 'person',
+            str_starts_with($name, 'Юридическ') => 'legal',
+            default => 'other',
+        };
+    }
+
     /**
      * @return list<string>
      */

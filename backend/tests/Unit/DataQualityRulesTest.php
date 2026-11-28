@@ -15,18 +15,11 @@ class DataQualityRulesTest extends TestCase
         'contracts' => false,
     ];
 
-    /**
-     * @return array<string, mixed>
-     */
     private function row(string $id, string $inn, string $kpp, string $type = 'ЮридическоеЛицо'): array
     {
         return ['Ref_Key' => $id, 'Description' => "Контрагент {$id}", 'ИНН' => $inn, 'КПП' => $kpp, 'ЮридическоеФизическоеЛицо' => $type];
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $rows
-     * @return list<string>
-     */
     private function rules(array $rows): array
     {
         return array_map(fn ($issue): string => "{$issue->rule}:{$issue->objectId}", (new DataQualityRules)->inspect($rows, [], self::CAPABILITIES));
@@ -70,5 +63,22 @@ class DataQualityRulesTest extends TestCase
 
         $this->assertSame('missing_kpp', $issues[0]->rule);
         $this->assertSame(['inn' => '500100732259', 'kpp' => '', 'legal_type' => 'legal'], $issues[0]->fields);
+    }
+
+    public function test_counterparty_types_are_available_for_tax_contract_and_duplicate_issues(): void
+    {
+        $issues = (new DataQualityRules)->inspect([
+            $this->row('company', '', ''),
+            $this->row('owner', '500100732259', '', 'ИндивидуальныйПредприниматель'),
+            $this->row('person', '500100732259', '', 'ФизическоеЛицо'),
+            $this->row('unknown', '', '', ''),
+        ], [], array_replace(self::CAPABILITIES, ['contracts' => true]));
+        $types = array_column($issues, 'legalType', 'id');
+
+        $this->assertSame('legal', $types['missing_inn:company']);
+        $this->assertSame('entrepreneur', $types['missing_contract:owner']);
+        $this->assertSame('person', $types['duplicate_inn:person']);
+        $this->assertArrayHasKey('missing_contract:unknown', $types);
+        $this->assertNull($types['missing_contract:unknown']);
     }
 }

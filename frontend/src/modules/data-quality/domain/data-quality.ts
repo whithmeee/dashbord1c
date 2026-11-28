@@ -3,6 +3,7 @@ export const dataQualityCategories = ['tax_details', 'duplicates', 'contracts'] 
 
 export type DataQualitySeverity = typeof dataQualitySeverities[number]
 export type DataQualityCategory = typeof dataQualityCategories[number]
+export type CounterpartyType = 'legal' | 'entrepreneur' | 'person' | 'other'
 
 export type DataQualityCapabilities = {
   readonly taxDetails: boolean
@@ -34,6 +35,7 @@ export type DataQualityIssue = {
   readonly category: DataQualityCategory
   readonly entity: string
   readonly objectId: string
+  readonly legalType?: CounterpartyType | null
   readonly openUrl?: string | null
   readonly title: string
   readonly message: string
