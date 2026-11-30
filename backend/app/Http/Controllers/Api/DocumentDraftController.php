@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Exceptions\DocumentException;
+use App\Exceptions\OneCException;
 use App\Exceptions\OneCRejectedException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateNomenclatureRequest;
@@ -88,7 +89,7 @@ class DocumentDraftController extends Controller
         try {
             return response()->json($this->drafts->nomenclatureOptions($document));
         } catch (DocumentException|OneCRejectedException $exception) {
-            return response()->json(['message' => $exception->getMessage()], 422);
+            return response()->json(['message' => $exception instanceof OneCException ? $exception->publicMessage() : $exception->getMessage()], 422);
         }
     }
 
@@ -131,7 +132,7 @@ class DocumentDraftController extends Controller
         try {
             return (new DocumentDraftResource($action()))->response()->setStatusCode($status);
         } catch (DocumentException|OneCRejectedException $exception) {
-            return response()->json(['message' => $exception->getMessage()], 422);
+            return response()->json(['message' => $exception instanceof OneCException ? $exception->publicMessage() : $exception->getMessage()], 422);
         }
     }
 }

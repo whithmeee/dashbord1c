@@ -31,7 +31,7 @@ class SalesComparisonController extends Controller
 
             return response()->json($report);
         } catch (OneCException $exception) {
-            return response()->json(['message' => $exception->getMessage(), 'code' => 'onec_unavailable'], 502);
+            return response()->json(['message' => $exception->publicMessage(), 'code' => 'onec_unavailable'], 502);
         }
     }
 }

@@ -75,7 +75,7 @@ class MessageStreamController extends Controller
                 report($exception);
             }
             $emit('error', [
-                'message' => $exception instanceof OneCException ? $exception->getMessage() : 'Не удалось получить ответ. Обновите историю позже.',
+                'message' => $exception instanceof OneCException ? $exception->publicMessage() : 'Не удалось получить ответ. Обновите историю позже.',
                 'code' => 'message_request_unknown',
             ]);
         }

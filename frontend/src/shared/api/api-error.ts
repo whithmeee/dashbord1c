@@ -1,3 +1,12 @@
+export const ONEC_CONNECTION_MESSAGE = 'Не удалось подключиться к базе 1С. Попробуйте позже.'
+
+const ONEC_REQUESTS = [
+  /^\/api\/(?:month-close|receivables)(?:[/?]|$)/,
+  /^\/api\/documents\/\d+\/(?:write|nomenclature-options|nomenclature|counterparty|contract|retry)(?:[/?]|$)/,
+  /^\/api\/automation\/(?:rules(?:\/\d+\/preview)?|integrations\/\d+\/order-(?:statuses|managers))(?:\?|$)/,
+  /^\/cabinet\/(?:finance\/sales|data-quality|integrations\/\d+\/check)(?:[/?]|$)/,
+]
+
 export type ApiErrorKind = 'http' | 'network' | 'csrf'
 
 export type ValidationErrors = Record<string, string[]>
@@ -47,8 +56,15 @@ export class ApiError extends Error {
   }
 }
 
-export async function createHttpError(response: Response): Promise<ApiError> {
+export async function createHttpError(response: Response, path = ''): Promise<ApiError> {
+  if (response.status >= 500 && ONEC_REQUESTS.some((request) => request.test(path))) {
+    return connectionError(response.status)
+  }
+
   const payload = await readErrorPayload(response)
+  if (payload.code === 'onec_unavailable') {
+    return connectionError(response.status)
+  }
 
   return new ApiError(payload.message, {
     kind: 'http',
@@ -56,6 +72,10 @@ export async function createHttpError(response: Response): Promise<ApiError> {
     code: payload.code,
     validationErrors: payload.validationErrors,
   })
+}
+
+function connectionError(status: number): ApiError {
+  return new ApiError(ONEC_CONNECTION_MESSAGE, { kind: 'http', status, code: 'onec_unavailable' })
 }
 
 async function readErrorPayload(response: Response): Promise<{

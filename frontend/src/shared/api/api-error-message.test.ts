@@ -43,6 +43,25 @@ describe('describeError', () => {
     expect(describeError(await httpError('Gateway Timeout', 504))).toBe(SERVER_ERROR_MESSAGE)
   })
 
+  it('hides the technical OData error even in components that render error.message directly', async () => {
+    const response = Response.json({
+      message: '1С ответила ошибкой 500 на запрос Catalog_Контрагенты.',
+      code: 'onec_unavailable',
+    }, { status: 502 })
+    const error = await createHttpError(response)
+
+    expect(error).toMatchObject({ status: 502, message: 'Не удалось подключиться к базе 1С. Попробуйте позже.' })
+    expect(describeError(error)).toBe(error.message)
+  })
+
+  it('masks proxy errors on 1C requests and keeps business validation messages', async () => {
+    const unavailable = await createHttpError(new Response('<html>504 Gateway Timeout</html>', { status: 504 }), '/api/month-close?month=2026-11')
+    const invalid = await createHttpError(Response.json({ message: 'Укажите контрагента.' }, { status: 422 }), '/api/documents/12/write')
+
+    expect(unavailable.message).toBe('Не удалось подключиться к базе 1С. Попробуйте позже.')
+    expect(invalid.message).toBe('Укажите контрагента.')
+  })
+
   it('falls back to a generic message for an unknown client status', async () => {
     expect(describeError(await httpError('Teapot', 418))).toBe(GENERIC_ERROR_MESSAGE)
   })

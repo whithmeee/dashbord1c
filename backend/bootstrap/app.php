@@ -40,7 +40,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ], 502));
 
         $exceptions->render(fn (OneCException $exception) => response()->json([
-            'message' => $exception->getMessage(),
+            'message' => $exception->publicMessage(),
+            'code' => 'onec_unavailable',
         ], 502));
 
         $exceptions->respond(function (Response $response) {

@@ -35,7 +35,7 @@ class FinanceSalesController extends Controller
             );
         } catch (OneCException $exception) {
             return response()->json([
-                'message' => $exception->getMessage(),
+                'message' => $exception->publicMessage(),
                 'code' => 'onec_unavailable',
             ], 502);
         }

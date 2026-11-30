@@ -1,4 +1,4 @@
-import { ApiError } from './api-error'
+import { ApiError, ONEC_CONNECTION_MESSAGE } from './api-error'
 
 const CYRILLIC_PATTERN = /\p{Script=Cyrillic}/u
 
@@ -35,6 +35,8 @@ export function describeError(error: unknown): string {
 }
 
 function describeHttpError(error: ApiError): string {
+  if (error.code === 'onec_unavailable') return ONEC_CONNECTION_MESSAGE
+
   const fieldMessage = Object.values(error.validationErrors ?? {}).flat()[0]
 
   if (fieldMessage && CYRILLIC_PATTERN.test(fieldMessage)) {

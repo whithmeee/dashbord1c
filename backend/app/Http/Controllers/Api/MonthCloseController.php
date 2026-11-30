@@ -71,9 +71,9 @@ class MonthCloseController extends Controller
 
             return $present === null ? response()->json($result) : $present($result);
         } catch (OneCRejectedException $exception) {
-            return response()->json(['message' => $exception->getMessage(), 'code' => 'onec_rejected'], 422);
+            return response()->json(['message' => $exception->publicMessage(), 'code' => 'onec_rejected'], 422);
         } catch (OneCException $exception) {
-            return response()->json(['message' => $exception->getMessage(), 'code' => 'onec_unavailable'], 502);
+            return response()->json(['message' => $exception->publicMessage(), 'code' => 'onec_unavailable'], 502);
         }
     }
 }

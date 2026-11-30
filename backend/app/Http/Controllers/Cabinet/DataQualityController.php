@@ -37,10 +37,10 @@ class DataQualityController extends Controller
         try {
             $updater->update($integration, $counterparty, $request->safe()->only(['inn', 'kpp', 'legal_type']));
         } catch (DataQualityException|OneCRejectedException $exception) {
-            return response()->json(['message' => $exception->getMessage()], 422);
+            return response()->json(['message' => $exception instanceof OneCException ? $exception->publicMessage() : $exception->getMessage()], 422);
         } catch (OneCException $exception) {
             return response()->json([
-                'message' => $exception->getMessage(),
+                'message' => $exception->publicMessage(),
                 'code' => 'onec_unavailable',
             ], 502);
         }
@@ -65,7 +65,7 @@ class DataQualityController extends Controller
                 : $service->issues($integration, $refresh, $request->string('severity')->toString() ?: null, $request->string('category')->toString() ?: null);
         } catch (OneCException $exception) {
             return response()->json([
-                'message' => $exception->getMessage(),
+                'message' => $exception->publicMessage(),
                 'code' => 'onec_unavailable',
             ], 502);
         }

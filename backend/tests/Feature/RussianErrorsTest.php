@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Company;
 use App\Models\Employee;
+use App\Models\Integration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class RussianErrorsTest extends TestCase
@@ -43,6 +45,21 @@ class RussianErrorsTest extends TestCase
             ->assertNotFound()
             ->assertJsonPath('message', 'Не найдено.');
         $this->getJson('/admin-panel/companies')->assertNotFound()->assertJsonPath('message', 'Не найдено.');
+    }
+
+    public function test_onec_connection_errors_hide_upstream_details(): void
+    {
+        $company = Company::factory()->create();
+        $integration = Integration::factory()->for($company)->create();
+        $this->actingAs($company, 'company');
+        Http::fake(['*$metadata*' => Http::response('Upstream fault', 500)]);
+
+        $this->getJson('/cabinet/data-quality/summary?integration_id='.$integration->id)
+            ->assertStatus(502)
+            ->assertExactJson([
+                'message' => 'Не удалось подключиться к базе 1С. Попробуйте позже.',
+                'code' => 'onec_unavailable',
+            ]);
     }
 
     public function test_authorization_failures_are_reported_in_russian(): void

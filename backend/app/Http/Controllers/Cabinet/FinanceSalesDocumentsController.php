@@ -33,7 +33,7 @@ class FinanceSalesDocumentsController extends Controller
                 $request->integer('per_page', 20),
             );
         } catch (OneCException $exception) {
-            return response()->json(['message' => $exception->getMessage(), 'code' => 'onec_unavailable'], 502);
+            return response()->json(['message' => $exception->publicMessage(), 'code' => 'onec_unavailable'], 502);
         }
 
         return response()->json($result);

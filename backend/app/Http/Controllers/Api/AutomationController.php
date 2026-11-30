@@ -49,9 +49,9 @@ class AutomationController extends Controller
                 $statuses = array_column($orders->statuses($integration), 'name', 'id');
                 $input['order_assignees'] = $orders->assignees($integration, $input['order_assignees'] ?? []);
             } catch (OneCRejectedException $exception) {
-                return response()->json(['message' => $exception->getMessage()], 422);
+                return response()->json(['message' => $exception->publicMessage()], 422);
             } catch (OneCException) {
-                return response()->json(['message' => 'Не удалось загрузить статусы заказов из 1С.'], 502);
+                return response()->json(['message' => OneCException::CONNECTION_MESSAGE], 502);
             }
 
             $key = strtolower($input['order_status_key']);
@@ -93,7 +93,7 @@ class AutomationController extends Controller
 
             return response()->json(['message' => $message], 422);
         } catch (OneCException) {
-            return response()->json(['message' => 'Не удалось выполнить проверку в 1С. Повторите попытку.'], 502);
+            return response()->json(['message' => OneCException::CONNECTION_MESSAGE], 502);
         }
 
         AutomationRule::query()->whereKey($rule->id)->whereNull('next_run_at')->update(['previewed_at' => now()]);
@@ -157,9 +157,9 @@ class AutomationController extends Controller
         try {
             return response()->json($load($integration));
         } catch (OneCRejectedException $exception) {
-            return response()->json(['message' => $exception->getMessage()], 422);
+            return response()->json(['message' => $exception->publicMessage()], 422);
         } catch (OneCException) {
-            return response()->json(['message' => 'Не удалось загрузить настройки заказов из 1С.'], 502);
+            return response()->json(['message' => OneCException::CONNECTION_MESSAGE], 502);
         }
     }
 

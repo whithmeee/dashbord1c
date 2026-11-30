@@ -38,7 +38,7 @@ final class UnfOrderAnalyticsController extends Controller
                 $integration, $from, $to, strtolower($query['currency_key']), $request->integer('offset'), trim($query['brand'] ?? ''),
             ));
         } catch (OneCException $exception) {
-            return response()->json(['message' => $exception->getMessage(), 'code' => 'onec_unavailable'], 502);
+            return response()->json(['message' => $exception->publicMessage(), 'code' => 'onec_unavailable'], 502);
         }
     }
 }

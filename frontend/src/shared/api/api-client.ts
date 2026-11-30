@@ -143,7 +143,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     }
 
     if (!response.ok) {
-      throw await createHttpError(response)
+      throw await createHttpError(response, path)
     }
 
     return response
