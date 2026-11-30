@@ -57,6 +57,10 @@ Route::middleware(['auth:sanctum', 'last.seen', 'company.access:subscription', '
 
         Route::middleware('company.access:owner')->group(function () {
             Route::post('/rules', [AutomationController::class, 'store']);
+            Route::get('/integrations/{integration}/order-statuses', [AutomationController::class, 'orderStatuses'])
+                ->whereNumber('integration')->middleware('throttle:20,1');
+            Route::get('/integrations/{integration}/order-managers', [AutomationController::class, 'orderManagers'])
+                ->whereNumber('integration')->middleware('throttle:20,1');
             Route::post('/rules/{rule}/preview', [AutomationController::class, 'preview'])
                 ->whereNumber('rule')->middleware('throttle:6,1');
             Route::post('/rules/{rule}/run', [AutomationController::class, 'run'])

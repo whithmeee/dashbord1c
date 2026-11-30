@@ -9,7 +9,10 @@ use Illuminate\Support\Facades\DB;
 
 class AutomationRunner
 {
-    public function __construct(private readonly AutomationScan $scanner) {}
+    public function __construct(
+        private readonly AutomationScan $scanner,
+        private readonly UnfOrderObservations $observations,
+    ) {}
 
     public function run(int $runId): void
     {
@@ -40,6 +43,10 @@ class AutomationRunner
                 return;
             }
 
+            if ($current->kind === AutomationRule::UNF_ORDERS) {
+                $scan = $this->observations->record($current, $scan['matches']);
+            }
+
             $closed = $scan['complete'] ? $this->clearMissingMatches($current, $scan['matches']) : 0;
             $created = $this->saveTasks($current, $scan['matches']);
             $run->update([
@@ -47,6 +54,7 @@ class AutomationRunner
                 'matches' => count($scan['matches']),
                 'created_tasks' => $created,
                 'closed_tasks' => $closed,
+                'waiting' => $scan['waiting'] ?? 0,
                 'complete' => $scan['complete'],
             ]);
         });
@@ -73,7 +81,7 @@ class AutomationRunner
     {
         $missing = AutomationTask::query()->where('automation_rule_id', $rule->id)->where('matching', true)
             ->whereNotIn('counterparty_key', array_column($matches, 'counterparty_key'));
-        $closed = $rule->kind === AutomationRule::DATA_QUALITY
+        $closed = $rule->kind !== AutomationRule::RECEIVABLES
             ? (clone $missing)->where('completed', false)->update(['completed' => true, 'matching' => false])
             : 0;
         $missing->update(['matching' => false]);

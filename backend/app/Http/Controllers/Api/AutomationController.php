@@ -7,10 +7,11 @@ use App\Exceptions\OneCRejectedException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateAutomationRuleRequest;
 use App\Models\AutomationRule;
-use App\Models\Employee;
 use App\Services\Automation\AutomationScan;
 use App\Services\Automation\AutomationScheduler;
 use App\Services\Automation\AutomationWorkspace;
+use App\Services\Automation\UnfOrderAutomation;
+use App\Services\Automation\UnfOrderObservations;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,15 +26,15 @@ class AutomationController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $input = $request->validate(['kind' => ['sometimes', 'required', Rule::in(AutomationRule::KINDS)]]);
+        $input = $request->validate(['kind' => ['sometimes', 'required', Rule::in(AutomationRule::SECTIONS)]]);
 
         return response()->json($this->workspace->view($request->user(), $input['kind'] ?? AutomationRule::RECEIVABLES));
     }
 
-    public function store(CreateAutomationRuleRequest $request): JsonResponse
+    public function store(CreateAutomationRuleRequest $request, UnfOrderAutomation $orders): JsonResponse
     {
         $company = $request->user();
-        $company->integrations()->where('is_active', true)->findOrFail($request->integer('integration_id'));
+        $integration = $company->integrations()->where('is_active', true)->findOrFail($request->integer('integration_id'));
         if ($request->filled('employee_id')) {
             $employee = $company->employees()->findOrFail($request->integer('employee_id'));
             if (! $employee->hasSection('automation')) {
@@ -41,7 +42,27 @@ class AutomationController extends Controller
             }
         }
 
-        $rule = AutomationRule::query()->create($request->validated() + [
+        $input = $request->validated();
+        if (($input['kind'] ?? null) === AutomationRule::UNF_ORDERS) {
+            try {
+                $statuses = array_column($orders->statuses($integration), 'name', 'id');
+                $input['order_assignees'] = $orders->assignees($integration, $input['order_assignees'] ?? []);
+            } catch (OneCRejectedException $exception) {
+                return response()->json(['message' => $exception->getMessage()], 422);
+            } catch (OneCException) {
+                return response()->json(['message' => 'Не удалось загрузить статусы заказов из 1С.'], 502);
+            }
+
+            $key = strtolower($input['order_status_key']);
+            if (! isset($statuses[$key])) {
+                throw ValidationException::withMessages(['order_status_key' => 'Выберите статус из указанной базы 1С.']);
+            }
+
+            $input['order_status_key'] = $key;
+            $input['order_status_name'] = $statuses[$key];
+        }
+
+        $rule = AutomationRule::query()->create($input + [
             'kind' => AutomationRule::RECEIVABLES,
             'minimum_amount' => 0,
             'age' => 0,
@@ -51,7 +72,7 @@ class AutomationController extends Controller
         return response()->json($rule, 201);
     }
 
-    public function preview(Request $request, int $rule, AutomationScan $scanner): JsonResponse
+    public function preview(Request $request, int $rule, AutomationScan $scanner, UnfOrderObservations $observations): JsonResponse
     {
         $rule = $this->workspace->rules($request->user())->findOrFail($rule);
         abort_if($rule->next_run_at !== null, 409, 'Приостановите правило перед пробным прогоном.');
@@ -63,6 +84,8 @@ class AutomationController extends Controller
             $message = match ($rule->kind) {
                 AutomationRule::DATA_QUALITY => 'Для этой базы недоступна проверка ИНН контрагентов.',
                 AutomationRule::RECEIVABLES => 'Для этой базы недоступен расчёт возраста долга.',
+                AutomationRule::UNPAID => 'Для этой базы недоступна проверка погашений.',
+                AutomationRule::UNF_ORDERS => 'Для этой базы недоступна проверка заказов и накладных УНФ.',
             };
 
             return response()->json(['message' => $message], 422);
@@ -72,18 +95,23 @@ class AutomationController extends Controller
 
         AutomationRule::query()->whereKey($rule->id)->whereNull('next_run_at')->update(['previewed_at' => now()]);
 
+        if ($rule->kind === AutomationRule::UNF_ORDERS) {
+            $scan = $observations->preview($rule, $scan['matches']);
+        }
+
         return response()->json([
             'total' => count($scan['matches']),
             'complete' => $scan['complete'],
             'items' => array_slice($scan['matches'], 0, 25),
+            ...array_intersect_key($scan, ['waiting' => true]),
         ]);
     }
 
-    public function updateRule(Request $request, int $rule): JsonResponse
+    public function updateRule(Request $request, int $rule, UnfOrderObservations $observations): JsonResponse
     {
         $request->validate(['enabled' => ['required', 'boolean']]);
         $enabled = $request->boolean('enabled');
-        $updated = DB::transaction(function () use ($request, $rule, $enabled): AutomationRule {
+        $updated = DB::transaction(function () use ($request, $rule, $enabled, $observations): AutomationRule {
             $rule = $this->workspace->rules($request->user())->lockForUpdate()->findOrFail($rule);
 
             if ($enabled && $rule->next_run_at === null) {
@@ -96,6 +124,9 @@ class AutomationController extends Controller
             if (! $enabled) {
                 $rule->next_run_at = null;
                 $rule->previewed_at = null;
+                if ($rule->kind === AutomationRule::UNF_ORDERS) {
+                    $observations->clear($rule);
+                }
             }
 
             $rule->save();
@@ -104,6 +135,29 @@ class AutomationController extends Controller
         });
 
         return response()->json($updated);
+    }
+
+    public function orderStatuses(Request $request, int $integration, UnfOrderAutomation $orders): JsonResponse
+    {
+        return $this->orderOptions($request, $integration, $orders->statuses(...));
+    }
+
+    public function orderManagers(Request $request, int $integration, UnfOrderAutomation $orders): JsonResponse
+    {
+        return $this->orderOptions($request, $integration, $orders->managers(...));
+    }
+
+    private function orderOptions(Request $request, int $integration, callable $load): JsonResponse
+    {
+        $integration = $request->user()->integrations()->where('is_active', true)->findOrFail($integration);
+
+        try {
+            return response()->json($load($integration));
+        } catch (OneCRejectedException $exception) {
+            return response()->json(['message' => $exception->getMessage()], 422);
+        } catch (OneCException) {
+            return response()->json(['message' => 'Не удалось загрузить настройки заказов из 1С.'], 502);
+        }
     }
 
     public function run(Request $request, int $rule, AutomationScheduler $scheduler): JsonResponse
@@ -120,11 +174,7 @@ class AutomationController extends Controller
         $request->validate(['completed' => ['required', 'accepted']]);
         $account = $request->user();
         $rules = $this->workspace->rules($account->ownerCompany());
-        if ($account instanceof Employee) {
-            $rules->where('employee_id', $account->id);
-        }
-
-        $task = $this->workspace->tasks($rules)->findOrFail($task);
+        $task = $this->workspace->visibleTasks($account, $rules)->findOrFail($task);
         $task->completed = true;
         $task->save();
 

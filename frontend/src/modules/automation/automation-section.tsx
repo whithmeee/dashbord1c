@@ -2,10 +2,28 @@ import { AutomationRuleForm } from './automation-rule-form'
 import { Preview, RuleList, RunList, TaskList } from './automation-lists'
 import { useAutomation } from './use-automation'
 import { ArrowLeft } from 'lucide-react'
-import type { AutomationKind } from './automation-gateway'
+import type { AutomationSectionKind } from './automation-gateway'
 
-export function AutomationSection({ kind, title, onBack }: { kind: AutomationKind; title: string; onBack: () => void }) {
-  const isReceivables = kind === 'receivables'
+const sectionCopy = {
+  receivables: {
+    tasks: 'Задачи по дебиторке',
+    rule: 'Новое правило по дебиторке',
+    description: 'Выберите, проверять возраст долга или отсутствие погашений с начала текущего месяца.',
+  },
+  data_quality: {
+    tasks: 'Задачи по ИНН',
+    rule: 'Новое правило по неверному ИНН',
+    description: 'Создаёт задачи по контрагентам с неверным ИНН. При исправлении закрывает задачу после следующей успешной проверки.',
+  },
+  unf_orders: {
+    tasks: 'Задачи по заказам УНФ',
+    rule: 'Заказ без расходной накладной',
+    description: 'Отсчёт начинается с первой успешной проверки, на которой заказ найден в выбранном статусе без расходной накладной.',
+  },
+}
+
+export function AutomationSection({ kind, title, onBack }: { kind: AutomationSectionKind; title: string; onBack: () => void }) {
+  const copy = sectionCopy[kind]
   const { workspace, preview, busy, error, pending, page, load, create, check, enable, run, complete } = useAutomation(kind)
 
   return (
@@ -21,13 +39,11 @@ export function AutomationSection({ kind, title, onBack }: { kind: AutomationKin
       {busy && <p role="status">Выполняем операцию…</p>}
       {!workspace && !error && <p role="status">Загружаем правила и задачи…</p>}
       {workspace && <>
-        <TaskList title={isReceivables ? 'Задачи по дебиторке' : 'Задачи по ИНН'} tasks={workspace.tasks} busy={busy} page={page} onPage={load} onComplete={complete} />
+        <TaskList title={copy.tasks} tasks={workspace.tasks} busy={busy} page={page} onPage={load} onComplete={complete} />
         {workspace.can_manage && <>
           <section className="automation-card">
-            <h2>{isReceivables ? 'Новое правило по дебиторке' : 'Новое правило по неверному ИНН'}</h2>
-            <p>{isReceivables
-              ? 'Проверьте и включите правило. Затем его можно запустить сразу из списка правил.'
-              : 'Создаёт задачи по контрагентам с неверным ИНН. При исправлении закрывает задачу после следующей успешной проверки.'}</p>
+            <h2>{copy.rule}</h2>
+            <p>{copy.description}</p>
             <AutomationRuleForm kind={kind} integrations={workspace.integrations} employees={workspace.employees} disabled={busy} onCreate={create} />
           </section>
           {preview && <Preview preview={preview} busy={busy} onEnable={() => enable(preview.ruleId, true)} />}

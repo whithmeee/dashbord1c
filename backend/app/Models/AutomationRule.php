@@ -7,20 +7,33 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['integration_id', 'employee_id', 'assign_to_owner', 'kind', 'minimum_amount', 'age', 'time', 'timezone', 'weekdays'])]
+#[Fillable(['integration_id', 'employee_id', 'assign_to_owner', 'kind', 'minimum_amount', 'age', 'order_status_key', 'order_status_name', 'waiting_days', 'order_assignees', 'time', 'timezone', 'weekdays'])]
 class AutomationRule extends Model
 {
     public const RECEIVABLES = 'receivables';
 
     public const DATA_QUALITY = 'data_quality';
 
-    public const KINDS = [self::RECEIVABLES, self::DATA_QUALITY];
+    public const UNPAID = 'receivables_unpaid';
+
+    public const UNF_ORDERS = 'unf_orders';
+
+    public const SECTIONS = [self::RECEIVABLES, self::DATA_QUALITY, self::UNF_ORDERS];
+
+    public const KINDS = [...self::SECTIONS, self::UNPAID];
+
+    public static function kindsIn(string $section): array
+    {
+        return $section === self::RECEIVABLES ? [self::RECEIVABLES, self::UNPAID] : [$section];
+    }
 
     protected function casts(): array
     {
         return [
             'minimum_amount' => 'float',
             'age' => 'integer',
+            'waiting_days' => 'integer',
+            'order_assignees' => 'array',
             'weekdays' => 'boolean',
             'assign_to_owner' => 'boolean',
             'previewed_at' => 'immutable_datetime',

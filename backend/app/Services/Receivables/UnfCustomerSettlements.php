@@ -12,15 +12,15 @@ class UnfCustomerSettlements
 
     private const EMPTY_REF = '00000000-0000-0000-0000-000000000000';
 
-    public function forMonth(OneCClient $client, array $schema, CarbonImmutable $month): array
+    public function forMonth(OneCClient $client, array $schema, CarbonImmutable $month, ?CarbonImmutable $asOf = null): array
     {
         if (! isset($schema[self::REGISTER])) {
             throw new OneCRejectedException('Для отчёта по дебиторке опубликуйте в УНФ регистр «Расчеты с покупателями».');
         }
 
         $start = $month->startOfMonth()->format('Y-m-d\TH:i:s');
-        $end = $month->endOfMonth()->format('Y-m-d\TH:i:s');
-        $nextMonth = $month->startOfMonth()->addMonth()->format('Y-m-d\TH:i:s');
+        $end = ($asOf ?? $month->endOfMonth())->format('Y-m-d\TH:i:s');
+        $balanceAt = ($asOf?->addSecond() ?? $month->addMonth()->startOfMonth())->format('Y-m-d\TH:i:s');
         $condition = rawurlencode("'ТипРасчетов eq ''Долг'''");
         $dimensions = rawurlencode("'Организация,Контрагент'");
         $maxPages = (int) config('services.onec.query_max_pages');
@@ -34,7 +34,7 @@ class UnfCustomerSettlements
             self::REGISTER,
             ['$select' => 'Организация_Key,Контрагент_Key,СуммаРегBalance'],
             $maxPages,
-            "/Balance(Period=datetime'{$nextMonth}',Dimensions={$dimensions},Condition={$condition})",
+            "/Balance(Period=datetime'{$balanceAt}',Dimensions={$dimensions},Condition={$condition})",
         );
 
         return $this->totals($turnovers, $balances);

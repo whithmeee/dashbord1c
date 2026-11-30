@@ -13,9 +13,9 @@ class AutomationWorkspace
 {
     public function view(Company|Employee $account, string $kind): array
     {
-        $rules = $this->rules($account->ownerCompany())->where('kind', $kind);
+        $rules = $this->rules($account->ownerCompany())->whereIn('kind', AutomationRule::kindsIn($kind));
         $owner = $account instanceof Company;
-        $taskRules = (clone $rules)->when(! $owner, fn (Builder $query) => $query->where('employee_id', $account->id));
+        $tasks = $this->visibleTasks($account, clone $rules);
 
         return [
             'can_manage' => $owner,
@@ -25,7 +25,7 @@ class AutomationWorkspace
                 ->map->only(['id', 'name'])->values() : [],
             'rules' => $owner ? (clone $rules)->with(['integration:id,name', 'employee:id,name'])->latest('id')->get() : [],
             'runs' => $owner ? AutomationRun::query()->whereIn('automation_rule_id', (clone $rules)->select('id'))->latest('id')->limit(30)->get() : [],
-            'tasks' => $this->tasks($taskRules)->where('completed', false)->orderByDesc('amount')->orderBy('id')->simplePaginate(25),
+            'tasks' => $tasks->where('completed', false)->orderByDesc('amount')->orderBy('id')->simplePaginate(25),
         ];
     }
 
@@ -34,8 +34,17 @@ class AutomationWorkspace
         return AutomationRule::query()->whereRelation('integration', 'company_id', $company->id);
     }
 
-    public function tasks(Builder $rules): Builder
+    public function visibleTasks(Company|Employee $account, Builder $rules): Builder
     {
-        return AutomationTask::query()->whereIn('automation_rule_id', $rules->select('id'));
+        $query = AutomationTask::query()->whereIn('automation_rule_id', (clone $rules)->select('id'));
+
+        if ($account instanceof Employee) {
+            $assignedRules = (clone $rules)->where('employee_id', $account->id)->select('id');
+            $query->where(fn (Builder $visible) => $visible->where('assigned_employee_id', $account->id)
+                ->orWhere(fn (Builder $fallback) => $fallback->whereNull('assigned_employee_id')
+                    ->whereIn('automation_rule_id', $assignedRules)));
+        }
+
+        return $query;
     }
 }

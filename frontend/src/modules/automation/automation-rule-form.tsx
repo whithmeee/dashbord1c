@@ -1,14 +1,22 @@
-import type { FormEvent } from 'react'
-import type { AutomationKind, AutomationWorkspace, RuleInput } from './automation-gateway'
+import { useState, type FormEvent } from 'react'
+import type { AutomationSectionKind, AutomationWorkspace, RuleInput } from './automation-gateway'
+
+import { OrderAssignees } from './order-assignees'
+import { OrderStatusSelect } from './order-status-select'
 
 type Props = Pick<AutomationWorkspace, 'integrations' | 'employees'> & {
-  kind?: AutomationKind
+  kind?: AutomationSectionKind
   disabled: boolean
   onCreate: (input: RuleInput) => void
 }
 
 export function AutomationRuleForm({ integrations, employees, kind = 'receivables', disabled, onCreate }: Props) {
-  if (!integrations.length) {
+  const [unpaid, setUnpaid] = useState(false)
+  const [selectedIntegration, setSelectedIntegration] = useState<number>()
+  const integrationId = integrations.find(({ id }) => id === selectedIntegration)?.id ?? integrations[0]?.id
+  const ruleKind = kind === 'receivables' && unpaid ? 'receivables_unpaid' : kind
+
+  if (integrationId === undefined) {
     return <p>Подключите базу 1С, чтобы создать правило.</p>
   }
 
@@ -16,11 +24,18 @@ export function AutomationRuleForm({ integrations, employees, kind = 'receivable
     event.preventDefault()
     const values = new FormData(event.currentTarget)
     onCreate({
+      kind: ruleKind,
       integration_id: Number(values.get('integration')),
       employee_id: values.get('employee') === 'owner' ? null : Number(values.get('employee')),
-      ...(kind === 'receivables' && {
-        minimum_amount: Number(values.get('amount')),
-        age: Number(values.get('age')),
+      ...(kind === 'receivables' && { minimum_amount: Number(values.get('amount')) }),
+      ...(ruleKind === 'receivables' && { age: Number(values.get('age')) }),
+      ...(kind === 'unf_orders' && {
+        order_status_key: String(values.get('order_status')),
+        waiting_days: Number(values.get('waiting_days')),
+        order_assignees: values.getAll('order_manager').map((key, index) => ({
+          manager_key: String(key),
+          employee_id: Number(values.getAll('order_employee')[index]),
+        })),
       }),
       time: String(values.get('time')),
       timezone: String(values.get('timezone')).trim(),
@@ -32,7 +47,7 @@ export function AutomationRuleForm({ integrations, employees, kind = 'receivable
     <form onSubmit={submit}>
       <fieldset disabled={disabled} className="automation-form">
         <label>База 1С
-          <select name="integration">
+          <select name="integration" value={integrationId} onChange={(event) => setSelectedIntegration(Number(event.target.value))}>
             {integrations.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>
@@ -42,15 +57,32 @@ export function AutomationRuleForm({ integrations, employees, kind = 'receivable
             {employees.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>
-        {kind === 'receivables' && <>
+        {kind === 'receivables' && (
+          <label>Условие
+            <select value={unpaid ? 'unpaid' : 'age'} onChange={(event) => setUnpaid(event.target.value === 'unpaid')}>
+              <option value="age">Долг старше выбранного срока</option>
+              <option value="unpaid">Нет погашений с начала месяца</option>
+            </select>
+          </label>
+        )}
+        {ruleKind === 'receivables' && (
           <label>Возраст долга
             <select name="age" defaultValue="30">
               {[30, 60, 90].map((age) => <option key={age} value={age}>Свыше {age} дней</option>)}
             </select>
           </label>
-          <label>Сумма такого долга больше, ₽
+        )}
+        {kind === 'receivables' && (
+          <label>{unpaid ? 'Общий долг больше, ₽' : 'Сумма такого долга больше, ₽'}
             <input name="amount" type="number" required min="0" step="0.01" defaultValue={100_000} />
           </label>
+        )}
+        {kind === 'unf_orders' && <>
+          <OrderStatusSelect key={integrationId} integrationId={integrationId} />
+          <label>Без накладной больше, дней
+            <input name="waiting_days" type="number" required min="1" max="365" step="1" defaultValue={2} />
+          </label>
+          {employees.length > 0 && <OrderAssignees key={integrationId} integrationId={integrationId} employees={employees} />}
         </>}
         <label>Дни проверки
           <select name="frequency" defaultValue="weekdays">

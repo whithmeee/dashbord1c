@@ -79,6 +79,43 @@ class ReceivablesInspector
         ];
     }
 
+    public function automationUnpaid(Integration $integration, CarbonImmutable $today, float $minimum): array
+    {
+        $client = new OneCClient($integration);
+        $schema = $this->schemaIndex->load($client);
+        $configuration = OneCConfiguration::detect($schema);
+        $month = $today->startOfMonth();
+        $complete = $configuration === OneCConfiguration::Unf;
+
+        if ($complete) {
+            $totals = $this->settlements->forMonth($client, $schema, $month, $today);
+            $balances = $totals['balances'];
+            $paid = $totals['decreases'];
+        } elseif ($configuration === OneCConfiguration::Accounting && $this->hasAgingDocuments($schema)) {
+            $aging = $this->aging->forMonth($client, $schema, false, $month, limit: null);
+            $balances = array_column($aging['positions'], 'total', 'key');
+            $paid = $this->rules->sumByCounterparty($this->documents->read(
+                $client, $schema, ReceivablesDocuments::PAYMENTS, $month, $today->addDay()->startOfDay(), true,
+            ));
+        } else {
+            throw new OneCRejectedException('Для этой базы недоступна проверка погашений.');
+        }
+
+        $matches = array_filter($balances, fn (float $balance, string $key): bool => round($balance, 2) > $minimum && round($paid[$key] ?? 0, 2) === 0.0, ARRAY_FILTER_USE_BOTH);
+        arsort($matches);
+        $keys = array_keys($matches);
+        $names = $this->names->load($client, $schema, $keys);
+
+        return [
+            'complete' => $complete,
+            'items' => array_map(fn (string $key): array => [
+                'key' => $key,
+                'name' => $names[$key] ?? 'Контрагент без названия',
+                'amount' => $matches[$key],
+            ], $keys),
+        ];
+    }
+
     private function hasAgingDocuments(array $schema): bool
     {
         $usable = static function (string $entity) use ($schema): bool {

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronRight, ClipboardCheck, HandCoins } from 'lucide-react'
+import { ChevronRight, ClipboardCheck, HandCoins, PackageCheck } from 'lucide-react'
 import { AutomationSection } from './automation-section'
 import './automation.css'
 
@@ -7,7 +7,7 @@ const sections = [
   {
     id: 'receivables',
     title: 'Дебиторка',
-    description: 'Правила и задачи по просроченной задолженности покупателей из 1С.',
+    description: 'Правила по возрасту долга и отсутствию погашений за месяц.',
     icon: HandCoins,
   },
   {
@@ -15,6 +15,12 @@ const sections = [
     title: 'Контроль данных',
     description: 'Задачи по контрагентам с неверным ИНН в 1С.',
     icon: ClipboardCheck,
+  },
+  {
+    id: 'unf_orders',
+    title: 'Заказы в УНФ',
+    description: 'Задачи по заказам без расходной накладной в выбранном статусе.',
+    icon: PackageCheck,
   },
 ] as const
 

@@ -2,13 +2,18 @@ import { api } from '../../shared/api'
 
 type Choice = { id: number; name: string }
 
-export type AutomationKind = 'receivables' | 'data_quality'
+export type AutomationSectionKind = 'receivables' | 'data_quality' | 'unf_orders'
+export type AutomationKind = AutomationSectionKind | 'receivables_unpaid'
 
 export type RuleInput = {
+  kind?: AutomationKind
   integration_id: number
   employee_id: number | null
   minimum_amount?: number
   age?: number
+  order_status_key?: string
+  waiting_days?: number
+  order_assignees?: { manager_key: string; employee_id: number }[]
   time: string
   weekdays: boolean
   timezone: string
@@ -19,6 +24,7 @@ export type AutomationRule = RuleInput & {
   minimum_amount: number
   age: number
   id: number
+  order_status_name?: string | null
   next_run_at: string | null
   assign_to_owner: boolean
   integration: Choice
@@ -38,6 +44,7 @@ export type AutomationPreview = {
   total: number
   complete: boolean
   items: AutomationFinding[]
+  waiting?: number
 }
 
 type RunStatus = 'queued' | 'succeeded' | 'failed' | 'skipped'
@@ -50,6 +57,7 @@ export type AutomationRun = {
   matches: number
   created_tasks: number
   closed_tasks: number
+  waiting: number
   complete: boolean | null
   message: string | null
 }
@@ -68,9 +76,13 @@ export type AutomationWorkspace = {
 const path = '/api/automation'
 
 export const automationGateway = {
-  workspace: (kind: AutomationKind, page: number, signal?: AbortSignal) =>
+  workspace: (kind: AutomationSectionKind, page: number, signal?: AbortSignal) =>
     api.get<AutomationWorkspace>(path + '?' + new URLSearchParams({ kind, page: String(page) }), { signal }),
-  create: (kind: AutomationKind, input: RuleInput) => api.post<{ id: number }>(path + '/rules', { ...input, kind }),
+  create: (kind: AutomationSectionKind, input: RuleInput) => api.post<{ id: number }>(path + '/rules', { kind, ...input }),
+  orderStatuses: (integrationId: number, signal: AbortSignal) =>
+    api.get<{ id: string; name: string }[]>(path + '/integrations/' + integrationId + '/order-statuses', { signal }),
+  orderManagers: (integrationId: number, signal: AbortSignal) =>
+    api.get<{ id: string; name: string }[]>(path + '/integrations/' + integrationId + '/order-managers', { signal }),
   preview: (id: number) => api.post<AutomationPreview>(path + '/rules/' + id + '/preview'),
   enable: (id: number, enabled: boolean) => api.patch(path + '/rules/' + id, { enabled }),
   run: (id: number) => api.post<AutomationRun>(path + '/rules/' + id + '/run'),

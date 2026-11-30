@@ -29,6 +29,7 @@ export function Preview({ preview, busy, onEnable }: {
     <section className="automation-card">
       <h2>Пробный прогон</h2>
       <p>Под условие попали {preview.total} контрагентов. Предпросмотр показывает до 25 результатов.</p>
+      {preview.waiting !== undefined && preview.waiting > 0 && <p>Ожидают истечения срока: {preview.waiting}. Отсчёт начнётся после первого запуска для новых заказов.</p>}
       {!preview.complete && <p>Возраст долга рассчитан по документам за последние 12 месяцев. Более ранние остатки могут отсутствовать.</p>}
       <ul className="automation-list">{preview.items.map((finding) => <FindingRow key={finding.counterparty_key} finding={finding} />)}</ul>
       <button type="button" disabled={busy} onClick={onEnable}>Включить правило</button>
@@ -53,9 +54,7 @@ export function RuleList({ rules, busy, pending, onCheck, onPause, onRun }: {
           <li className="automation-row" key={rule.id}>
             <div>
               <strong>{rule.integration.name} · {rule.assign_to_owner ? 'Владелец' : rule.employee?.name ?? 'Сотрудник удалён'}</strong>
-              <p>{rule.kind === 'data_quality'
-                ? 'Неверный ИНН контрагента'
-                : 'Долг старше ' + rule.age + ' дней и больше ' + rubles.format(rule.minimum_amount)}</p>
+              <p>{ruleCondition(rule)}</p>
               <p>{rule.weekdays ? 'По будням' : 'Каждый день'} в {rule.time} · {rule.timezone}</p>
               <p>{rule.next_run_at ? 'Следующая проверка ' + formatDate(rule.next_run_at, rule.timezone) : 'Приостановлено'}</p>
             </div>
@@ -72,6 +71,19 @@ export function RuleList({ rules, busy, pending, onCheck, onPause, onRun }: {
       </ul>
     </section>
   )
+}
+
+function ruleCondition(rule: AutomationRule): string {
+  switch (rule.kind) {
+    case 'data_quality':
+      return 'Неверный ИНН контрагента'
+    case 'unf_orders':
+      return (rule.order_status_name ?? 'Выбранный статус') + ' · без расходной накладной больше ' + rule.waiting_days + ' дн.'
+    case 'receivables_unpaid':
+      return 'Погашений с начала месяца нет, долг больше ' + rubles.format(rule.minimum_amount)
+    default:
+      return 'Долг старше ' + rule.age + ' дней и больше ' + rubles.format(rule.minimum_amount)
+  }
 }
 
 const runStatus = {
@@ -99,7 +111,8 @@ export function RunList({ runs, rules }: { runs: AutomationRun[]; rules: Automat
                 <strong>{rule?.integration.name} · {runStatus[run.status]}</strong>
                 {run.message && <p>{run.message}</p>}
                 {run.status === 'succeeded' && <p>Совпадений {run.matches} · Новых задач {run.created_tasks}</p>}
-                {run.closed_tasks > 0 && <p>Исправлено и закрыто {run.closed_tasks}</p>}
+                {run.waiting > 0 && <p>Ожидают истечения срока {run.waiting}</p>}
+                {run.closed_tasks > 0 && <p>Закрыто автоматически {run.closed_tasks}</p>}
                 {run.complete === false && <p>Расчёт по документам за последние 12 месяцев.</p>}
               </div>
               <time dateTime={run.scheduled_at}>{formatDate(run.scheduled_at, rule?.timezone)}</time>

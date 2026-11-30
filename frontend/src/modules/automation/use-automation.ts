@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { ApiError } from '../../shared/api'
-import { automationGateway, type AutomationKind, type AutomationPreview, type AutomationWorkspace, type RuleInput } from './automation-gateway'
+import { automationGateway, type AutomationSectionKind, type AutomationPreview, type AutomationWorkspace, type RuleInput } from './automation-gateway'
 
 type LoadRequest = { page: number }
 type Preview = AutomationPreview & { ruleId: number }
 
-export function useAutomation(kind: AutomationKind) {
+export function useAutomation(kind: AutomationSectionKind) {
   const [request, setRequest] = useState<LoadRequest>({ page: 1 })
   const [workspace, setWorkspace] = useState<AutomationWorkspace>()
   const [preview, setPreview] = useState<Preview>()

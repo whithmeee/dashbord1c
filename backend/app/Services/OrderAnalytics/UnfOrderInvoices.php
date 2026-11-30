@@ -22,6 +22,59 @@ final class UnfOrderInvoices
         ];
     }
 
+    public function supportsSalesLinks(array $schema): bool
+    {
+        $entity = OneCConfiguration::UNF_SALE;
+        $header = $schema[$entity] ?? [];
+        $lines = $schema[$entity.'_Запасы'] ?? [];
+
+        return isset($header['Ref_Key'], $header['DeletionMark'], $header['ВидОперации'])
+            && ($this->hasOrderReference($header) || isset($lines['ЗаказПокупателя_Key']) || $this->hasOrderReference($lines));
+    }
+
+    public function withSalesInvoice(OneCClient $client, array $schema, array $orders): array
+    {
+        $entity = OneCConfiguration::UNF_SALE;
+        $items = $entity.'_Запасы';
+        $filter = "DeletionMark eq false and ВидОперации eq 'ПродажаПокупателю'";
+        $found = [];
+        if ($this->hasOrderReference($schema[$entity])) {
+            $headers = $this->data->linked($client, $entity, 'Заказ', $orders, 'Ref_Key,Заказ,Заказ_Type', $filter,
+                referenceType: UnfOrderData::ORDERS);
+            foreach ($headers as $header) {
+                $order = $this->orderReference($header);
+                if ($order !== null) {
+                    $found[$order] = true;
+                }
+            }
+        }
+
+        $lines = $schema[$items] ?? [];
+        $remaining = array_diff($orders, array_keys($found));
+        $byKey = isset($lines['ЗаказПокупателя_Key'])
+            ? $this->data->linked($client, $items, 'ЗаказПокупателя_Key', $remaining, 'Ref_Key,ЗаказПокупателя_Key', order: 'Ref_Key,LineNumber')
+            : [];
+        $byReference = $this->hasOrderReference($lines)
+            ? $this->data->linked($client, $items, 'Заказ', $remaining, 'Ref_Key,Заказ,Заказ_Type', order: 'Ref_Key,LineNumber', referenceType: UnfOrderData::ORDERS)
+            : [];
+        $headers = $this->data->linked($client, $entity, 'Ref_Key', [...array_column($byKey, 'Ref_Key'), ...array_column($byReference, 'Ref_Key')], 'Ref_Key', $filter);
+        $active = array_fill_keys(array_column($headers, 'Ref_Key'), true);
+
+        foreach ([...$byKey, ...$byReference] as $line) {
+            $order = $this->lineOrder($line, null);
+            if ($order !== null && isset($active[$line['Ref_Key']])) {
+                $found[$order] = true;
+            }
+        }
+
+        return $found;
+    }
+
+    private function hasOrderReference(array $fields): bool
+    {
+        return isset($fields['Заказ']);
+    }
+
     public function receipts(OneCClient $client, array $orders, string $currency): array
     {
         [$headers, $lines] = $this->read($client, $orders, OneCConfiguration::UNF_RECEIPT, 'ПоступлениеОтПоставщика');
