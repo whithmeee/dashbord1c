@@ -13,7 +13,7 @@ const sections = [
   {
     id: 'data_quality',
     title: 'Контроль данных',
-    description: 'Задачи по контрагентам с неверным ИНН в 1С.',
+    description: 'Задачи по неверным ИНН и дублям контрагентов в 1С.',
     icon: ClipboardCheck,
   },
   {

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import type { AutomationSectionKind, AutomationWorkspace, RuleInput } from './automation-gateway'
+import type { AutomationKind, AutomationSectionKind, AutomationWorkspace, RuleInput } from './automation-gateway'
 
 import { OrderAssignees } from './order-assignees'
 import { OrderStatusSelect } from './order-status-select'
@@ -10,11 +10,25 @@ type Props = Pick<AutomationWorkspace, 'integrations' | 'employees'> & {
   onCreate: (input: RuleInput) => void
 }
 
+const conditions: Partial<Record<AutomationSectionKind, { primary: string; alternate: string; kind: AutomationKind }>> = {
+  receivables: {
+    primary: 'Долг старше выбранного срока',
+    alternate: 'Нет погашений с начала месяца',
+    kind: 'receivables_unpaid',
+  },
+  data_quality: {
+    primary: 'Неверный ИНН контрагента',
+    alternate: 'Разобрать дубли контрагентов',
+    kind: 'data_quality_duplicates',
+  },
+}
+
 export function AutomationRuleForm({ integrations, employees, kind = 'receivables', disabled, onCreate }: Props) {
-  const [unpaid, setUnpaid] = useState(false)
+  const [alternate, setAlternate] = useState(false)
   const [selectedIntegration, setSelectedIntegration] = useState<number>()
   const integrationId = integrations.find(({ id }) => id === selectedIntegration)?.id ?? integrations[0]?.id
-  const ruleKind = kind === 'receivables' && unpaid ? 'receivables_unpaid' : kind
+  const choices = conditions[kind]
+  const ruleKind = alternate && choices ? choices.kind : kind
 
   if (integrationId === undefined) {
     return <p>Подключите базу 1С, чтобы создать правило.</p>
@@ -58,11 +72,11 @@ export function AutomationRuleForm({ integrations, employees, kind = 'receivable
             {employees.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>
-        {kind === 'receivables' && (
+        {choices && (
           <label>Условие
-            <select value={unpaid ? 'unpaid' : 'age'} onChange={(event) => setUnpaid(event.target.value === 'unpaid')}>
-              <option value="age">Долг старше выбранного срока</option>
-              <option value="unpaid">Нет погашений с начала месяца</option>
+            <select name="condition" value={alternate ? 'alternate' : 'primary'} onChange={(event) => setAlternate(event.target.value === 'alternate')}>
+              <option value="primary">{choices.primary}</option>
+              <option value="alternate">{choices.alternate}</option>
             </select>
           </label>
         )}
@@ -74,7 +88,7 @@ export function AutomationRuleForm({ integrations, employees, kind = 'receivable
           </label>
         )}
         {kind === 'receivables' && (
-          <label>{unpaid ? 'Общий долг больше, ₽' : 'Сумма такого долга больше, ₽'}
+          <label>{ruleKind === 'receivables_unpaid' ? 'Общий долг больше, ₽' : 'Сумма такого долга больше, ₽'}
             <input name="amount" type="number" required min="0" step="0.01" defaultValue={100_000} />
           </label>
         )}

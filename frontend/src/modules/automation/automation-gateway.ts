@@ -3,7 +3,7 @@ import { api } from '../../shared/api'
 type Choice = { id: number; name: string }
 
 export type AutomationSectionKind = 'receivables' | 'data_quality' | 'unf_orders' | 'documents' | 'month_close'
-export type AutomationKind = AutomationSectionKind | 'receivables_unpaid'
+export type AutomationKind = AutomationSectionKind | 'receivables_unpaid' | 'data_quality_duplicates'
 
 export type RuleInput = {
   kind?: AutomationKind
@@ -39,7 +39,7 @@ export type AutomationFinding = {
   age: number
   open_url: string | null
   details?: string | null
-  related_links?: { label: string; url: string }[] | null
+  related_links?: { label: string; url: string | null }[] | null
 }
 
 export type AutomationPreview = {

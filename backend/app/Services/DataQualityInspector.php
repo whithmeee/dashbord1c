@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\OneCException;
 use App\Exceptions\OneCRejectedException;
 use App\Models\Integration;
 
@@ -49,15 +50,36 @@ class DataQualityInspector
 
     public function invalidInnIssues(Integration $integration): array
     {
-        $client = new OneCClient($integration);
-        $fields = $this->schemaIndex->load($client)[self::COUNTERPARTIES] ?? [];
-        $capabilities = $this->capabilities($fields, []);
+        [$client, $fields] = $this->taxSource($integration);
 
-        if (! $capabilities['tax_details'] || ! isset($fields['Ref_Key'], $fields['Description'])) {
-            throw new OneCRejectedException('Для этой базы недоступна проверка ИНН контрагентов.');
+        return $this->rules->invalidInnIssues($this->counterparties($client, $fields), $this->capabilities($fields, []));
+    }
+
+    public function duplicateInnGroups(Integration $integration): array
+    {
+        [$client, $fields] = $this->taxSource($integration);
+        $selected = $this->availableFields(['Ref_Key', 'Description', 'DeletionMark', 'IsFolder', 'ИНН', 'КПП'], $fields);
+        $cards = $client->fetchAll(self::COUNTERPARTIES, ['$select' => implode(',', $selected)]);
+
+        foreach ($cards as $card) {
+            if (! ($card['IsFolder'] ?? false) && ! ($card['DeletionMark'] ?? false)
+                && (empty($card['Ref_Key']) || ! array_key_exists('ИНН', $card) || ! array_key_exists('КПП', $card))) {
+                throw new OneCException('1С вернула неполные реквизиты контрагентов.');
+            }
         }
 
-        return $this->rules->invalidInnIssues($this->counterparties($client, $fields), $capabilities);
+        return $this->rules->duplicateInnGroups($cards);
+    }
+
+    private function taxSource(Integration $integration): array
+    {
+        $client = new OneCClient($integration);
+        $fields = $this->schemaIndex->load($client)[self::COUNTERPARTIES] ?? [];
+        if (! isset($fields['Ref_Key'], $fields['Description'], $fields['ИНН'], $fields['КПП'])) {
+            throw new OneCRejectedException('Для этой базы недоступна проверка ИНН и КПП контрагентов.');
+        }
+
+        return [$client, $fields];
     }
 
     private function counterparties(OneCClient $client, array $fields): array

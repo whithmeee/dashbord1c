@@ -14,6 +14,8 @@ class AutomationRule extends Model
 
     public const DATA_QUALITY = 'data_quality';
 
+    public const DUPLICATE_COUNTERPARTIES = 'data_quality_duplicates';
+
     public const UNPAID = 'receivables_unpaid';
 
     public const UNF_ORDERS = 'unf_orders';
@@ -24,11 +26,15 @@ class AutomationRule extends Model
 
     public const SECTIONS = [self::RECEIVABLES, self::DATA_QUALITY, self::UNF_ORDERS, self::DOCUMENTS, self::MONTH_CLOSE];
 
-    public const KINDS = [...self::SECTIONS, self::UNPAID];
+    public const KINDS = [...self::SECTIONS, self::UNPAID, self::DUPLICATE_COUNTERPARTIES];
 
     public static function kindsIn(string $section): array
     {
-        return $section === self::RECEIVABLES ? [self::RECEIVABLES, self::UNPAID] : [$section];
+        return match ($section) {
+            self::RECEIVABLES => [self::RECEIVABLES, self::UNPAID],
+            self::DATA_QUALITY => [self::DATA_QUALITY, self::DUPLICATE_COUNTERPARTIES],
+            default => [$section],
+        };
     }
 
     public static function canAssign(string $kind, Employee $employee): bool

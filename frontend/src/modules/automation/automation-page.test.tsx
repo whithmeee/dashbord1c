@@ -44,7 +44,11 @@ it('opens receivables from the catalog and returns to the list of sections', () 
 
     expect(view.root.findByType('h1').children).toEqual(['Контроль данных'])
     expect(useAutomation).toHaveBeenLastCalledWith('data_quality')
-    expect(view.root.findAllByType('h2').map((heading) => heading.children[0])).toContain('Новое правило по неверному ИНН')
+    expect(view.root.findAllByType('h2').map((heading) => heading.children[0])).toContain('Новое правило контроля данных')
+    const condition = view.root.findByProps({ name: 'condition' })
+    expect(condition.findAllByType('option').map((option) => option.children[0])).toEqual([
+      'Неверный ИНН контрагента', 'Разобрать дубли контрагентов',
+    ])
     expect(view.root.findByProps({ value: 'owner' }).children).toEqual(['Назначить себе'])
     expect(view.root.findAllByProps({ name: 'amount' })).toHaveLength(0)
   } finally {

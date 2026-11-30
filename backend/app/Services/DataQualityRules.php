@@ -15,7 +15,7 @@ class DataQualityRules
             array_push($issues, ...$this->counterpartyIssues($row, $contractOwners, $capabilities, $activity));
         }
 
-        array_push($issues, ...$this->duplicateInnIssues($active, $capabilities['tax_details']));
+        array_push($issues, ...$this->duplicateInnIssues($rows, $capabilities['tax_details']));
         array_push($issues, ...($capabilities['tax_details'] ? SimilarNameIssues::find($active) : []));
 
         usort($issues, fn (DataQualityIssue $left, DataQualityIssue $right): int => [
@@ -44,6 +44,25 @@ class DataQualityRules
         }
 
         return $issues;
+    }
+
+    public function duplicateInnGroups(array $rows): array
+    {
+        $groups = [];
+        foreach ($this->activeCounterparties($rows) as $row) {
+            $inn = trim((string) ($row['ИНН'] ?? ''));
+            $id = (string) ($row['Ref_Key'] ?? '');
+            if ($inn === '' || $id === '') {
+                continue;
+            }
+
+            $kpp = trim((string) ($row['КПП'] ?? ''));
+            $key = json_encode([$inn, $kpp], JSON_THROW_ON_ERROR);
+            $groups[$key] ??= ['inn' => $inn, 'kpp' => $kpp, 'cards' => []];
+            $groups[$key]['cards'][strtolower($id)] = $row;
+        }
+
+        return array_values(array_filter($groups, fn (array $group): bool => count($group['cards']) > 1));
     }
 
     private function activeCounterparties(array $rows): array
@@ -77,18 +96,9 @@ class DataQualityRules
             return [];
         }
 
-        $groups = [];
-        foreach ($rows as $row) {
-            $inn = trim((string) ($row['ИНН'] ?? ''));
-            if ($inn !== '') {
-                $groups[$inn.'|'.trim((string) ($row['КПП'] ?? ''))][] = $row;
-            }
-        }
         $issues = [];
-        foreach ($groups as $rowsWithSameInn) {
-            if (count($rowsWithSameInn) < 2) {
-                continue;
-            }
+        foreach ($this->duplicateInnGroups($rows) as $group) {
+            $rowsWithSameInn = $group['cards'];
             foreach ($rowsWithSameInn as $row) {
                 $id = (string) $row['Ref_Key'];
                 $title = trim((string) $row['Description']) ?: 'Контрагент без наименования';

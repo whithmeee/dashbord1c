@@ -84,6 +84,7 @@ class AutomationController extends Controller
         } catch (OneCRejectedException) {
             $message = match ($rule->kind) {
                 AutomationRule::DATA_QUALITY => 'Для этой базы недоступна проверка ИНН контрагентов.',
+                AutomationRule::DUPLICATE_COUNTERPARTIES => 'Для этой базы недоступна проверка дублей по ИНН и КПП.',
                 AutomationRule::RECEIVABLES => 'Для этой базы недоступен расчёт возраста долга.',
                 AutomationRule::UNPAID => 'Для этой базы недоступна проверка погашений.',
                 AutomationRule::UNF_ORDERS => 'Для этой базы недоступна проверка заказов и накладных УНФ.',

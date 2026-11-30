@@ -19,7 +19,8 @@ class AutomationScan
     {
         return match ($rule->kind) {
             AutomationRule::RECEIVABLES => $this->receivables->scan($rule),
-            AutomationRule::DATA_QUALITY => $this->dataQuality->scan($rule),
+            AutomationRule::DATA_QUALITY => $this->dataQuality->scanInvalidInn($rule),
+            AutomationRule::DUPLICATE_COUNTERPARTIES => $this->dataQuality->scanDuplicates($rule),
             AutomationRule::UNPAID => $this->unpaid->scan($rule),
             AutomationRule::UNF_ORDERS => $this->orders->scan($rule),
             AutomationRule::DOCUMENTS => $this->documents->scan($rule),

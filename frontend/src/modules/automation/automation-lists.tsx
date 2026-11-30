@@ -13,8 +13,8 @@ function FindingRow({ finding, matching = true, children }: { finding: Automatio
         {!matching && <p>По последней проверке долг ниже порога правила.</p>}
         {finding.related_links?.length ? (
           <ul className="automation-list">
-            {finding.related_links.map(({ label, url }) => (
-              <li key={url}><a href={url} target="_blank" rel="noreferrer">{label}</a></li>
+            {finding.related_links.map(({ label, url }, index) => (
+              <li key={url ?? index}>{url ? <a href={url} target="_blank" rel="noreferrer">{label}</a> : label}</li>
             ))}
           </ul>
         ) : null}
@@ -85,6 +85,8 @@ function ruleCondition(rule: AutomationRule): string {
   switch (rule.kind) {
     case 'data_quality':
       return 'Неверный ИНН контрагента'
+    case 'data_quality_duplicates':
+      return 'Дубли контрагентов по ИНН и КПП'
     case 'documents':
       return 'Черновик ждёт проверки больше рабочего дня или при записи в 1С возникла ошибка'
     case 'month_close':
