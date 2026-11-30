@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { ChevronRight, HandCoins } from 'lucide-react'
-import { ReceivablesAutomation } from './receivables-automation'
+import { ChevronRight, ClipboardCheck, HandCoins } from 'lucide-react'
+import { AutomationSection } from './automation-section'
 import './automation.css'
 
 const sections = [
@@ -9,7 +9,12 @@ const sections = [
     title: 'Дебиторка',
     description: 'Правила и задачи по просроченной задолженности покупателей из 1С.',
     icon: HandCoins,
-    Workspace: ReceivablesAutomation,
+  },
+  {
+    id: 'data_quality',
+    title: 'Контроль данных',
+    description: 'Задачи по контрагентам с неверным ИНН в 1С.',
+    icon: ClipboardCheck,
   },
 ] as const
 
@@ -21,7 +26,7 @@ export function AutomationPage() {
   return (
     <div className="automation-page">
       {selected ? (
-        <selected.Workspace key={selected.id} onBack={() => setSelected(undefined)} />
+        <AutomationSection key={selected.id} kind={selected.id} title={selected.title} onBack={() => setSelected(undefined)} />
       ) : (
         <>
           <header className="automation-header">

@@ -8,14 +8,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateAutomationRuleRequest;
 use App\Models\AutomationRule;
 use App\Models\Employee;
+use App\Services\Automation\AutomationScan;
 use App\Services\Automation\AutomationScheduler;
 use App\Services\Automation\AutomationWorkspace;
-use App\Services\Automation\ReceivablesAutomation;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class AutomationController extends Controller
@@ -24,7 +25,9 @@ class AutomationController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        return response()->json($this->workspace->view($request->user()));
+        $input = $request->validate(['kind' => ['sometimes', 'required', Rule::in(AutomationRule::KINDS)]]);
+
+        return response()->json($this->workspace->view($request->user(), $input['kind'] ?? AutomationRule::RECEIVABLES));
     }
 
     public function store(CreateAutomationRuleRequest $request): JsonResponse
@@ -40,24 +43,31 @@ class AutomationController extends Controller
 
         $rule = AutomationRule::query()->create($request->validated() + [
             'kind' => AutomationRule::RECEIVABLES,
+            'minimum_amount' => 0,
+            'age' => 0,
             'assign_to_owner' => ! $request->filled('employee_id'),
         ]);
 
         return response()->json($rule, 201);
     }
 
-    public function preview(Request $request, int $rule, ReceivablesAutomation $receivables): JsonResponse
+    public function preview(Request $request, int $rule, AutomationScan $scanner): JsonResponse
     {
         $rule = $this->workspace->rules($request->user())->findOrFail($rule);
         abort_if($rule->next_run_at !== null, 409, 'Приостановите правило перед пробным прогоном.');
-        abort_unless($rule->eligible(), 409, 'Проверьте подключение к 1С и доступ ответственного к дебиторке.');
+        abort_unless($rule->eligible(), 409, 'Проверьте подключение к 1С и доступ ответственного к автоматизации.');
 
         try {
-            $scan = $receivables->scan($rule);
+            $scan = $scanner->scan($rule);
         } catch (OneCRejectedException) {
-            return response()->json(['message' => 'Для этой базы недоступен расчёт возраста долга.'], 422);
+            $message = match ($rule->kind) {
+                AutomationRule::DATA_QUALITY => 'Для этой базы недоступна проверка ИНН контрагентов.',
+                AutomationRule::RECEIVABLES => 'Для этой базы недоступен расчёт возраста долга.',
+            };
+
+            return response()->json(['message' => $message], 422);
         } catch (OneCException) {
-            return response()->json(['message' => 'Не удалось проверить задолженность в 1С. Повторите попытку.'], 502);
+            return response()->json(['message' => 'Не удалось выполнить проверку в 1С. Повторите попытку.'], 502);
         }
 
         AutomationRule::query()->whereKey($rule->id)->whereNull('next_run_at')->update(['previewed_at' => now()]);

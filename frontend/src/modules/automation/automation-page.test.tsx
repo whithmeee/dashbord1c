@@ -26,7 +26,7 @@ it('opens receivables from the catalog and returns to the list of sections', () 
     expect(view.root.findByType('h1').children).toEqual(['Автоматизация'])
     expect(useAutomation).not.toHaveBeenCalled()
 
-    act(() => view.root.findByType('button').props.onClick())
+    act(() => view.root.findByProps({ className: 'automation-catalog' }).findAllByType('button')[0].props.onClick())
 
     expect(view.root.findByType('h1').children).toEqual(['Дебиторка'])
     expect(view.root.findAllByType('h2').map((heading) => heading.children[0])).toEqual([
@@ -40,6 +40,13 @@ it('opens receivables from the catalog and returns to the list of sections', () 
     act(() => back?.props.onClick())
 
     expect(view.root.findByType('h1').children).toEqual(['Автоматизация'])
+    act(() => view.root.findByProps({ className: 'automation-catalog' }).findAllByType('button')[1].props.onClick())
+
+    expect(view.root.findByType('h1').children).toEqual(['Контроль данных'])
+    expect(useAutomation).toHaveBeenLastCalledWith('data_quality')
+    expect(view.root.findAllByType('h2').map((heading) => heading.children[0])).toContain('Новое правило по неверному ИНН')
+    expect(view.root.findByProps({ value: 'owner' }).children).toEqual(['Назначить себе'])
+    expect(view.root.findAllByProps({ name: 'amount' })).toHaveLength(0)
   } finally {
     act(() => view.unmount())
   }

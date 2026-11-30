@@ -12,6 +12,10 @@ class AutomationRule extends Model
 {
     public const RECEIVABLES = 'receivables';
 
+    public const DATA_QUALITY = 'data_quality';
+
+    public const KINDS = [self::RECEIVABLES, self::DATA_QUALITY];
+
     protected function casts(): array
     {
         return [

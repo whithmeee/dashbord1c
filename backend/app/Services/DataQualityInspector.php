@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\OneCRejectedException;
 use App\Models\Integration;
 
 class DataQualityInspector
@@ -44,6 +45,19 @@ class DataQualityInspector
             $capabilities,
             $this->rules->inspect($counterparties, $owners, $capabilities, $capabilities['contracts'] ? $this->activity->keys($client, $schema) : null),
         );
+    }
+
+    public function invalidInnIssues(Integration $integration): array
+    {
+        $client = new OneCClient($integration);
+        $fields = $this->schemaIndex->load($client)[self::COUNTERPARTIES] ?? [];
+        $capabilities = $this->capabilities($fields, []);
+
+        if (! $capabilities['tax_details'] || ! isset($fields['Ref_Key'], $fields['Description'])) {
+            throw new OneCRejectedException('Для этой базы недоступна проверка ИНН контрагентов.');
+        }
+
+        return $this->rules->invalidInnIssues($this->counterparties($client, $fields), $capabilities);
     }
 
     private function counterparties(OneCClient $client, array $fields): array

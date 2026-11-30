@@ -11,9 +11,9 @@ use Illuminate\Database\Eloquent\Builder;
 
 class AutomationWorkspace
 {
-    public function view(Company|Employee $account): array
+    public function view(Company|Employee $account, string $kind): array
     {
-        $rules = $this->rules($account->ownerCompany());
+        $rules = $this->rules($account->ownerCompany())->where('kind', $kind);
         $owner = $account instanceof Company;
         $taskRules = (clone $rules)->when(! $owner, fn (Builder $query) => $query->where('employee_id', $account->id));
 

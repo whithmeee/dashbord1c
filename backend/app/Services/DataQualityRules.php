@@ -8,10 +8,7 @@ class DataQualityRules
 
     public function inspect(array $rows, array $contractOwners, array $capabilities, ?array $activity = null): array
     {
-        $active = array_values(array_filter(
-            $rows,
-            fn (array $row): bool => ! ($row['DeletionMark'] ?? false) && ! ($row['IsFolder'] ?? false),
-        ));
+        $active = $this->activeCounterparties($rows);
         $issues = [];
 
         foreach ($active as $row) {
@@ -32,6 +29,29 @@ class DataQualityRules
         ]);
 
         return $issues;
+    }
+
+    public function invalidInnIssues(array $rows, array $capabilities): array
+    {
+        $capabilities['contracts'] = false;
+        $issues = [];
+        foreach ($this->activeCounterparties($rows) as $row) {
+            foreach ($this->counterpartyIssues($row, [], $capabilities, null) as $issue) {
+                if ($issue->rule === 'invalid_inn') {
+                    $issues[] = $issue;
+                }
+            }
+        }
+
+        return $issues;
+    }
+
+    private function activeCounterparties(array $rows): array
+    {
+        return array_values(array_filter(
+            $rows,
+            fn (array $row): bool => ! ($row['DeletionMark'] ?? false) && ! ($row['IsFolder'] ?? false),
+        ));
     }
 
     private function counterpartyIssues(array $row, array $contractOwners, array $capabilities, ?array $activity): array

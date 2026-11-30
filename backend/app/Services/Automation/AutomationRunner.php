@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 class AutomationRunner
 {
-    public function __construct(private readonly ReceivablesAutomation $receivables) {}
+    public function __construct(private readonly AutomationScan $scanner) {}
 
     public function run(int $runId): void
     {
@@ -25,9 +25,7 @@ class AutomationRunner
             return;
         }
 
-        $scan = match ($rule->kind) {
-            AutomationRule::RECEIVABLES => $this->receivables->scan($rule),
-        };
+        $scan = $this->scanner->scan($rule);
 
         DB::transaction(function () use ($runId, $rule, $scan): void {
             $current = AutomationRule::query()->lockForUpdate()->find($rule->id);
@@ -42,11 +40,13 @@ class AutomationRunner
                 return;
             }
 
-            $created = $this->saveTasks($current, $scan);
+            $closed = $scan['complete'] ? $this->clearMissingMatches($current, $scan['matches']) : 0;
+            $created = $this->saveTasks($current, $scan['matches']);
             $run->update([
                 'status' => 'succeeded',
                 'matches' => count($scan['matches']),
                 'created_tasks' => $created,
+                'closed_tasks' => $closed,
                 'complete' => $scan['complete'],
             ]);
         });
@@ -69,16 +69,22 @@ class AutomationRunner
         ]);
     }
 
-    private function saveTasks(AutomationRule $rule, array $scan): int
+    private function clearMissingMatches(AutomationRule $rule, array $matches): int
     {
-        if ($scan['complete']) {
-            AutomationTask::query()->where('automation_rule_id', $rule->id)->where('matching', true)
-                ->whereNotIn('counterparty_key', array_column($scan['matches'], 'counterparty_key'))
-                ->update(['matching' => false]);
-        }
+        $missing = AutomationTask::query()->where('automation_rule_id', $rule->id)->where('matching', true)
+            ->whereNotIn('counterparty_key', array_column($matches, 'counterparty_key'));
+        $closed = $rule->kind === AutomationRule::DATA_QUALITY
+            ? (clone $missing)->where('completed', false)->update(['completed' => true, 'matching' => false])
+            : 0;
+        $missing->update(['matching' => false]);
 
+        return $closed;
+    }
+
+    private function saveTasks(AutomationRule $rule, array $matches): int
+    {
         $created = 0;
-        foreach ($scan['matches'] as $match) {
+        foreach ($matches as $match) {
             $task = AutomationTask::query()->lockForUpdate()->firstOrNew([
                 'automation_rule_id' => $rule->id,
                 'counterparty_key' => $match['counterparty_key'],

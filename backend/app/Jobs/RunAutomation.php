@@ -29,7 +29,7 @@ class RunAutomation implements ShouldQueue
     {
         AutomationRun::query()->whereKey($this->runId)->where('status', 'queued')->update([
             'status' => 'failed',
-            'message' => 'Не удалось проверить задолженность в 1С.',
+            'message' => 'Не удалось выполнить проверку в 1С.',
         ]);
     }
 }

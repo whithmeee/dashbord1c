@@ -1,12 +1,13 @@
 import type { FormEvent } from 'react'
-import type { AutomationWorkspace, RuleInput } from './automation-gateway'
+import type { AutomationKind, AutomationWorkspace, RuleInput } from './automation-gateway'
 
 type Props = Pick<AutomationWorkspace, 'integrations' | 'employees'> & {
+  kind?: AutomationKind
   disabled: boolean
   onCreate: (input: RuleInput) => void
 }
 
-export function AutomationRuleForm({ integrations, employees, disabled, onCreate }: Props) {
+export function AutomationRuleForm({ integrations, employees, kind = 'receivables', disabled, onCreate }: Props) {
   if (!integrations.length) {
     return <p>Подключите базу 1С, чтобы создать правило.</p>
   }
@@ -17,8 +18,10 @@ export function AutomationRuleForm({ integrations, employees, disabled, onCreate
     onCreate({
       integration_id: Number(values.get('integration')),
       employee_id: values.get('employee') === 'owner' ? null : Number(values.get('employee')),
-      minimum_amount: Number(values.get('amount')),
-      age: Number(values.get('age')),
+      ...(kind === 'receivables' && {
+        minimum_amount: Number(values.get('amount')),
+        age: Number(values.get('age')),
+      }),
       time: String(values.get('time')),
       timezone: String(values.get('timezone')).trim(),
       weekdays: values.get('frequency') === 'weekdays',
@@ -39,14 +42,16 @@ export function AutomationRuleForm({ integrations, employees, disabled, onCreate
             {employees.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>
-        <label>Возраст долга
-          <select name="age" defaultValue="30">
-            {[30, 60, 90].map((age) => <option key={age} value={age}>Свыше {age} дней</option>)}
-          </select>
-        </label>
-        <label>Сумма такого долга больше, ₽
-          <input name="amount" type="number" required min="0" step="0.01" defaultValue={100_000} />
-        </label>
+        {kind === 'receivables' && <>
+          <label>Возраст долга
+            <select name="age" defaultValue="30">
+              {[30, 60, 90].map((age) => <option key={age} value={age}>Свыше {age} дней</option>)}
+            </select>
+          </label>
+          <label>Сумма такого долга больше, ₽
+            <input name="amount" type="number" required min="0" step="0.01" defaultValue={100_000} />
+          </label>
+        </>}
         <label>Дни проверки
           <select name="frequency" defaultValue="weekdays">
             <option value="weekdays">По будням</option>

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { ApiError } from '../../shared/api'
-import { automationGateway, type AutomationPreview, type AutomationWorkspace, type RuleInput } from './automation-gateway'
+import { automationGateway, type AutomationKind, type AutomationPreview, type AutomationWorkspace, type RuleInput } from './automation-gateway'
 
 type LoadRequest = { page: number }
 type Preview = AutomationPreview & { ruleId: number }
 
-export function useAutomation() {
+export function useAutomation(kind: AutomationKind) {
   const [request, setRequest] = useState<LoadRequest>({ page: 1 })
   const [workspace, setWorkspace] = useState<AutomationWorkspace>()
   const [preview, setPreview] = useState<Preview>()
@@ -16,7 +16,7 @@ export function useAutomation() {
 
   useEffect(() => {
     const controller = new AbortController()
-    void automationGateway.workspace(request.page, controller.signal).then(
+    void automationGateway.workspace(kind, request.page, controller.signal).then(
       (result) => {
         if (!controller.signal.aborted) setWorkspace(result)
       },
@@ -25,7 +25,7 @@ export function useAutomation() {
       },
     )
     return () => controller.abort()
-  }, [request])
+  }, [kind, request])
 
   useEffect(() => {
     if (!hasPending) return
@@ -55,7 +55,7 @@ export function useAutomation() {
   function create(input: RuleInput) {
     return perform(async () => {
       setPreview(undefined)
-      const rule = await automationGateway.create(input)
+      const rule = await automationGateway.create(kind, input)
       load()
       setPreview({ ...await automationGateway.preview(rule.id), ruleId: rule.id })
     }, 'Не удалось сохранить или проверить правило.')
