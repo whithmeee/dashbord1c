@@ -34,9 +34,11 @@ export function Preview({ preview, busy, onEnable }: {
   )
 }
 
-export function RuleList({ rules, busy, onCheck, onPause }: {
+export function RuleList({ rules, busy, pending, onCheck, onPause, onRun }: {
   rules: AutomationRule[]
   busy: boolean
+  pending: ReadonlySet<number>
+  onRun: (id: number) => void
   onCheck: (id: number) => void
   onPause: (id: number) => void
 }) {
@@ -48,13 +50,18 @@ export function RuleList({ rules, busy, onCheck, onPause }: {
         {rules.map((rule) => (
           <li className="automation-row" key={rule.id}>
             <div>
-              <strong>{rule.integration.name} · {rule.employee?.name ?? 'Сотрудник удалён'}</strong>
+              <strong>{rule.integration.name} · {rule.assign_to_owner ? 'Владелец' : rule.employee?.name ?? 'Сотрудник удалён'}</strong>
               <p>Долг старше {rule.age} дней и больше {rubles.format(rule.minimum_amount)}</p>
               <p>{rule.weekdays ? 'По будням' : 'Каждый день'} в {rule.time} · {rule.timezone}</p>
               <p>{rule.next_run_at ? 'Следующая проверка ' + formatDate(rule.next_run_at, rule.timezone) : 'Приостановлено'}</p>
             </div>
             {rule.next_run_at
-              ? <button type="button" disabled={busy} onClick={() => onPause(rule.id)}>Приостановить</button>
+              ? <div className="automation-actions">
+                  <button type="button" disabled={busy || pending.has(rule.id)} onClick={() => onRun(rule.id)}>
+                    {pending.has(rule.id) ? 'Проверяем…' : 'Запустить сейчас'}
+                  </button>
+                  <button type="button" disabled={busy} onClick={() => onPause(rule.id)}>Приостановить</button>
+                </div>
               : <button type="button" disabled={busy} onClick={() => onCheck(rule.id)}>Пробный прогон</button>}
           </li>
         ))}

@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateAutomationRuleRequest;
 use App\Models\AutomationRule;
 use App\Models\Employee;
+use App\Services\Automation\AutomationScheduler;
 use App\Services\Automation\AutomationWorkspace;
 use App\Services\Automation\ReceivablesAutomation;
 use Carbon\CarbonImmutable;
@@ -30,12 +31,17 @@ class AutomationController extends Controller
     {
         $company = $request->user();
         $company->integrations()->where('is_active', true)->findOrFail($request->integer('integration_id'));
-        $employee = $company->employees()->findOrFail($request->integer('employee_id'));
-        if (! $employee->hasSection('receivables')) {
-            throw ValidationException::withMessages(['employee_id' => 'У сотрудника должен быть доступ к дебиторке.']);
+        if ($request->filled('employee_id')) {
+            $employee = $company->employees()->findOrFail($request->integer('employee_id'));
+            if (! $employee->hasSection('automation')) {
+                throw ValidationException::withMessages(['employee_id' => 'У сотрудника должен быть доступ к автоматизации.']);
+            }
         }
 
-        $rule = AutomationRule::query()->create($request->validated() + ['kind' => AutomationRule::RECEIVABLES]);
+        $rule = AutomationRule::query()->create($request->validated() + [
+            'kind' => AutomationRule::RECEIVABLES,
+            'assign_to_owner' => ! $request->filled('employee_id'),
+        ]);
 
         return response()->json($rule, 201);
     }
@@ -88,6 +94,15 @@ class AutomationController extends Controller
         });
 
         return response()->json($updated);
+    }
+
+    public function run(Request $request, int $rule, AutomationScheduler $scheduler): JsonResponse
+    {
+        $rule = $this->workspace->rules($request->user())->findOrFail($rule);
+        $run = $scheduler->dispatchNow($rule);
+        abort_if($run === null, 409, 'Включите правило и проверьте подключение к 1С и доступ ответственного.');
+
+        return response()->json($run, 202);
     }
 
     public function updateTask(Request $request, int $task): Response

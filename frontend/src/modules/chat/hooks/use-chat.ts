@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
 } from 'react'
 import { authSessionStore } from '../../auth/react/auth-runtime'
-import { integrationsStore, resetIntegrations } from '../../integrations/integrations-runtime'
+import { integrationOptionsStore, resetIntegrations } from '../../integrations/integrations-runtime'
 import type { IntegrationsState } from '../../integrations/application/integrations-store'
 import { chatStore } from '../chat-runtime'
 import { getSelectedSendFailure } from '../application/chat-send-failure'
@@ -18,7 +18,7 @@ import type { ChatMessage } from '../model/chat-message'
 
 export function useChat(enabled = true) {
   const chatState = useSyncExternalStore(chatStore.subscribe, chatStore.getSnapshot, chatStore.getSnapshot)
-  const integrationsState = useSyncExternalStore(integrationsStore.subscribe, integrationsStore.getSnapshot, integrationsStore.getSnapshot)
+  const integrationsState = useSyncExternalStore(integrationOptionsStore.subscribe, integrationOptionsStore.getSnapshot, integrationOptionsStore.getSnapshot)
   const authState = useSyncExternalStore(authSessionStore.subscribe, authSessionStore.getSnapshot, authSessionStore.getSnapshot)
   const [draft, setDraft] = useState('')
   const [selectedIntegrationId, setSelectedIntegrationId] = useState<number>()
@@ -44,7 +44,7 @@ export function useChat(enabled = true) {
 
     if (enabled) {
       void chatStore.loadChats()
-      void integrationsStore.load()
+      void integrationOptionsStore.load()
     }
   }, [enabled, sessionKey])
 

@@ -65,7 +65,7 @@ const runtime = vi.hoisted(() => {
   }
 })
 
-vi.mock('../../integrations/integrations-runtime', () => ({ integrationsStore: runtime.integrationsStore }))
+vi.mock('../../integrations/integrations-runtime', () => ({ integrationOptionsStore: runtime.integrationsStore }))
 vi.mock('../financial-sales-runtime', () => ({ financialSalesStore: runtime.financialSalesStore }))
 vi.mock('../../auth/react/auth-runtime', () => ({
   authSessionStore: {

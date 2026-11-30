@@ -43,9 +43,9 @@ class EmployeeSectionsTest extends TestCase
     {
         $this->actingAs($this->company, 'company');
 
-        $this->postJson('/cabinet/employees', $this->payload(['sections' => ['admin-panel']]))
+        $this->postJson('/cabinet/employees', $this->payload(['sections' => ['admin-panel', 'security']]))
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('sections.0');
+            ->assertJsonValidationErrors(['sections.0', 'sections.1']);
     }
 
     public function test_owner_changes_sections_of_an_employee(): void
@@ -165,6 +165,8 @@ class EmployeeSectionsTest extends TestCase
 
         $this->getJson('/cabinet/integrations')->assertOk();
         $this->getJson('/cabinet/subscription')->assertOk();
+        $this->getJson('/admin-panel/companies')->assertNotFound();
+        $this->getJson('/api/automation')->assertOk()->assertJsonPath('can_manage', true);
     }
 
     public function test_employee_sees_own_sections_in_profile(): void

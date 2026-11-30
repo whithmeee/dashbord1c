@@ -7,10 +7,8 @@ type Props = Pick<AutomationWorkspace, 'integrations' | 'employees'> & {
 }
 
 export function AutomationRuleForm({ integrations, employees, disabled, onCreate }: Props) {
-  if (!integrations.length || !employees.length) {
-    return <p>{!integrations.length
-      ? 'Подключите базу 1С, чтобы создать правило.'
-      : 'Чтобы создать правило, добавьте сотрудника с доступом к дебиторке.'}</p>
+  if (!integrations.length) {
+    return <p>Подключите базу 1С, чтобы создать правило.</p>
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -18,7 +16,7 @@ export function AutomationRuleForm({ integrations, employees, disabled, onCreate
     const values = new FormData(event.currentTarget)
     onCreate({
       integration_id: Number(values.get('integration')),
-      employee_id: Number(values.get('employee')),
+      employee_id: values.get('employee') === 'owner' ? null : Number(values.get('employee')),
       minimum_amount: Number(values.get('amount')),
       age: Number(values.get('age')),
       time: String(values.get('time')),
@@ -36,7 +34,8 @@ export function AutomationRuleForm({ integrations, employees, disabled, onCreate
           </select>
         </label>
         <label>Ответственный
-          <select name="employee">
+          <select name="employee" defaultValue="owner">
+            <option value="owner">Назначить себе</option>
             {employees.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>

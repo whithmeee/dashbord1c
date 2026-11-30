@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { AlertCircle, Database, HandCoins, LoaderCircle, RotateCcw } from 'lucide-react'
 import { describeError } from '../../../shared/api'
-import { integrationsStore } from '../../integrations/integrations-runtime'
+import { integrationOptionsStore } from '../../integrations/integrations-runtime'
 import { useScanProgress } from '../../month-close/presentation/use-scan-progress'
 import { receivablesStore } from '../receivables-runtime'
 import { ReceivablesWorkspace } from './receivables-workspace'
@@ -10,7 +10,7 @@ import '../../month-close/presentation/month-close-responsive.css'
 import './receivables.css'
 
 export function ReceivablesPage() {
-  const integrations = useSyncExternalStore(integrationsStore.subscribe, integrationsStore.getSnapshot, integrationsStore.getSnapshot)
+  const integrations = useSyncExternalStore(integrationOptionsStore.subscribe, integrationOptionsStore.getSnapshot, integrationOptionsStore.getSnapshot)
   const report = useSyncExternalStore(receivablesStore.subscribe, receivablesStore.getSnapshot, receivablesStore.getSnapshot)
   const [integrationId, setIntegrationId] = useState<number>()
   const [month, setMonth] = useState(currentMonth)
@@ -18,7 +18,7 @@ export function ReceivablesPage() {
   const scanning = report.status === 'loading'
   const progress = useScanProgress(scanning)
 
-  useEffect(() => { void integrationsStore.load() }, [])
+  useEffect(() => { void integrationOptionsStore.load() }, [])
   useEffect(() => {
     if (integrationId === undefined && active[0]) setIntegrationId(active[0].id)
   }, [active, integrationId])
@@ -26,7 +26,7 @@ export function ReceivablesPage() {
     if (integrationId !== undefined) void receivablesStore.load(integrationId, month)
   }, [integrationId, month])
 
-  if (integrations.status === 'error') return <PageState icon={<AlertCircle />} title="Не удалось загрузить базы 1С" text={describeError(integrations.error)} retry={() => void integrationsStore.retry()} />
+  if (integrations.status === 'error') return <PageState icon={<AlertCircle />} title="Не удалось загрузить базы 1С" text={describeError(integrations.error)} retry={() => void integrationOptionsStore.retry()} />
   if (integrations.status !== 'success') return <PageState icon={<LoaderCircle className="month-close-spinner" />} title="Загружаем базы 1С" text="Получаем доступные подключения." />
   if (active.length === 0) return <PageState icon={<Database />} title="Нет активных баз 1С" text="Подключите базу, чтобы проверить дебиторскую задолженность." />
   if (report.status === 'error') return <PageState icon={<AlertCircle />} title="Проверка не выполнена" text={describeError(report.error)} retry={() => void receivablesStore.load(report.integrationId, report.month)} />

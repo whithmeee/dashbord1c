@@ -4,7 +4,7 @@ import { RefreshCw } from 'lucide-react'
 import { describeError } from '../../../shared/api'
 import { Select } from '../../../shared/ui/select'
 import { authSessionStore } from '../../auth/react/auth-runtime'
-import { integrationsStore } from '../../integrations/integrations-runtime'
+import { integrationOptionsStore } from '../../integrations/integrations-runtime'
 import { financialSalesStore } from '../financial-sales-runtime'
 import type { SalesMonths } from '../domain/financial-sales'
 import { AnalyticsCatalog, AnalyticsOverview } from './real-analytics-views'
@@ -22,14 +22,14 @@ export function FinancialSalesPage({
   view: AnalyticsView
   navigation: ReactNode
 }) {
-  const integrations = useSyncExternalStore(integrationsStore.subscribe, integrationsStore.getSnapshot, integrationsStore.getSnapshot)
+  const integrations = useSyncExternalStore(integrationOptionsStore.subscribe, integrationOptionsStore.getSnapshot, integrationOptionsStore.getSnapshot)
   const sales = useSyncExternalStore(financialSalesStore.subscribe, financialSalesStore.getSnapshot, financialSalesStore.getSnapshot)
   const session = useSyncExternalStore(authSessionStore.subscribe, authSessionStore.getSnapshot, authSessionStore.getSnapshot)
   const reducedMotion = useReducedMotion()
   const [selectedIntegrationId, setSelectedIntegrationId] = useState<number>()
   const [months, setMonths] = useState<SalesMonths>(6)
 
-  useEffect(() => { void integrationsStore.load() }, [])
+  useEffect(() => { void integrationOptionsStore.load() }, [])
   useEffect(() => {
     if (session.status !== 'authenticated-client') financialSalesStore.reset()
   }, [session])
@@ -120,7 +120,7 @@ export function FinancialSalesPage({
       </div>
 
       {integrations.status === 'loading' && <p role="status">Загружаем подключения…</p>}
-      {integrations.status === 'error' && <StateCard title="Не удалось загрузить подключения" action={() => void integrationsStore.retry()} />}
+      {integrations.status === 'error' && <StateCard title="Не удалось загрузить подключения" action={() => void integrationOptionsStore.retry()} />}
       {integrations.status === 'success' && activeIntegrations.length === 0 && <StateCard title="Нет активных подключений 1С" />}
       {sales.status === 'loading' && <p role="status">Загружаем аналитику из 1С…</p>}
       {sales.status === 'error' && <StateCard title="Аналитика 1С недоступна" message={describeError(sales.error)} action={() => void financialSalesStore.retry()} />}

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['integration_id', 'employee_id', 'kind', 'minimum_amount', 'age', 'time', 'timezone', 'weekdays'])]
+#[Fillable(['integration_id', 'employee_id', 'assign_to_owner', 'kind', 'minimum_amount', 'age', 'time', 'timezone', 'weekdays'])]
 class AutomationRule extends Model
 {
     public const RECEIVABLES = 'receivables';
@@ -18,6 +18,7 @@ class AutomationRule extends Model
             'minimum_amount' => 'float',
             'age' => 'integer',
             'weekdays' => 'boolean',
+            'assign_to_owner' => 'boolean',
             'previewed_at' => 'immutable_datetime',
             'next_run_at' => 'immutable_datetime',
         ];
@@ -41,8 +42,8 @@ class AutomationRule extends Model
         return $integration->is_active
             && $company->hasVerifiedEmail()
             && $company->isSubscriptionActive()
-            && $this->employee?->company_id === $company->id
-            && $this->employee->hasSection('receivables');
+            && ($this->assign_to_owner || ($this->employee?->company_id === $company->id
+                && $this->employee->hasSection('automation')));
     }
 
     public function nextAfter(CarbonImmutable $instant): CarbonImmutable

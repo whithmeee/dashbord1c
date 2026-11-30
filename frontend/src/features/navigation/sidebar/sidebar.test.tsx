@@ -4,8 +4,8 @@ import { Sidebar } from './sidebar'
 import { SidebarLayout } from './sidebar-layout'
 import { useSidebar } from './use-sidebar'
 
-function Navigation({ allSections = false }: { allSections?: boolean }) {
-  const controller = useSidebar((section) => allSections || section === 'analytics')
+function Navigation({ allSections = false, granted = 'finance' }: { allSections?: boolean; granted?: string }) {
+  const controller = useSidebar((section) => allSections || section === granted)
 
   return (
     <SidebarLayout open={controller.isSidebarOpen}>
@@ -61,6 +61,24 @@ it('keeps permitted sections navigable when the sidebar is collapsed', () => {
     act(() => control('sidebar-toggle').props.onClick())
     expect(control('sidebar-toggle').props['aria-expanded']).toBe(true)
     expect(control('navigation-dashboards').props['aria-current']).toBe('page')
+  } finally {
+    act(() => view.unmount())
+  }
+})
+
+it('gives automation and agents independent access and keeps security available', () => {
+  const view = create(<Navigation granted="automation" />)
+  const buttons = (section: string) => view.root.findAllByProps({ 'data-testid': 'navigation-' + section })
+
+  try {
+    expect(buttons('automation')).toHaveLength(1)
+    expect(buttons('receivables')).toHaveLength(0)
+    expect(buttons('agents')).toHaveLength(0)
+    expect(buttons('security')).toHaveLength(1)
+
+    act(() => view.update(<Navigation granted="agents" />))
+    expect(buttons('automation')).toHaveLength(0)
+    expect(buttons('agents')).toHaveLength(1)
   } finally {
     act(() => view.unmount())
   }

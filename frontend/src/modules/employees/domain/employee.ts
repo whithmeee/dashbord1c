@@ -1,6 +1,7 @@
-export const employeeSections = ['finance', 'integrations', 'analytics', 'subscription', 'system_status', 'chat', 'data_quality', 'documents', 'month_close', 'receivables'] as const
+import { sectionKeys, type SectionKey } from '../../auth/domain/section-access'
 
-export type EmployeeSection = typeof employeeSections[number]
+export const employeeSections = sectionKeys
+export type EmployeeSection = SectionKey
 
 export type Employee = {
   readonly id: number

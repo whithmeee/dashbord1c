@@ -13,6 +13,46 @@ class ReceivablesAutomationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_the_owner_can_run_a_rule_now_without_an_employee_or_changing_the_schedule(): void
+    {
+        $this->travelTo(now()->parse('2026-11-27 02:00:00 UTC'));
+        $company = Company::factory()->create();
+        $integration = Integration::factory()->for($company)->create(['is_active' => true]);
+        $this->actingAs($company, 'company');
+        $this->mock(ReceivablesAutomation::class)->shouldReceive('scan')->twice()->andReturn([
+            'complete' => true,
+            'matches' => [[
+                'counterparty_key' => 'buyer', 'counterparty' => 'Покупатель',
+                'amount' => 125000, 'age' => 30, 'open_url' => null,
+            ]],
+        ]);
+
+        $id = $this->postJson('/api/automation/rules', [
+            'integration_id' => $integration->id, 'employee_id' => null,
+            'minimum_amount' => 100000, 'age' => 30, 'time' => '09:00',
+            'weekdays' => true, 'timezone' => 'Asia/Omsk',
+        ])->assertCreated()->json('id');
+        $rule = "/api/automation/rules/{$id}";
+        $this->postJson($rule.'/run')->assertConflict();
+        $this->postJson($rule.'/preview')->assertOk();
+        $this->patchJson($rule, ['enabled' => true])->assertOk();
+        $runId = $this->postJson($rule.'/run')->assertAccepted()->assertJsonPath('status', 'queued')->json('id');
+        $this->postJson($rule.'/run')->assertAccepted()->assertJsonPath('id', $runId);
+        $this->assertDatabaseCount('jobs', 1);
+        $this->artisan('queue:work database --queue=automations --once')->assertSuccessful();
+
+        $this->getJson('/api/automation')->assertOk()
+            ->assertJsonPath('rules.0.assign_to_owner', true)
+            ->assertJsonPath('rules.0.next_run_at', '2026-11-27T03:00:00.000000Z')
+            ->assertJsonPath('runs.0.status', 'succeeded')
+            ->assertJsonCount(1, 'tasks.data');
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs(Employee::factory()->for($company)->create(), 'employee');
+        $this->getJson('/api/automation')->assertOk()->assertJsonCount(0, 'tasks.data');
+        $this->postJson($rule.'/run')->assertForbidden();
+    }
+
     public function test_a_rule_requires_preview_and_schedules_one_task_per_debtor(): void
     {
         $this->travelTo(now()->parse('2026-11-27 02:00:00 UTC'));

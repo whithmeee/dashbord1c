@@ -14,6 +14,8 @@ enum CabinetSection: string
     case Documents = 'documents';
     case MonthClose = 'month_close';
     case Receivables = 'receivables';
+    case Automation = 'automation';
+    case Agents = 'agents';
 
     public static function values(): array
     {

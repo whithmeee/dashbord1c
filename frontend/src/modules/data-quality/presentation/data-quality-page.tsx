@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { AlertCircle, Database, LoaderCircle, RotateCcw } from 'lucide-react'
 import { describeError } from '../../../shared/api'
-import { integrationsStore } from '../../integrations/integrations-runtime'
+import { integrationOptionsStore } from '../../integrations/integrations-runtime'
 import { dataQualityStore } from '../data-quality-runtime'
 import { DataQualityReportView } from './data-quality-report-view'
 import './data-quality.css'
 import './data-quality-responsive.css'
 
 export function DataQualityPage() {
-  const integrations = useSyncExternalStore(integrationsStore.subscribe, integrationsStore.getSnapshot, integrationsStore.getSnapshot)
+  const integrations = useSyncExternalStore(integrationOptionsStore.subscribe, integrationOptionsStore.getSnapshot, integrationOptionsStore.getSnapshot)
   const quality = useSyncExternalStore(dataQualityStore.subscribe, dataQualityStore.getSnapshot, dataQualityStore.getSnapshot)
   const [selectedIntegrationId, setSelectedIntegrationId] = useState<number>()
 
-  useEffect(() => { void integrationsStore.load() }, [])
+  useEffect(() => { void integrationOptionsStore.load() }, [])
   const activeIntegrations = useMemo(
     () => integrations.status === 'success' ? integrations.items.filter((item) => item.isActive) : [],
     [integrations],
@@ -26,7 +26,7 @@ export function DataQualityPage() {
     if (selectedIntegrationId !== undefined) void dataQualityStore.load(selectedIntegrationId)
   }, [selectedIntegrationId])
 
-  if (integrations.status === 'error') return <State icon={<AlertCircle />} title="Не удалось загрузить базы 1С" text={describeError(integrations.error)} retry={() => void integrationsStore.retry()} />
+  if (integrations.status === 'error') return <State icon={<AlertCircle />} title="Не удалось загрузить базы 1С" text={describeError(integrations.error)} retry={() => void integrationOptionsStore.retry()} />
   if (integrations.status !== 'success') return <State icon={<LoaderCircle className="data-quality-spinner" />} title="Загружаем базы 1С" text="Получаем доступные подключения." />
   if (activeIntegrations.length === 0) return <State icon={<Database />} title="Нет активных баз 1С" text="Подключите базу, чтобы запустить контроль данных." />
   if (quality.status === 'error') return <State icon={<AlertCircle />} title="Проверка не выполнена" text={describeError(quality.error)} retry={() => void dataQualityStore.load(quality.integrationId)} />

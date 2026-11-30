@@ -4,7 +4,7 @@ type Choice = { id: number; name: string }
 
 export type RuleInput = {
   integration_id: number
-  employee_id: number
+  employee_id: number | null
   minimum_amount: number
   age: number
   time: string
@@ -15,6 +15,7 @@ export type RuleInput = {
 export type AutomationRule = RuleInput & {
   id: number
   next_run_at: string | null
+  assign_to_owner: boolean
   integration: Choice
   employee: Choice | null
 }
@@ -65,5 +66,6 @@ export const automationGateway = {
   create: (input: RuleInput) => api.post<{ id: number }>(path + '/rules', input),
   preview: (id: number) => api.post<AutomationPreview>(path + '/rules/' + id + '/preview'),
   enable: (id: number, enabled: boolean) => api.patch(path + '/rules/' + id, { enabled }),
+  run: (id: number) => api.post<AutomationRun>(path + '/rules/' + id + '/run'),
   complete: (id: number) => api.patch(path + '/tasks/' + id, { completed: true }),
 }

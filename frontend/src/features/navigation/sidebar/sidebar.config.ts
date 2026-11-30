@@ -25,13 +25,13 @@ type SidebarSection = {
 export const sidebarSections = [
   { id: 'cabinet', label: 'Мой кабинет', screenLabel: undefined, icon: House, ai: false },
   { id: 'chat', label: 'Ассистент', screenLabel: undefined, icon: MessagesSquare, ai: true, section: 'chat' },
-  { id: 'dashboards', label: 'Аналитика', screenLabel: undefined, icon: ChartNoAxesColumn, ai: true, section: 'analytics' },
+  { id: 'dashboards', label: 'Аналитика', screenLabel: undefined, icon: ChartNoAxesColumn, ai: true, section: 'finance' },
   { id: 'data-quality', label: 'Контроль данных', screenLabel: undefined, icon: ClipboardCheck, ai: false, section: 'data_quality' },
   { id: 'documents', label: 'Документы', screenLabel: undefined, icon: Files, ai: true, section: 'documents' },
   { id: 'month-close', label: 'Закрытие месяца', screenLabel: 'Помощник закрытия месяца', icon: CalendarCheck2, ai: false, section: 'month_close' },
   { id: 'receivables', label: 'Дебиторка', screenLabel: 'Контроль дебиторки', icon: HandCoins, ai: false, section: 'receivables' },
-  { id: 'automation', label: 'Автоматизация', screenLabel: undefined, icon: Zap, ai: true, section: 'receivables' },
-  { id: 'agents', label: 'Агенты', screenLabel: 'Агенты ИИ', icon: Bot, ai: true },
+  { id: 'automation', label: 'Автоматизация', screenLabel: undefined, icon: Zap, ai: true, section: 'automation' },
+  { id: 'agents', label: 'Агенты', screenLabel: 'Агенты ИИ', icon: Bot, ai: true, section: 'agents' },
   { id: 'security', label: 'Безопасность', screenLabel: undefined, icon: ShieldCheck, ai: false },
 ] as const satisfies readonly SidebarSection[]
 

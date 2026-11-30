@@ -11,6 +11,8 @@ export function useAutomation() {
   const [preview, setPreview] = useState<Preview>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const pending = new Set(workspace?.runs.filter(({ status }) => status === 'queued').map(({ automation_rule_id }) => automation_rule_id))
+  const hasPending = pending.size > 0
 
   useEffect(() => {
     const controller = new AbortController()
@@ -24,6 +26,12 @@ export function useAutomation() {
     )
     return () => controller.abort()
   }, [request])
+
+  useEffect(() => {
+    if (!hasPending) return
+    const timer = window.setInterval(() => setRequest(({ page }) => ({ page })), 5000)
+    return () => window.clearInterval(timer)
+  }, [hasPending])
 
   const load = (page = request.page) => {
     setError('')
@@ -68,6 +76,17 @@ export function useAutomation() {
     }, 'Не удалось изменить состояние правила.')
   }
 
+  function run(id: number) {
+    return perform(async () => {
+      const run = await automationGateway.run(id)
+      setWorkspace((current) => current && ({
+        ...current,
+        runs: [run, ...current.runs.filter(({ id }) => id !== run.id)],
+      }))
+      load(1)
+    }, 'Не удалось запустить проверку.')
+  }
+
   function complete(id: number) {
     return perform(async () => {
       await automationGateway.complete(id)
@@ -75,5 +94,5 @@ export function useAutomation() {
     }, 'Не удалось завершить задачу.')
   }
 
-  return { workspace, preview, busy, error, page: request.page, load, create, check, enable, complete }
+  return { workspace, preview, busy, error, pending, page: request.page, load, create, check, enable, run, complete }
 }

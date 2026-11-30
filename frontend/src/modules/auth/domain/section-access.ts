@@ -11,6 +11,8 @@ export const sectionKeys = [
   'documents',
   'month_close',
   'receivables',
+  'automation',
+  'agents',
 ] as const
 
 export type SectionKey = (typeof sectionKeys)[number]

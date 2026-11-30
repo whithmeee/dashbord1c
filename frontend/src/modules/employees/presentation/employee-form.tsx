@@ -89,9 +89,9 @@ export function EmployeeForm({
 }
 
 const sectionLabels: Record<EmployeeSection, string> = {
-  finance: 'Финансовые отчёты',
+  finance: 'Аналитика',
   integrations: 'Синхронизация с 1С',
-  analytics: 'Аналитика',
+  analytics: 'Статистика кабинета',
   subscription: 'Подписка',
   system_status: 'Состояние системы',
   chat: 'ИИ-ассистент',
@@ -99,6 +99,8 @@ const sectionLabels: Record<EmployeeSection, string> = {
   documents: 'Документы',
   month_close: 'Закрытие месяца',
   receivables: 'Дебиторка',
+  automation: 'Автоматизация',
+  agents: 'Агенты',
 }
 
 function PermissionCheckbox({ section, checked, onChange }: { section: EmployeeSection; checked: boolean; onChange: (checked: boolean) => void }) {

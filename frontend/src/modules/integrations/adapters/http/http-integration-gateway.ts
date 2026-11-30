@@ -7,10 +7,10 @@ export interface IntegrationGateway {
   check(id: number, options?: RequestOptions): Promise<IntegrationCheck>
 }
 
-export function createHttpIntegrationGateway(client: ApiClient): IntegrationGateway {
+export function createHttpIntegrationGateway(client: ApiClient, listPath = '/cabinet/integrations'): IntegrationGateway {
   return {
     async list(options): Promise<readonly Integration[]> {
-      const response = await client.get<unknown>('/cabinet/integrations', options)
+      const response = await client.get<unknown>(listPath, options)
       return mapIntegrations(response)
     },
 
@@ -22,3 +22,4 @@ export function createHttpIntegrationGateway(client: ApiClient): IntegrationGate
 }
 
 export const integrationGateway = createHttpIntegrationGateway(api)
+export const integrationOptionsGateway = createHttpIntegrationGateway(api, '/cabinet/integrations/options')
