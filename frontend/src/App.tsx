@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { readWorkLink } from './features/navigation/work-link'
 import { SidebarLayout } from './features/navigation/sidebar/sidebar-layout'
 import { MobileNavigation } from './features/navigation/sidebar/mobile-navigation'
 import { Sidebar } from './features/navigation/sidebar/sidebar'
@@ -29,7 +31,8 @@ type AppProps = {
 
 function App({ onLogout, logoutError }: AppProps) {
   const access = useSectionAccess()
-  const sidebar = useSidebar(access)
+  const [workLink] = useState(() => readWorkLink(typeof window === 'undefined' ? '' : window.location.search))
+  const sidebar = useSidebar(access, workLink?.section)
   const isActiveSectionVisible = sidebar.visibleSections.some(({ id }) => sidebar.isSectionActive(id))
   const isCabinetActive = sidebar.isSectionActive('cabinet')
   const isChatActive = sidebar.isSectionActive('chat')
@@ -76,9 +79,9 @@ function App({ onLogout, logoutError }: AppProps) {
           ) : isDataQualityActive ? (
             <DataQualityPage />
           ) : isDocumentsActive ? (
-            <DocumentsPage />
+            <DocumentsPage target={workLink?.section === 'documents' ? workLink : undefined} />
           ) : isMonthCloseActive ? (
-            <MonthClosePage />
+            <MonthClosePage target={workLink?.section === 'month-close' ? workLink : undefined} />
           ) : isReceivablesActive ? (
             <ReceivablesPage />
           ) : isAutomationActive ? (

@@ -1,5 +1,6 @@
-import type { DocumentBaseDocument, DocumentContract, DocumentData, DocumentKind, DocumentDraft, DocumentIssue, DocumentItem, DocumentMatch, DocumentParty, PartyCandidate, RecordCandidate, UnitChoice, WarehouseChoice } from './document-draft'
+import type { DocumentBaseDocument, DocumentContract, DocumentData, DocumentDraft, DocumentIssue, DocumentItem, DocumentMatch, DocumentParty, PartyCandidate, RecordCandidate, UnitChoice, WarehouseChoice } from './document-draft'
 import { readDocumentExtras } from './document-extras'
+import { mapKind } from './document-kind-mapper'
 import { emptyDocumentData, processingStatuses } from './document-processing'
 import { array, boolean, choice, integer, nullableString, number, record, string } from './document-draft-reader'
 
@@ -18,6 +19,7 @@ export function mapDocumentDraft(value: unknown): DocumentDraft {
     id: integer(source.id, 'document.id'),
     integrationId: integer(source.integration_id, 'document.integration_id'),
     fileName: string(source.file_name, 'document.file_name'),
+    ...(typeof source.can_remove === 'boolean' && { canRemove: source.can_remove }),
     profile: string(source.profile, 'document.profile'),
     status: choice(source.status, ['draft', 'written'], 'document.status'),
     ready: boolean(source.ready, 'document.ready'),
@@ -52,27 +54,6 @@ function mapData(value: unknown, kinds: unknown): DocumentData {
     warehouseKey: optionalKey(source.warehouse_key, 'document.data.warehouse_key'),
     warehouseName: optionalKey(source.warehouse_name, 'document.data.warehouse_name'),
     total: number(source.total, 'document.data.total'),
-  }
-}
-
-function mapKind(value: unknown, index: number): DocumentKind {
-  const path = `document.kinds.${index}`
-  const source = record(value, path)
-  return {
-    key: string(source.key, `${path}.key`),
-    label: string(source.label, `${path}.label`),
-    shortLabel: string(source.short_label, `${path}.short_label`),
-    direction: choice(source.direction, ['purchase', 'sale'], `${path}.direction`),
-    itemsPart: nullableString(source.items_part, `${path}.items_part`),
-    counterpartyLabel: string(source.counterparty_label, `${path}.counterparty_label`),
-    organizationLabel: string(source.organization_label, `${path}.organization_label`),
-    usesUnits: boolean(source.uses_units, `${path}.uses_units`),
-    usesWarehouse: boolean(source.uses_warehouse, `${path}.uses_warehouse`),
-    hasItems: boolean(source.has_items, `${path}.has_items`),
-    ...(source.mixed_items === undefined ? {} : { mixedItems: boolean(source.mixed_items, `${path}.mixed_items`) }),
-    correction: source.correction === undefined ? false : boolean(source.correction, `${path}.correction`),
-    requiresBasis: source.requires_basis === undefined ? source.correction === true : boolean(source.requires_basis, `${path}.requires_basis`),
-    vatTotal: source.vat_total === undefined ? false : boolean(source.vat_total, `${path}.vat_total`),
   }
 }
 
@@ -145,7 +126,7 @@ function mapItem(value: unknown, index: number): DocumentItem {
   const source = record(value, path)
   return {
     name: string(source.name, `${path}.name`),
-    ...(source.line_type == null ? {} : { lineType: choice(source.line_type, ['goods', 'services'], `${path}.line_type`) }),
+    ...(source.line_type === null || source.line_type === undefined ? {} : { lineType: choice(source.line_type, ['goods', 'services'], `${path}.line_type`) }),
     quantity: number(source.quantity, `${path}.quantity`),
     price: number(source.price, `${path}.price`),
     amount: number(source.amount, `${path}.amount`),

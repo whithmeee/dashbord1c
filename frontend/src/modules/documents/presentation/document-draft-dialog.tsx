@@ -108,7 +108,7 @@ export function DocumentDraftDialog({ document, pending, onClose, onUpdate, onRe
             {document.status === 'draft' && (
               <button className="cabinet-button" type="button" disabled={busy} onClick={() => ask('retry')}><RotateCcw size={16} />Распознать снова</button>
             )}
-            <button className="cabinet-button document-delete" type="button" disabled={busy} onClick={() => ask('remove')}><Trash2 size={16} />Удалить</button>
+            {document.canRemove !== false && <button className="cabinet-button document-delete" type="button" disabled={busy} onClick={() => ask('remove')}><Trash2 size={16} />Удалить</button>}
             {document.status === 'draft' && (
               <button className="cabinet-button cabinet-button-primary" type="button" disabled={!document.ready || busy} onClick={() => ask('write')}><Send size={16} />Записать в 1С</button>
             )}

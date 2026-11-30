@@ -91,6 +91,7 @@ class DocumentProcessing
             $attributes = $this->drafts->prepare($draft, $draft->extracted_data);
             $this->finish($draft, $attempt, $attributes + [
                 'processing_status' => DocumentDraft::PROCESSING_COMPLETED,
+                'review_started_at' => now(),
                 'processing_error' => null,
                 'extracted_data' => null,
             ], ['outcome' => 'completed']);

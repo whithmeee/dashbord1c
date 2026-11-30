@@ -7,6 +7,7 @@ use App\Services\Documents\Kinds\DocumentKinds;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Gate;
 
 class DocumentDraftResource extends JsonResource
 {
@@ -16,6 +17,7 @@ class DocumentDraftResource extends JsonResource
             'id' => $this->id,
             'integration_id' => $this->integration_id,
             'file_name' => $this->file_name,
+            'can_remove' => Gate::forUser($request->user())->allows('delete', $this->resource),
             'profile' => $this->profile,
             'status' => $this->status,
             'processing_status' => $this->processing_status,

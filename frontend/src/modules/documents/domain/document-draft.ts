@@ -137,6 +137,7 @@ export type DocumentDraft = {
   readonly id: number
   readonly integrationId: number
   readonly fileName: string
+  readonly canRemove?: boolean
   readonly profile: string
   readonly status: DocumentStatus
   readonly processingStatus?: DocumentProcessingStatus

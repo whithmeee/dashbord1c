@@ -9,7 +9,7 @@ import './documents.css'
 import './document-upload-progress.css'
 import './documents-responsive.css'
 
-export function DocumentsPage() {
+export function DocumentsPage({ target }: { target?: { integrationId: number; documentId: number } } = {}) {
   const integrations = useSyncExternalStore(integrationOptionsStore.subscribe, integrationOptionsStore.getSnapshot, integrationOptionsStore.getSnapshot)
   const documents = useSyncExternalStore(documentStore.subscribe, documentStore.getSnapshot, documentStore.getSnapshot)
   const [integrationId, setIntegrationId] = useState<number>()
@@ -21,8 +21,10 @@ export function DocumentsPage() {
   )
 
   useEffect(() => {
-    if (integrationId === undefined && active[0]) setIntegrationId(active[0].id)
-  }, [active, integrationId])
+    if (integrationId === undefined && active[0]) {
+      setIntegrationId(active.find(({ id }) => id === target?.integrationId)?.id ?? active[0].id)
+    }
+  }, [active, integrationId, target])
 
   useEffect(() => {
     if (integrationId !== undefined) void documentStore.load(integrationId)
@@ -55,6 +57,7 @@ export function DocumentsPage() {
 
   return (
     <DocumentWorkspace
+      initialDocumentId={integrationId === target?.integrationId ? target.documentId : undefined}
       documents={documents.items}
       integrations={active}
       integrationId={integrationId}

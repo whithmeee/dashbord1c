@@ -11,6 +11,13 @@ function FindingRow({ finding, matching = true, children }: { finding: Automatio
           (matching ? 'Долг' : 'Долг при обнаружении') + ' старше ' + finding.age + ' дней · ' + rubles.format(finding.amount)
         )}</p>
         {!matching && <p>По последней проверке долг ниже порога правила.</p>}
+        {finding.related_links?.length ? (
+          <ul className="automation-list">
+            {finding.related_links.map(({ label, url }) => (
+              <li key={url}><a href={url} target="_blank" rel="noreferrer">{label}</a></li>
+            ))}
+          </ul>
+        ) : null}
       </div>
       <div className="automation-actions">
         {finding.open_url && <a href={finding.open_url} target="_blank" rel="noreferrer">Открыть в 1С</a>}
@@ -28,7 +35,8 @@ export function Preview({ preview, busy, onEnable }: {
   return (
     <section className="automation-card">
       <h2>Пробный прогон</h2>
-      <p>Под условие попали {preview.total} контрагентов. Предпросмотр показывает до 25 результатов.</p>
+      <p>Результатов по условию: {preview.total}. Предпросмотр показывает до 25 результатов.</p>
+      {preview.starts_on && preview.closing_on && <p>Начало проверки {preview.starts_on}. Дата закрытия {preview.closing_on}.</p>}
       {preview.waiting !== undefined && preview.waiting > 0 && <p>Ожидают истечения срока: {preview.waiting}. Отсчёт начнётся после первого запуска для новых заказов.</p>}
       {!preview.complete && <p>Возраст долга рассчитан по документам за последние 12 месяцев. Более ранние остатки могут отсутствовать.</p>}
       <ul className="automation-list">{preview.items.map((finding) => <FindingRow key={finding.counterparty_key} finding={finding} />)}</ul>
@@ -77,6 +85,10 @@ function ruleCondition(rule: AutomationRule): string {
   switch (rule.kind) {
     case 'data_quality':
       return 'Неверный ИНН контрагента'
+    case 'documents':
+      return 'Черновик ждёт проверки больше рабочего дня или при записи в 1С возникла ошибка'
+    case 'month_close':
+      return 'Критичные пункты за два рабочих дня до закрытия · закрытие ' + rule.closing_day + ' числа'
     case 'unf_orders':
       return (rule.order_status_name ?? 'Выбранный статус') + ' · без расходной накладной больше ' + rule.waiting_days + ' дн.'
     case 'receivables_unpaid':

@@ -11,6 +11,7 @@ use App\Http\Requests\UpdateDocumentDraftRequest;
 use App\Http\Resources\DocumentDraftResource;
 use App\Models\DocumentDraft;
 use App\Models\Integration;
+use App\Services\Documents\DocumentDraftAccess;
 use App\Services\Documents\DocumentDraftService;
 use App\Services\Documents\DocumentUploads;
 use Illuminate\Http\JsonResponse;
@@ -24,11 +25,12 @@ class DocumentDraftController extends Controller
     public function __construct(
         private readonly DocumentDraftService $drafts,
         private readonly DocumentUploads $uploads,
+        private readonly DocumentDraftAccess $access,
     ) {}
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $query = DocumentDraft::whereMorphedTo('author', $request->user())->latest('id');
+        $query = $this->access->visibleTo($request->user())->latest('id');
 
         if ($request->filled('integration_id')) {
             $query->where('integration_id', $request->integer('integration_id'));
@@ -113,7 +115,7 @@ class DocumentDraftController extends Controller
 
     public function destroy(DocumentDraft $document): Response|JsonResponse
     {
-        Gate::authorize('view', $document);
+        Gate::authorize('delete', $document);
 
         try {
             $this->uploads->delete($document);

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['integration_id', 'employee_id', 'assign_to_owner', 'kind', 'minimum_amount', 'age', 'order_status_key', 'order_status_name', 'waiting_days', 'order_assignees', 'time', 'timezone', 'weekdays'])]
+#[Fillable(['integration_id', 'employee_id', 'assign_to_owner', 'kind', 'minimum_amount', 'age', 'order_status_key', 'order_status_name', 'waiting_days', 'order_assignees', 'closing_day', 'time', 'timezone', 'weekdays'])]
 class AutomationRule extends Model
 {
     public const RECEIVABLES = 'receivables';
@@ -18,7 +18,11 @@ class AutomationRule extends Model
 
     public const UNF_ORDERS = 'unf_orders';
 
-    public const SECTIONS = [self::RECEIVABLES, self::DATA_QUALITY, self::UNF_ORDERS];
+    public const DOCUMENTS = 'documents';
+
+    public const MONTH_CLOSE = 'month_close';
+
+    public const SECTIONS = [self::RECEIVABLES, self::DATA_QUALITY, self::UNF_ORDERS, self::DOCUMENTS, self::MONTH_CLOSE];
 
     public const KINDS = [...self::SECTIONS, self::UNPAID];
 
@@ -27,12 +31,24 @@ class AutomationRule extends Model
         return $section === self::RECEIVABLES ? [self::RECEIVABLES, self::UNPAID] : [$section];
     }
 
+    public static function canAssign(string $kind, Employee $employee): bool
+    {
+        $source = match ($kind) {
+            self::DOCUMENTS => 'documents',
+            self::MONTH_CLOSE => 'month_close',
+            default => 'automation',
+        };
+
+        return $employee->hasSection('automation') && $employee->hasSection($source);
+    }
+
     protected function casts(): array
     {
         return [
             'minimum_amount' => 'float',
             'age' => 'integer',
             'waiting_days' => 'integer',
+            'closing_day' => 'integer',
             'order_assignees' => 'array',
             'weekdays' => 'boolean',
             'assign_to_owner' => 'boolean',
@@ -60,7 +76,7 @@ class AutomationRule extends Model
             && $company->hasVerifiedEmail()
             && $company->isSubscriptionActive()
             && ($this->assign_to_owner || ($this->employee?->company_id === $company->id
-                && $this->employee->hasSection('automation')));
+                && self::canAssign($this->kind, $this->employee)));
     }
 
     public function nextAfter(CarbonImmutable $instant): CarbonImmutable

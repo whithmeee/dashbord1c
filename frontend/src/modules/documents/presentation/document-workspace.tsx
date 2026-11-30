@@ -11,7 +11,8 @@ import { isDocumentProcessed } from '../domain/document-processing'
 
 type IntegrationOption = { readonly id: number; readonly name: string }
 
-export function DocumentWorkspace({ documents, integrations, integrationId, pending, mutationError, onIntegrationChange, onUpload, onUpdate, onRetry, onLoadNomenclature, onCreateNomenclature, onCreateCounterparty, onCreateContract, onWrite, onRemove }: {
+export function DocumentWorkspace({ initialDocumentId, documents, integrations, integrationId, pending, mutationError, onIntegrationChange, onUpload, onUpdate, onRetry, onLoadNomenclature, onCreateNomenclature, onCreateCounterparty, onCreateContract, onWrite, onRemove }: {
+  initialDocumentId?: number
   documents: readonly DocumentDraft[]
   integrations: readonly IntegrationOption[]
   integrationId: number
@@ -29,7 +30,7 @@ export function DocumentWorkspace({ documents, integrations, integrationId, pend
   onRemove: (id: number) => void
 }) {
   const input = useRef<HTMLInputElement>(null)
-  const [selectedId, setSelectedId] = useState<number>()
+  const [selectedId, setSelectedId] = useState(initialDocumentId)
   const selected = documents.find((document) => document.id === selectedId)
   const uploading = pending?.kind === 'upload'
 

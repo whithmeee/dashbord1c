@@ -2,7 +2,7 @@ import { api } from '../../shared/api'
 
 type Choice = { id: number; name: string }
 
-export type AutomationSectionKind = 'receivables' | 'data_quality' | 'unf_orders'
+export type AutomationSectionKind = 'receivables' | 'data_quality' | 'unf_orders' | 'documents' | 'month_close'
 export type AutomationKind = AutomationSectionKind | 'receivables_unpaid'
 
 export type RuleInput = {
@@ -13,6 +13,7 @@ export type RuleInput = {
   age?: number
   order_status_key?: string
   waiting_days?: number
+  closing_day?: number
   order_assignees?: { manager_key: string; employee_id: number }[]
   time: string
   weekdays: boolean
@@ -38,6 +39,7 @@ export type AutomationFinding = {
   age: number
   open_url: string | null
   details?: string | null
+  related_links?: { label: string; url: string }[] | null
 }
 
 export type AutomationPreview = {
@@ -45,6 +47,8 @@ export type AutomationPreview = {
   complete: boolean
   items: AutomationFinding[]
   waiting?: number
+  starts_on?: string
+  closing_on?: string
 }
 
 type RunStatus = 'queued' | 'succeeded' | 'failed' | 'skipped'

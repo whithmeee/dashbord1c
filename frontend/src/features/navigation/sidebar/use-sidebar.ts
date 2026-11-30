@@ -2,11 +2,11 @@ import { useCallback, useMemo, useState } from 'react'
 import { allowEverySection, type SectionAccess } from '../../../modules/auth/domain/section-access'
 import { sidebarSections, type SidebarSectionId } from './sidebar.config'
 
-export function useSidebar(access: SectionAccess = allowEverySection) {
+export function useSidebar(access: SectionAccess = allowEverySection, initialSection: SidebarSectionId = 'cabinet') {
   const [isSidebarOpen, setSidebarOpen] = useState(true)
   const toggleSidebar = useCallback(() => setSidebarOpen((open) => !open), [])
   const [activeSectionId, setActiveSectionId] =
-    useState<SidebarSectionId>('cabinet')
+    useState<SidebarSectionId>(initialSection)
 
   const activeSectionLabel = useMemo(() => {
     const section = sidebarSections.find(({ id }) => id === activeSectionId)

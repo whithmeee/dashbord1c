@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronRight, ClipboardCheck, HandCoins, PackageCheck } from 'lucide-react'
+import { CalendarCheck2, ChevronRight, ClipboardCheck, Files, HandCoins, PackageCheck } from 'lucide-react'
 import { AutomationSection } from './automation-section'
 import './automation.css'
 
@@ -21,6 +21,18 @@ const sections = [
     title: 'Заказы в УНФ',
     description: 'Задачи по заказам без расходной накладной в выбранном статусе.',
     icon: PackageCheck,
+  },
+  {
+    id: 'documents',
+    title: 'Документы',
+    description: 'Задачи по первичке, которая ждёт проверки или не записалась в 1С.',
+    icon: Files,
+  },
+  {
+    id: 'month_close',
+    title: 'Закрытие месяца',
+    description: 'Критичные пункты перед датой закрытия в одной задаче.',
+    icon: CalendarCheck2,
   },
 ] as const
 

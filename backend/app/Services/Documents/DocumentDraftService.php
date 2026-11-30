@@ -2,14 +2,12 @@
 
 namespace App\Services\Documents;
 
-use App\Exceptions\DocumentException;
 use App\Exceptions\OneCException;
 use App\Models\DocumentDraft;
 use App\Services\Documents\Kinds\DocumentKinds;
 use App\Services\Documents\Xml\XmlDocumentReader;
 use App\Services\OneCClient;
 use App\Services\OneCSchemaIndex;
-use Illuminate\Support\Facades\DB;
 
 class DocumentDraftService
 {
@@ -30,6 +28,7 @@ class DocumentDraftService
         private readonly ItemUnits $units,
         private readonly DocumentWarehouses $warehouses,
         private readonly DocumentCashOrders $cashOrders,
+        private readonly DocumentDraftWriter $writer,
     ) {}
 
     public function detectProfile(DocumentDraft $draft): string
@@ -47,7 +46,7 @@ class DocumentDraftService
 
     public function update(DocumentDraft $draft, array $data): DocumentDraft
     {
-        $this->assertEditable($draft);
+        $draft->assertEditable();
 
         $data['contract'] = (array) ($data['contract'] ?? []) + array_intersect_key(
             $draft->data['contract'] ?? [],
@@ -59,7 +58,7 @@ class DocumentDraftService
 
     public function retry(DocumentDraft $draft): DocumentDraft
     {
-        $this->assertEditable($draft);
+        $draft->assertEditable();
 
         $client = new OneCClient($draft->integration);
 
@@ -68,14 +67,14 @@ class DocumentDraftService
 
     public function nomenclatureOptions(DocumentDraft $draft): array
     {
-        $this->assertEditable($draft);
+        $draft->assertEditable();
 
         return $this->nomenclature->options(new OneCClient($draft->integration), $draft->data);
     }
 
     public function createCounterparty(DocumentDraft $draft): DocumentDraft
     {
-        $this->assertEditable($draft);
+        $draft->assertEditable();
         $client = new OneCClient($draft->integration);
         $this->counterparties->create($client, $draft->data['counterparty']);
 
@@ -84,7 +83,7 @@ class DocumentDraftService
 
     public function createContract(DocumentDraft $draft): DocumentDraft
     {
-        $this->assertEditable($draft);
+        $draft->assertEditable();
         $client = new OneCClient($draft->integration);
         $data = $draft->data;
         $this->cashOrders->assertCurrentConnection($client, $data);
@@ -96,7 +95,7 @@ class DocumentDraftService
 
     public function createNomenclature(DocumentDraft $draft, array $specs): DocumentDraft
     {
-        $this->assertEditable($draft);
+        $draft->assertEditable();
         $client = new OneCClient($draft->integration);
         $this->nomenclature->create($client, $draft->data, $specs);
 
@@ -105,41 +104,7 @@ class DocumentDraftService
 
     public function write(DocumentDraft $draft): DocumentDraft
     {
-        return DB::transaction(function () use ($draft): DocumentDraft {
-            $locked = DocumentDraft::query()->lockForUpdate()->findOrFail($draft->id);
-            $this->assertEditable($locked);
-
-            if ($locked->hasErrors()) {
-                throw new DocumentException('В документе есть ошибки: исправьте их и повторите проверку.');
-            }
-
-            $client = new OneCClient($locked->integration);
-            $data = $locked->data;
-            $this->cashOrders->assertCurrentConnection($client, $data);
-            $schema = $this->schemaIndex->load($client);
-            $profile = $this->profiles->byKey($locked->profile);
-            $entity = $this->profiles->entity($profile, $data['type'], $schema);
-
-            if ($entity === null) {
-                throw new DocumentException('Этот тип документа не поддерживается в конфигурации базы.');
-            }
-
-            $created = $client->create($entity, $this->profiles->payload($profile, $client, $data, $schema[$entity], [
-                'buyer' => $data['buyer']['ref_key'],
-                'counterparty' => $data['counterparty']['ref_key'],
-                'contract' => $data['contract']['ref_key'] ?? null,
-                'basis' => $data['base_document']['ref_key'] ?? null,
-            ]));
-
-            $locked->update([
-                'status' => DocumentDraft::STATUS_WRITTEN,
-                'onec_ref_key' => $created['Ref_Key'] ?? null,
-                'onec_number' => isset($created['Number']) ? (string) $created['Number'] : null,
-                'written_at' => now(),
-            ]);
-
-            return $locked;
-        });
+        return $this->writer->write($draft);
     }
 
     private function fill(DocumentDraft $draft, OneCClient $client, array $data): DocumentDraft
@@ -182,17 +147,6 @@ class DocumentDraftService
             return $this->schemaIndex->load($client);
         } catch (OneCException) {
             return [];
-        }
-    }
-
-    private function assertEditable(DocumentDraft $draft): void
-    {
-        if (! $draft->isProcessed()) {
-            throw new DocumentException('Документ ещё не готов к редактированию и записи.');
-        }
-
-        if ($draft->isWritten()) {
-            throw new DocumentException('Документ уже записан в 1С.');
         }
     }
 }

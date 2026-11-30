@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\DocumentException;
 use Database\Factories\DocumentDraftFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -68,6 +69,17 @@ class DocumentDraft extends Model
     public function isWritten(): bool
     {
         return $this->status === self::STATUS_WRITTEN;
+    }
+
+    public function assertEditable(): void
+    {
+        if (! $this->isProcessed()) {
+            throw new DocumentException('Документ ещё не готов к редактированию и записи.');
+        }
+
+        if ($this->isWritten()) {
+            throw new DocumentException('Документ уже записан в 1С.');
+        }
     }
 
     public function hasErrors(): bool

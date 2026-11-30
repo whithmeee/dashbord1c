@@ -25,9 +25,9 @@ export function DocumentProcessingDialog({ document, busy, onClose, onRetry, onR
           {document.processingError && <p role={failed ? 'alert' : 'status'}>{document.processingError}</p>}
           {failed && (
             <DialogFooter>
-              <button className="cabinet-button document-delete" type="button" disabled={busy} onClick={() => setConfirmingRemove(true)}>
+              {document.canRemove !== false && <button className="cabinet-button document-delete" type="button" disabled={busy} onClick={() => setConfirmingRemove(true)}>
                 <Trash2 size={16} />Удалить
-              </button>
+              </button>}
               <button className="cabinet-button cabinet-button-primary" type="button" disabled={busy} onClick={() => onRetry(document.id)}>
                 <RotateCcw size={16} />Повторить обработку
               </button>

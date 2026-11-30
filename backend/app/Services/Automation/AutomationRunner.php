@@ -47,7 +47,7 @@ class AutomationRunner
                 $scan = $this->observations->record($current, $scan['matches']);
             }
 
-            $closed = $scan['complete'] ? $this->clearMissingMatches($current, $scan['matches']) : 0;
+            $closed = $scan['complete'] ? $this->clearMissingMatches($current, $scan) : 0;
             $created = $this->saveTasks($current, $scan['matches']);
             $run->update([
                 'status' => 'succeeded',
@@ -77,10 +77,14 @@ class AutomationRunner
         ]);
     }
 
-    private function clearMissingMatches(AutomationRule $rule, array $matches): int
+    private function clearMissingMatches(AutomationRule $rule, array $scan): int
     {
         $missing = AutomationTask::query()->where('automation_rule_id', $rule->id)->where('matching', true)
-            ->whereNotIn('counterparty_key', array_column($matches, 'counterparty_key'));
+            ->whereNotIn('counterparty_key', array_column($scan['matches'], 'counterparty_key'));
+        if (isset($scan['checked_keys'])) {
+            $missing->whereIn('counterparty_key', $scan['checked_keys']);
+        }
+
         $closed = $rule->kind !== AutomationRule::RECEIVABLES
             ? (clone $missing)->where('completed', false)->update(['completed' => true, 'matching' => false])
             : 0;

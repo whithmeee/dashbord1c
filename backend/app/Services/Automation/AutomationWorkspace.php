@@ -21,7 +21,7 @@ class AutomationWorkspace
             'can_manage' => $owner,
             'integrations' => $owner ? $account->integrations()->where('is_active', true)->orderBy('name')->get(['id', 'name']) : [],
             'employees' => $owner ? $account->employees()->orderBy('name')->get(['id', 'name', 'sections'])
-                ->filter(fn (Employee $employee) => $employee->hasSection('automation'))
+                ->filter(fn (Employee $employee) => AutomationRule::canAssign($kind, $employee))
                 ->map->only(['id', 'name'])->values() : [],
             'rules' => $owner ? (clone $rules)->with(['integration:id,name', 'employee:id,name'])->latest('id')->get() : [],
             'runs' => $owner ? AutomationRun::query()->whereIn('automation_rule_id', (clone $rules)->select('id'))->latest('id')->limit(30)->get() : [],

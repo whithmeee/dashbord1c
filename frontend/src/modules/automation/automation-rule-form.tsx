@@ -37,6 +37,7 @@ export function AutomationRuleForm({ integrations, employees, kind = 'receivable
           employee_id: Number(values.getAll('order_employee')[index]),
         })),
       }),
+      ...(kind === 'month_close' && { closing_day: Number(values.get('closing_day')) }),
       time: String(values.get('time')),
       timezone: String(values.get('timezone')).trim(),
       weekdays: values.get('frequency') === 'weekdays',
@@ -84,6 +85,11 @@ export function AutomationRuleForm({ integrations, employees, kind = 'receivable
           </label>
           {employees.length > 0 && <OrderAssignees key={integrationId} integrationId={integrationId} employees={employees} />}
         </>}
+        {kind === 'month_close' && (
+          <label>День закрытия в следующем месяце
+            <input name="closing_day" type="number" required min="1" max="31" step="1" defaultValue={5} />
+          </label>
+        )}
         <label>Дни проверки
           <select name="frequency" defaultValue="weekdays">
             <option value="weekdays">По будням</option>

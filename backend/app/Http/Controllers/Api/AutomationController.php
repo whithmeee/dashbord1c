@@ -34,16 +34,17 @@ class AutomationController extends Controller
     public function store(CreateAutomationRuleRequest $request, UnfOrderAutomation $orders): JsonResponse
     {
         $company = $request->user();
+        $input = $request->validated();
+        $kind = $input['kind'] ?? AutomationRule::RECEIVABLES;
         $integration = $company->integrations()->where('is_active', true)->findOrFail($request->integer('integration_id'));
         if ($request->filled('employee_id')) {
             $employee = $company->employees()->findOrFail($request->integer('employee_id'));
-            if (! $employee->hasSection('automation')) {
-                throw ValidationException::withMessages(['employee_id' => 'У сотрудника должен быть доступ к автоматизации.']);
+            if (! AutomationRule::canAssign($kind, $employee)) {
+                throw ValidationException::withMessages(['employee_id' => 'У сотрудника должен быть доступ к автоматизации и к разделу, связанному с правилом.']);
             }
         }
 
-        $input = $request->validated();
-        if (($input['kind'] ?? null) === AutomationRule::UNF_ORDERS) {
+        if ($kind === AutomationRule::UNF_ORDERS) {
             try {
                 $statuses = array_column($orders->statuses($integration), 'name', 'id');
                 $input['order_assignees'] = $orders->assignees($integration, $input['order_assignees'] ?? []);
@@ -79,13 +80,15 @@ class AutomationController extends Controller
         abort_unless($rule->eligible(), 409, 'Проверьте подключение к 1С и доступ ответственного к автоматизации.');
 
         try {
-            $scan = $scanner->scan($rule);
+            $scan = $scanner->scan($rule, preview: true);
         } catch (OneCRejectedException) {
             $message = match ($rule->kind) {
                 AutomationRule::DATA_QUALITY => 'Для этой базы недоступна проверка ИНН контрагентов.',
                 AutomationRule::RECEIVABLES => 'Для этой базы недоступен расчёт возраста долга.',
                 AutomationRule::UNPAID => 'Для этой базы недоступна проверка погашений.',
                 AutomationRule::UNF_ORDERS => 'Для этой базы недоступна проверка заказов и накладных УНФ.',
+                AutomationRule::MONTH_CLOSE => 'Публикация 1С не содержит данных для проверки закрытия месяца.',
+                AutomationRule::DOCUMENTS => 'Не удалось проверить черновики документов.' ,
             };
 
             return response()->json(['message' => $message], 422);
@@ -103,7 +106,7 @@ class AutomationController extends Controller
             'total' => count($scan['matches']),
             'complete' => $scan['complete'],
             'items' => array_slice($scan['matches'], 0, 25),
-            ...array_intersect_key($scan, ['waiting' => true]),
+            ...array_intersect_key($scan, ['waiting' => true, 'starts_on' => true, 'closing_on' => true]),
         ]);
     }
 
