@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Automation\AutomationScheduler;
 use App\Services\Documents\DocumentUploads;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -12,3 +13,9 @@ Artisan::command('inspire', function () {
 Schedule::call(static fn () => app(DocumentUploads::class)->recover())
     ->name('recover-document-processing')
     ->everyMinute();
+
+Artisan::command('automation:dispatch', function (AutomationScheduler $scheduler): void {
+    $scheduler->dispatchDue();
+})->purpose('Queue scheduled automation runs');
+
+Schedule::command('automation:dispatch')->everyMinute();

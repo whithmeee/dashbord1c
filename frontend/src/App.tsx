@@ -19,6 +19,7 @@ import { MonthClosePage } from './modules/month-close/presentation/month-close-p
 import { resetMonthClose } from './modules/month-close/month-close-runtime'
 import { ReceivablesPage } from './modules/receivables/presentation/receivables-page'
 import { resetReceivables } from './modules/receivables/receivables-runtime'
+import { AutomationPage } from './modules/automation/automation-page'
 import './App.css'
 
 type AppProps = {
@@ -37,6 +38,7 @@ function App({ onLogout, logoutError }: AppProps) {
   const isDocumentsActive = sidebar.isSectionActive('documents')
   const isMonthCloseActive = sidebar.isSectionActive('month-close')
   const isReceivablesActive = sidebar.isSectionActive('receivables')
+  const isAutomationActive = sidebar.isSectionActive('automation')
   const chat = useChat(isChatActive)
 
   return (
@@ -59,7 +61,7 @@ function App({ onLogout, logoutError }: AppProps) {
           />
         </SidebarLayout>
         <main
-          className={`application-content${isChatActive ? ' application-content-chat' : ''}${isDashboardActive ? ' application-content-dashboard' : ''}${isCabinetActive ? ' application-content-cabinet' : ''}${isDataQualityActive ? ' application-content-data-quality' : ''}${isDocumentsActive ? ' application-content-documents' : ''}${isMonthCloseActive || isReceivablesActive ? ' application-content-month-close' : ''}`}
+          className={`application-content${isChatActive ? ' application-content-chat' : ''}${isDashboardActive ? ' application-content-dashboard' : ''}${isCabinetActive ? ' application-content-cabinet' : ''}${isDataQualityActive ? ' application-content-data-quality' : ''}${isDocumentsActive ? ' application-content-documents' : ''}${isMonthCloseActive || isReceivablesActive || isAutomationActive ? ' application-content-month-close' : ''}`}
         >
           {!isActiveSectionVisible ? (
             <SectionNotFound onBack={() => sidebar.selectSection('cabinet')} />
@@ -79,6 +81,8 @@ function App({ onLogout, logoutError }: AppProps) {
             <MonthClosePage />
           ) : isReceivablesActive ? (
             <ReceivablesPage />
+          ) : isAutomationActive ? (
+            <AutomationPage />
           ) : isCabinetActive ? (
             <Cabinet />
           ) : (

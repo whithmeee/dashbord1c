@@ -1,0 +1,126 @@
+import type { AutomationPreview, AutomationRule, AutomationRun, AutomationTask, DebtMatch } from './automation-gateway'
+
+const rubles = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' })
+
+function DebtRow({ debt, matching = true, children }: { debt: DebtMatch; matching?: boolean; children?: React.ReactNode }) {
+  return (
+    <li className="automation-row">
+      <div>
+        <strong>{debt.counterparty}</strong>
+        <p>{matching ? 'Долг' : 'Долг при обнаружении'} старше {debt.age} дней · {rubles.format(debt.amount)}</p>
+        {!matching && <p>По последней проверке долг ниже порога правила.</p>}
+      </div>
+      <div className="automation-actions">
+        {debt.open_url && <a href={debt.open_url} target="_blank" rel="noreferrer">Открыть в 1С</a>}
+        {children}
+      </div>
+    </li>
+  )
+}
+
+export function Preview({ preview, busy, onEnable }: {
+  preview: AutomationPreview
+  busy: boolean
+  onEnable: () => void
+}) {
+  return (
+    <section className="automation-card">
+      <h2>Пробный прогон</h2>
+      <p>Под условие попали {preview.total} контрагентов. Предпросмотр показывает до 25 результатов.</p>
+      {!preview.complete && <p>Возраст долга рассчитан по документам за последние 12 месяцев. Более ранние остатки могут отсутствовать.</p>}
+      <ul className="automation-list">{preview.items.map((debt) => <DebtRow key={debt.counterparty_key} debt={debt} />)}</ul>
+      <button type="button" disabled={busy} onClick={onEnable}>Включить правило</button>
+    </section>
+  )
+}
+
+export function RuleList({ rules, busy, onCheck, onPause }: {
+  rules: AutomationRule[]
+  busy: boolean
+  onCheck: (id: number) => void
+  onPause: (id: number) => void
+}) {
+  return (
+    <section className="automation-card">
+      <h2>Правила</h2>
+      {!rules.length && <p>Правил пока нет.</p>}
+      <ul className="automation-list">
+        {rules.map((rule) => (
+          <li className="automation-row" key={rule.id}>
+            <div>
+              <strong>{rule.integration.name} · {rule.employee?.name ?? 'Сотрудник удалён'}</strong>
+              <p>Долг старше {rule.age} дней и больше {rubles.format(rule.minimum_amount)}</p>
+              <p>{rule.weekdays ? 'По будням' : 'Каждый день'} в {rule.time} · {rule.timezone}</p>
+              <p>{rule.next_run_at ? 'Следующая проверка ' + formatDate(rule.next_run_at, rule.timezone) : 'Приостановлено'}</p>
+            </div>
+            {rule.next_run_at
+              ? <button type="button" disabled={busy} onClick={() => onPause(rule.id)}>Приостановить</button>
+              : <button type="button" disabled={busy} onClick={() => onCheck(rule.id)}>Пробный прогон</button>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+const runStatus = {
+  queued: 'В очереди',
+  succeeded: 'Выполнено',
+  failed: 'Ошибка',
+  skipped: 'Пропущено',
+}
+
+function formatDate(value: string, timeZone?: string): string {
+  return new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short', timeZone }).format(new Date(value))
+}
+
+export function RunList({ runs, rules }: { runs: AutomationRun[]; rules: AutomationRule[] }) {
+  return (
+    <section className="automation-card">
+      <h2>История запусков</h2>
+      {!runs.length && <p>Фоновых запусков пока нет.</p>}
+      <ul className="automation-list">
+        {runs.map((run) => {
+          const rule = rules.find(({ id }) => id === run.automation_rule_id)
+          return (
+            <li className="automation-row" key={run.id}>
+              <div>
+                <strong>{rule?.integration.name} · {runStatus[run.status]}</strong>
+                {run.message && <p>{run.message}</p>}
+                {run.status === 'succeeded' && <p>Совпадений {run.matches} · Новых задач {run.created_tasks}</p>}
+                {run.complete === false && <p>Расчёт по документам за последние 12 месяцев.</p>}
+              </div>
+              <time dateTime={run.scheduled_at}>{formatDate(run.scheduled_at, rule?.timezone)}</time>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+export function TaskList({ tasks, busy, page, onPage, onComplete }: {
+  tasks: { data: AutomationTask[]; prev_page_url: string | null; next_page_url: string | null }
+  busy: boolean
+  page: number
+  onPage: (page: number) => void
+  onComplete: (id: number) => void
+}) {
+  return (
+    <section className="automation-card">
+      <h2>Задачи по дебиторке</h2>
+      {!tasks.data.length && <p>Открытых задач пока нет.</p>}
+      <ul className="automation-list">
+        {tasks.data.map((task) => (
+          <DebtRow key={task.id} debt={task} matching={task.matching}>
+            <button type="button" disabled={busy} onClick={() => onComplete(task.id)}>Завершить</button>
+          </DebtRow>
+        ))}
+      </ul>
+      <div className="automation-actions">
+        {tasks.prev_page_url && <button type="button" onClick={() => onPage(page - 1)}>Назад</button>}
+        {tasks.next_page_url && <button type="button" onClick={() => onPage(page + 1)}>Далее</button>}
+      </div>
+    </section>
+  )
+}

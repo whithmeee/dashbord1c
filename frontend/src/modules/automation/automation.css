@@ -1,0 +1,119 @@
+.automation-page {
+  display: grid;
+  gap: 20px;
+  width: min(100%, 1120px);
+  margin: 0 auto;
+  padding: clamp(16px, 4vw, 40px);
+}
+
+.automation-header,
+.automation-row,
+.automation-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.automation-page h1,
+.automation-page h2,
+.automation-page p {
+  margin: 0;
+}
+
+.automation-page p,
+.automation-page time {
+  color: var(--app-muted);
+}
+
+.automation-page .automation-error {
+  color: var(--app-error);
+}
+
+.automation-card {
+  display: grid;
+  gap: 16px;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid var(--app-card-border, var(--app-border));
+  border-radius: 18px;
+  background: var(--app-card-surface, var(--app-panel));
+}
+
+.automation-list {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.automation-row {
+  padding: 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+}
+
+.automation-row p {
+  margin-top: 4px;
+}
+
+.automation-actions {
+  justify-content: flex-start;
+}
+
+.automation-actions:empty,
+.automation-list:empty {
+  display: none;
+}
+
+.automation-page a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.automation-form {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  align-items: end;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.automation-form label {
+  display: grid;
+  gap: 6px;
+}
+
+.automation-page :is(button, input, select) {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 9px;
+  background: var(--app-panel);
+  color: inherit;
+  font: inherit;
+}
+
+.automation-page button {
+  justify-self: start;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.automation-page button:hover:not(:disabled) {
+  background: var(--app-soft);
+}
+
+.automation-page button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.automation-page :is(button, input, select, a):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}

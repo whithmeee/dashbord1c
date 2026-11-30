@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AutomationController;
 use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\DocumentDraftController;
 use App\Http\Controllers\Api\MessageController;
@@ -48,3 +49,16 @@ Route::middleware(['auth:sanctum', 'last.seen', 'company.access:subscription', '
     Route::get('/receivables/checks/{check}/export', [ReceivablesController::class, 'exportCheck']);
     Route::get('/receivables/export', [ReceivablesController::class, 'export']);
 });
+
+Route::middleware(['auth:sanctum', 'last.seen', 'company.access:subscription', 'section:receivables'])
+    ->prefix('automation')->group(function () {
+        Route::get('/', [AutomationController::class, 'index']);
+        Route::patch('/tasks/{task}', [AutomationController::class, 'updateTask'])->whereNumber('task');
+
+        Route::middleware('company.access:owner')->group(function () {
+            Route::post('/rules', [AutomationController::class, 'store']);
+            Route::post('/rules/{rule}/preview', [AutomationController::class, 'preview'])
+                ->whereNumber('rule')->middleware('throttle:6,1');
+            Route::patch('/rules/{rule}', [AutomationController::class, 'updateRule'])->whereNumber('rule');
+        });
+    });

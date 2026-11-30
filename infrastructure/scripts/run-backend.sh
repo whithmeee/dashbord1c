@@ -16,12 +16,16 @@ cd "$project_root/backend"
 php artisan config:clear --no-interaction >/dev/null
 php artisan queue:work --queue=documents --sleep=1 --timeout=300 &
 documents_worker=$!
+php artisan queue:work database --queue=automations --sleep=2 --timeout=300 &
+automation_worker=$!
+php artisan schedule:work &
+scheduler=$!
 php artisan serve --no-reload --host 127.0.0.1 --port "$BACKEND_PORT" &
 backend_server=$!
 
 cleanup() {
-    kill "$backend_server" "$documents_worker" 2>/dev/null || true
-    wait "$backend_server" "$documents_worker" 2>/dev/null || true
+    kill "$backend_server" "$documents_worker" "$automation_worker" "$scheduler" 2>/dev/null || true
+    wait "$backend_server" "$documents_worker" "$automation_worker" "$scheduler" 2>/dev/null || true
 }
 
 trap cleanup EXIT

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Company;
+use App\Models\Employee;
 use App\Models\Integration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -96,6 +97,47 @@ class ReceivablesAgingTest extends TestCase
         $this->assertSame('ООО Давний долг', $sheet->getCell('A2')->getValue());
         $this->assertEquals(1100, $sheet->getCell('F2')->getValue());
         $this->assertSame('ООО Свежий долг', $sheet->getCell('A3')->getValue());
+    }
+
+    public function test_automation_compares_the_aged_amount_and_reports_partial_coverage(): void
+    {
+        $this->travelTo(now()->parse('2026-09-30 09:00:00 UTC'));
+        $company = Company::factory()->create();
+        $integration = Integration::factory()->for($company)->create(['odata_url' => 'https://base.test/odata']);
+        $assignee = Employee::factory()->for($company)->create();
+        $this->actingAs($company, 'company');
+
+        $input = [
+            'integration_id' => $integration->id,
+            'employee_id' => $assignee->id,
+            'minimum_amount' => 600,
+            'age' => 60,
+            'time' => '09:00',
+            'weekdays' => true,
+            'timezone' => 'UTC',
+        ];
+
+        $rule = $this->postJson('/api/automation/rules', $input)->assertCreated()->json('id');
+
+        $this->postJson("/api/automation/rules/{$rule}/preview")->assertOk()->assertExactJson([
+            'complete' => false, 'total' => 0, 'items' => [],
+        ]);
+
+        $input['minimum_amount'] = 599.99;
+        $rule = $this->postJson('/api/automation/rules', $input)->assertCreated()->json('id');
+
+        $this->postJson("/api/automation/rules/{$rule}/preview")->assertOk()->assertExactJson([
+            'complete' => false,
+            'total' => 1,
+            'items' => [[
+                'counterparty_key' => 'late-buyer',
+                'counterparty' => 'ООО Давний долг',
+                'amount' => 600,
+                'age' => 60,
+                'open_url' => null,
+            ]],
+        ]);
+        $this->assertDatabaseCount('automation_tasks', 0);
     }
 
     private function url(string $path): string

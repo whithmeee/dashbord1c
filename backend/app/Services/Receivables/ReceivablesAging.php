@@ -21,9 +21,9 @@ class ReceivablesAging
      * @param  array<string, array<string, string>>  $schema
      * @return array{as_of: string, complete: bool, positions: list<array<string, mixed>>, buckets: array<string, float>, total: float, debtors: int}
      */
-    public function forMonth(OneCClient $client, array $schema, bool $settlements, CarbonImmutable $month): array
+    public function forMonth(OneCClient $client, array $schema, bool $settlements, CarbonImmutable $month, ?int $limit = self::MAX_DEBTORS): array
     {
-        $asOf = $month->endOfMonth()->startOfDay()->min(CarbonImmutable::now()->startOfDay());
+        $asOf = $month->endOfMonth()->startOfDay()->min(CarbonImmutable::now($month->getTimezone())->startOfDay());
         $from = $month->startOfMonth()->subMonths(self::MONTHS - 1);
         $to = $asOf->addDay();
         $events = $settlements
@@ -35,7 +35,7 @@ class ReceivablesAging
             'as_of' => $asOf->format('Y-m-d'),
             'complete' => $settlements,
             'debtors' => count($result['positions']),
-            'positions' => array_slice($result['positions'], 0, self::MAX_DEBTORS),
+            'positions' => array_slice($result['positions'], 0, $limit),
             'buckets' => $result['buckets'],
             'total' => $result['total'],
         ];

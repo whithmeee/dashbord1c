@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Company;
+use App\Models\Employee;
 use App\Models\Integration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -59,5 +60,31 @@ class UnfReceivablesAgingTest extends TestCase
             ->assertJsonPath('aging.debtors', 2)
             ->assertJsonPath('aging.buckets.0.amount', 300)
             ->assertJsonPath('aging.buckets.3.amount', 800);
+    }
+
+    public function test_automation_preview_reads_unf_debt_including_the_opening_balance(): void
+    {
+        $this->travelTo(now()->parse('2026-09-30 09:00:00 UTC'));
+        $company = Company::factory()->create();
+        $integration = Integration::factory()->for($company)->create();
+        $assignee = Employee::factory()->for($company)->create();
+        $this->actingAs($company, 'company');
+        $this->fakeUnf();
+
+        $rule = $this->postJson('/api/automation/rules', [
+            'integration_id' => $integration->id,
+            'employee_id' => $assignee->id,
+            'minimum_amount' => 170,
+            'age' => 90,
+            'time' => '09:00',
+            'weekdays' => true,
+            'timezone' => 'UTC',
+        ])->assertCreated()->json('id');
+
+        $this->postJson("/api/automation/rules/{$rule}/preview")->assertOk()
+            ->assertJsonPath('complete', true)
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('items.0.counterparty_key', 'buyer')
+            ->assertJsonPath('items.0.amount', 770);
     }
 }

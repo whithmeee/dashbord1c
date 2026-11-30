@@ -3,9 +3,11 @@
 namespace App\Services\Receivables;
 
 use App\Exceptions\OneCException;
+use App\Exceptions\OneCRejectedException;
 use App\Models\Integration;
 use App\Services\OneCClient;
 use App\Services\OneCConfiguration;
+use App\Services\OneCCounterpartyReference;
 use App\Services\OneCSchemaIndex;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
@@ -56,6 +58,37 @@ class ReceivablesInspector
             'issues' => $issues,
             'debtors' => $this->agingPresenter->debtors($overdue, $names),
         ] + ($isUnf ? ['basis' => 'settlements'] : []);
+    }
+
+    public function automationAging(Integration $integration, CarbonImmutable $month): array
+    {
+        $client = new OneCClient($integration);
+        $schema = $this->schemaIndex->load($client);
+        $configuration = OneCConfiguration::detect($schema);
+        if ($configuration === null || ($configuration === OneCConfiguration::Accounting && ! $this->hasAgingDocuments($schema))) {
+            throw new OneCRejectedException('Для этой базы недоступен расчёт возраста долга.');
+        }
+
+        $aging = $this->aging->forMonth($client, $schema, $configuration === OneCConfiguration::Unf, $month, limit: null);
+        $positions = $aging['positions'];
+        $names = $this->names->load($client, $schema, array_column($positions, 'key'));
+
+        return [
+            'complete' => $aging['complete'],
+            'issues' => $this->agingPresenter->issues($positions, $names),
+        ];
+    }
+
+    private function hasAgingDocuments(array $schema): bool
+    {
+        $usable = static function (string $entity) use ($schema): bool {
+            $fields = $schema[$entity] ?? [];
+
+            return isset($fields['Date'], $fields['СуммаДокумента']) && OneCCounterpartyReference::fields($fields) !== [];
+        };
+
+        return $usable(OneCConfiguration::ACCOUNTING_SALE)
+            && array_filter(ReceivablesDocuments::PAYMENTS, $usable) !== [];
     }
 
     private function agingOf(OneCClient $client, array $schema, bool $settlements, CarbonImmutable $month): ?array
