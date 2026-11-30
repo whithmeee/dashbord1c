@@ -25,10 +25,6 @@ class OneCClient
         return $this->pages()->all($entity, $query, $maxPages, $virtualTable, $pageSize);
     }
 
-    /**
-     * @param  array<int, array<string, mixed>>  $queries  independent selections of one object
-     * @return array<int, list<array<string, mixed>>> the rows of every selection, read a few requests at a time
-     */
     public function fetchWindows(string $entity, array $queries, int $maxPages, int $concurrency): array
     {
         return $this->pages()->windows($entity, $queries, $maxPages, $concurrency);
@@ -87,20 +83,6 @@ class OneCClient
         }
 
         return $names[$key] ?? 'Неизвестно';
-    }
-
-    public static function pingUrl(Integration $integration): string
-    {
-        return rtrim($integration->odata_url, '/').'/?$format=json';
-    }
-
-    public function isReachable(): bool
-    {
-        try {
-            return $this->request()->get(self::pingUrl($this->integration))->successful();
-        } catch (ConnectionException) {
-            return false;
-        }
     }
 
     public function fetchTop(string $entity, array $query, int $top): array

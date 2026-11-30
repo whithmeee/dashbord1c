@@ -118,6 +118,58 @@ class SystemStatusTest extends TestCase
             ->assertJsonPath('integrations.0.reason', 'unreachable');
     }
 
+    public function test_a_temporary_failure_is_retried_with_a_small_authenticated_request(): void
+    {
+        $base = $this->base('slow.test');
+        Http::fake(['*' => Http::sequence()->push('down', 503)->push(['value' => []])]);
+
+        $this->getJson('/cabinet/system-status')
+            ->assertOk()
+            ->assertJsonPath('integrations.0.status', 'active');
+
+        Http::assertSentCount(2);
+        foreach (Http::recorded() as [$request]) {
+            $this->assertStringContainsString('/Catalog_', $request->url());
+            $this->assertStringContainsString('$top=1&$select=Ref_Key', $request->url());
+            $this->assertTrue($request->hasHeader('Authorization', 'Basic '.base64_encode($base->login.':'.$base->password)));
+        }
+    }
+
+    public function test_connection_timeout_can_recover_on_the_next_attempt(): void
+    {
+        $base = $this->base('slow.test');
+        Http::fake(['*' => Http::sequence()->pushFailedConnection('timeout')->push(['value' => []])]);
+
+        $this->getJson("/cabinet/integrations/{$base->id}/check")
+            ->assertOk()
+            ->assertJsonPath('status', 'online');
+    }
+
+    public function test_manual_check_falls_back_when_the_catalog_is_not_published(): void
+    {
+        $base = $this->base('limited.test');
+        Http::fake(['*' => Http::sequence()->pushStatus(404)->push(['value' => []])]);
+
+        $this->getJson("/cabinet/integrations/{$base->id}/check")
+            ->assertOk()
+            ->assertJsonPath('status', 'online');
+
+        Http::assertSentCount(2);
+        Http::assertSent(fn ($request): bool => str_ends_with($request->url(), '/?$format=json'));
+    }
+
+    public function test_invalid_credentials_do_not_trigger_a_second_request(): void
+    {
+        $this->base('locked.test');
+        Http::fake(['*' => Http::response('unauthorized', 401)]);
+
+        $this->getJson('/cabinet/system-status')
+            ->assertOk()
+            ->assertJsonPath('integrations.0.status', 'inactive');
+
+        Http::assertSentCount(1);
+    }
+
     public function test_results_are_cached_between_requests(): void
     {
         $this->base('cached.test');

@@ -3,25 +3,23 @@
 namespace App\Services;
 
 use App\Models\Integration;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
-/**
- * Live availability of a company's 1C databases. Results are cached briefly so the dashboard stays fast.
- */
 class OneCHealthService
 {
+    private const CATALOG_UNAVAILABLE = [400, 403, 404, 405, 501];
+
+    private const TEMPORARY_FAILURE = [408, 500, 502, 503, 504];
+
     public const REASON_DISABLED = 'disabled';
 
     public const REASON_UNREACHABLE = 'unreachable';
 
-    /**
-     * @param  Collection<int, Integration>  $integrations
-     * @return array<int, array{status: string, reason: ?string, checked_at: string}>
-     */
     public function check(Collection $integrations): array
     {
         $ttl = (int) config('services.onec.health_cache_ttl');
@@ -36,7 +34,6 @@ class OneCHealthService
             }
 
             $cached = Cache::get($this->cacheKey($integration));
-
             if ($cached !== null) {
                 $results[$integration->id] = $cached;
 
@@ -54,43 +51,61 @@ class OneCHealthService
         return $results;
     }
 
-    /**
-     * All databases are asked at once, so the slowest one sets the wait, not their sum.
-     *
-     * @param  list<Integration>  $integrations
-     * @return array<int, bool>
-     */
+    public function isReachable(Integration $integration): bool
+    {
+        return $this->probe([$integration])[$integration->id];
+    }
+
     private function probe(array $integrations): array
     {
-        if ($integrations === []) {
+        $urls = [];
+        foreach ($integrations as $integration) {
+            $urls[$integration->id] = rtrim($integration->odata_url, '/')
+                .'/'.rawurlencode('Catalog_Контрагенты').'?$top=1&$select=Ref_Key&$format=json';
+        }
+
+        $responses = $this->request($integrations, $urls);
+        $followUpUrls = [];
+        foreach ($integrations as $integration) {
+            $response = $responses[$integration->id];
+            if ($response instanceof Response && in_array($response->status(), self::CATALOG_UNAVAILABLE, true)) {
+                $followUpUrls[$integration->id] = rtrim($integration->odata_url, '/').'/?$format=json';
+            } elseif ($response instanceof ConnectionException
+                || ($response instanceof Response && in_array($response->status(), self::TEMPORARY_FAILURE, true))) {
+                $followUpUrls[$integration->id] = $urls[$integration->id];
+            }
+        }
+
+        $responses = array_replace($responses, $this->request($integrations, $followUpUrls));
+
+        return array_map(
+            fn (mixed $response): bool => $response instanceof Response && $response->successful(),
+            $responses,
+        );
+    }
+
+    private function request(array $integrations, array $urls): array
+    {
+        if ($urls === []) {
             return [];
         }
 
         $timeout = (int) config('services.onec.health_timeout');
 
-        $responses = Http::pool(function (Pool $pool) use ($integrations, $timeout): void {
+        return Http::pool(function (Pool $pool) use ($integrations, $urls, $timeout): void {
             foreach ($integrations as $integration) {
-                $pool->as((string) $integration->id)
-                    ->withBasicAuth($integration->login, $integration->password)
-                    ->acceptJson()
-                    ->timeout($timeout)
-                    ->get(OneCClient::pingUrl($integration));
+                if (isset($urls[$integration->id])) {
+                    $pool->as((string) $integration->id)
+                        ->withBasicAuth($integration->login, $integration->password)
+                        ->acceptJson()
+                        ->connectTimeout($timeout)
+                        ->timeout($timeout)
+                        ->get($urls[$integration->id]);
+                }
             }
         });
-
-        $reachable = [];
-
-        foreach ($integrations as $integration) {
-            $response = $responses[(string) $integration->id] ?? null;
-            $reachable[$integration->id] = $response instanceof Response && $response->successful();
-        }
-
-        return $reachable;
     }
 
-    /**
-     * @return array{status: string, reason: ?string, checked_at: string}
-     */
     private function result(bool $active, ?string $reason): array
     {
         return [
