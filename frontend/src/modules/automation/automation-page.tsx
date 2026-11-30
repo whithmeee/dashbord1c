@@ -1,33 +1,48 @@
-import { AutomationRuleForm } from './automation-rule-form'
-import { Preview, RuleList, RunList, TaskList } from './automation-lists'
-import { useAutomation } from './use-automation'
+import { useState } from 'react'
+import { ChevronRight, HandCoins } from 'lucide-react'
+import { ReceivablesAutomation } from './receivables-automation'
 import './automation.css'
 
+const sections = [
+  {
+    id: 'receivables',
+    title: 'Дебиторка',
+    description: 'Правила и задачи по просроченной задолженности покупателей из 1С.',
+    icon: HandCoins,
+    Workspace: ReceivablesAutomation,
+  },
+] as const
+
+type Section = (typeof sections)[number]
+
 export function AutomationPage() {
-  const { workspace, preview, busy, error, pending, page, load, create, check, enable, run, complete } = useAutomation()
+  const [selected, setSelected] = useState<Section>()
 
   return (
     <div className="automation-page">
-      <header className="automation-header">
-        <h1>Автоматизация</h1>
-        <button type="button" disabled={busy} onClick={() => load()}>Обновить</button>
-      </header>
-      {error && <p className="automation-error" role="alert">{error}</p>}
-      {busy && <p role="status">Выполняем операцию…</p>}
-      {!workspace && !error && <p role="status">Загружаем автоматизацию…</p>}
-      {workspace && <>
-        <TaskList tasks={workspace.tasks} busy={busy} page={page} onPage={load} onComplete={complete} />
-        {workspace.can_manage && <>
-          <section className="automation-card">
-            <h2>Новое правило по дебиторке</h2>
-            <p>Проверьте и включите правило. Затем его можно запустить сразу из списка правил.</p>
-            <AutomationRuleForm integrations={workspace.integrations} employees={workspace.employees} disabled={busy} onCreate={create} />
-          </section>
-          {preview && <Preview preview={preview} busy={busy} onEnable={() => enable(preview.ruleId, true)} />}
-          <RuleList rules={workspace.rules} busy={busy} pending={pending} onCheck={check} onRun={run} onPause={(id) => enable(id, false)} />
-          <RunList rules={workspace.rules} runs={workspace.runs} />
-        </>}
-      </>}
+      {selected ? (
+        <selected.Workspace key={selected.id} onBack={() => setSelected(undefined)} />
+      ) : (
+        <>
+          <header className="automation-header">
+            <h1>Автоматизация</h1>
+          </header>
+          <ul className="automation-catalog" aria-label="Подразделы автоматизации">
+            {sections.map((section) => (
+              <li key={section.id}>
+                <button type="button" className="automation-catalog-card" onClick={() => setSelected(section)}>
+                  <span className="automation-catalog-icon"><section.icon size={22} aria-hidden="true" /></span>
+                  <span className="automation-catalog-copy">
+                    <strong>{section.title}</strong>
+                    <span>{section.description}</span>
+                  </span>
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   )
 }
