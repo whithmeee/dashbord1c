@@ -15,6 +15,7 @@ class DocumentDraftWriter
         private readonly OneCSchemaIndex $schemaIndex,
         private readonly ConfigurationProfiles $profiles,
         private readonly DocumentCashOrders $cashOrders,
+        private readonly StockTransfer $stockTransfer,
     ) {}
 
     public function write(DocumentDraft $draft): DocumentDraft
@@ -63,6 +64,12 @@ class DocumentDraftWriter
         $entity = $this->profiles->entity($profile, $data['type'], $schema);
         if ($entity === null) {
             throw new DocumentException('Этот тип документа не поддерживается в конфигурации базы.');
+        }
+
+        if ($data['type'] === StockTransfer::TYPE) {
+            $data = $this->stockTransfer->apply($client, $profile->key(), $schema, $data, $entity);
+
+            return $client->create($entity, StockTransfer::payload($profile->key(), $data, $schema));
         }
 
         return $client->create($entity, $this->profiles->payload($profile, $client, $data, $schema[$entity], [

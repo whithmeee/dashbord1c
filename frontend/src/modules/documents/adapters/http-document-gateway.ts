@@ -1,6 +1,7 @@
 import { api, type ApiClient, type RequestOptions } from '../../../shared/api'
 import type { DocumentData, DocumentDraft } from '../domain/document-draft'
 import { cashRequest } from '../domain/document-cash'
+import { STOCK_TRANSFER, emptyTransfer, transferRequest } from '../domain/document-transfer'
 import { mapDocumentDraft, mapDocumentDrafts } from '../domain/document-draft-mapper'
 import type { NomenclatureOptions, NomenclatureSpec } from '../domain/nomenclature'
 import { mapNomenclatureOptions } from '../domain/nomenclature-mapper'
@@ -66,6 +67,7 @@ function toRequest(data: DocumentData): Record<string, unknown> {
     counterparty: toParty(data.counterparty),
     buyer: toParty(data.buyer),
     vat_total: data.vatTotal,
+    ...(data.type === STOCK_TRANSFER ? { transfer: transferRequest(data.transfer ?? emptyTransfer) } : {}),
     ...(data.cash ? { cash: cashRequest(data.cash) } : {}),
     ...(data.reconciliation?.side ? { reconciliation_side: data.reconciliation.side } : {}),
     contract: { chosen_key: data.contract.chosenKey },

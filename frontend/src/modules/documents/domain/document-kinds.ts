@@ -1,4 +1,5 @@
 import type { DocumentData, DocumentKind } from './document-draft'
+import { STOCK_TRANSFER } from './document-transfer'
 
 const purchaseKind: DocumentKind = {
   key: 'receipt',
@@ -18,6 +19,7 @@ const purchaseKind: DocumentKind = {
 
 const fallbackKinds: Readonly<Record<string, DocumentKind>> = {
   receipt: purchaseKind,
+  [STOCK_TRANSFER]: { ...purchaseKind, key: STOCK_TRANSFER, label: 'Перемещение товаров между складами', shortLabel: 'Перемещение', organizationLabel: 'Организация' },
   invoice: {
     ...purchaseKind,
     key: 'invoice',

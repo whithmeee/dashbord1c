@@ -68,6 +68,10 @@
   gap: 8px;
 }
 
+.document-editor-transfer-item {
+  grid-template-columns: minmax(160px, 2fr) repeat(2, minmax(90px, 1fr));
+}
+
 .document-editor-item-before {
   grid-template-columns: repeat(3, minmax(90px, 1fr));
 }

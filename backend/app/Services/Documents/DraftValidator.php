@@ -13,14 +13,17 @@ class DraftValidator
     {
         $issues = [];
 
-        if ($data['number'] === '') {
+        $kind ??= DocumentKinds::find($data['type']);
+        if ($data['number'] === '' && $kind->key !== StockTransfer::TYPE) {
             $issues[] = $this->error('number', 'Не найден номер документа. Впишите его вручную в поле «Номер».');
         }
         if ($data['date'] === '') {
             $issues[] = $this->error('date', 'Не найдена дата документа. Укажите её в поле «Дата».');
         }
 
-        $kind ??= DocumentKinds::find($data['type']);
+        if ($kind->key === StockTransfer::TYPE) {
+            return [...$issues, ...StockTransfer::issues($data), ...$this->items($data, $kind)];
+        }
 
         array_push(
             $issues,
@@ -178,6 +181,10 @@ class DraftValidator
 
     private function total(array $data, DocumentKind $kind): array
     {
+        if ($kind->key === StockTransfer::TYPE) {
+            return [];
+        }
+
         if ($data['total'] <= 0 && ! $kind->isCorrection()) {
             return [$this->error('total', 'Не найдена сумма документа. Впишите её вручную в поле «Сумма».')];
         }

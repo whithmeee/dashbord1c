@@ -16,6 +16,8 @@ import { DocumentAmountsFix } from './document-amounts-fix'
 import { DocumentLineTypeField } from './document-line-type-field'
 import { ReconciliationSideField } from './reconciliation-fields'
 import { Field, PartyFields, UnitField, WarehouseField } from './document-editor-fields'
+import { StockTransferFields } from './stock-transfer-fields'
+import { STOCK_TRANSFER } from '../domain/document-transfer'
 import { numeric } from '../domain/numeric-input'
 
 export function DocumentEditor({ data, disabled, profile, onSave }: {
@@ -29,6 +31,7 @@ export function DocumentEditor({ data, disabled, profile, onSave }: {
   useEffect(() => setValue(data), [data])
   const kind = kindOf(value)
   const act = value.reconciliation
+  const transfer = value.type === STOCK_TRANSFER
 
   function party(key: 'counterparty' | 'buyer', field: keyof Pick<DocumentParty, 'name' | 'inn' | 'kpp'>, next: string) {
     setValue((current) => ({ ...current, [key]: { ...current[key], [field]: next } }))
@@ -121,7 +124,7 @@ export function DocumentEditor({ data, disabled, profile, onSave }: {
       <div className="document-editor-grid">
         <Field label="Номер"><input value={value.number} onChange={(event) => setValue({ ...value, number: event.target.value })} /></Field>
         <Field label="Дата"><DatePicker ariaLabel="Дата документа" value={value.date} onValueChange={(date) => setValue({ ...value, date })} /></Field>
-        {!act && <Field label="Сумма"><input type="number" min="0" step="0.01" value={value.total} onChange={(event) => setValue({ ...value, total: numeric(event.target.value) })} /></Field>}
+        {!act && !transfer && <Field label="Сумма"><input type="number" min="0" step="0.01" value={value.total} onChange={(event) => setValue({ ...value, total: numeric(event.target.value) })} /></Field>}
         {kindOf(value).vatTotal && (
           <Field label="Сумма НДС"><input type="number" min="0" step="0.01" value={value.vatTotal} onChange={(event) => setValue({ ...value, vatTotal: numeric(event.target.value) })} /></Field>
         )}
@@ -129,15 +132,16 @@ export function DocumentEditor({ data, disabled, profile, onSave }: {
       {act && <ReconciliationSideField act={act} onChange={(side) => setValue({ ...value, reconciliation: { ...act, side } })} />}
       <CashOrderFields type={value.type} cash={value.cash} onChange={(cash) => setValue((current) => ({ ...current, cash }))} />
       {kindOf(value).requiresBasis && <BaseDocumentFields base={value.baseDocument} onChange={baseDocument} onChoose={chooseBaseDocument} />}
-      <PartyFields title={kindOf(value).counterpartyLabel} party={value.counterparty} onChange={(field, next) => party('counterparty', field, next)} onChoose={(chosen) => chooseParty('counterparty', chosen)} />
+      {!transfer && <PartyFields title={kind.counterpartyLabel} party={value.counterparty} onChange={(field, next) => party('counterparty', field, next)} onChoose={(chosen) => chooseParty('counterparty', chosen)} />}
       <PartyFields title={kindOf(value).organizationLabel} party={value.buyer} onChange={(field, next) => party('buyer', field, next)} onChoose={(chosen) => chooseParty('buyer', chosen)} />
-      {needsRecordChoice(value.contract) && (
+      {transfer && <StockTransferFields data={value} onChange={(transfer) => setValue((current) => ({ ...current, transfer }))} />}
+      {!transfer && needsRecordChoice(value.contract) && (
         <section className="document-editor-party">
           <h3>Договор</h3>
           <CandidatePicker options={recordOptions(value.contract)} value={value.contract.chosenKey} ariaLabel="Выбрать договор" hint="Подтвердите нужный договор. Если он относится к другой карточке, контрагент в черновике обновится." onChoose={chooseContract} />
         </section>
       )}
-      {value.warehouseMode === 'header' && (
+      {!transfer && value.warehouseMode === 'header' && (
         <WarehouseField
           label={kind.mixedItems ? 'Склад для товаров' : 'Склад для всех позиций'}
           value={value.warehouseKey ?? NO_WAREHOUSE}
@@ -151,14 +155,14 @@ export function DocumentEditor({ data, disabled, profile, onSave }: {
           {value.items.map((entry, index) => (
             <div className="document-editor-item-block" key={`${index}-${entry.name}`}>
               {kind.mixedItems && <DocumentLineTypeField index={index} value={entry.lineType} onChange={(next) => changeLineType(index, next)} />}
-              <div className={value.warehouseMode === 'items' && (!kind.mixedItems || entry.lineType === 'goods')
+              <div className={transfer ? 'document-editor-item document-editor-transfer-item' : value.warehouseMode === 'items' && (!kind.mixedItems || entry.lineType === 'goods')
                 ? 'document-editor-item document-editor-item-with-warehouse'
                 : 'document-editor-item'}>
                 <Field label={`Позиция ${index + 1}`}><input value={entry.name} onChange={(event) => item(index, 'name', event.target.value)} /></Field>
                 {value.unitMode !== 'none' && (!kind.mixedItems || entry.lineType === 'goods') && (
                   <UnitField item={entry} index={index} editable={value.unitMode === 'edit'} options={unitOptions(choicesOf(entry, value.units))} onChange={(next) => unit(index, next)} />
                 )}
-                {value.warehouseMode === 'items' && (!kind.mixedItems || entry.lineType === 'goods') && (
+                {!transfer && value.warehouseMode === 'items' && (!kind.mixedItems || entry.lineType === 'goods') && (
                   <WarehouseField
                     label={`Склад, позиция ${index + 1}`}
                     value={entry.warehouseKey ?? NO_WAREHOUSE}
@@ -167,8 +171,10 @@ export function DocumentEditor({ data, disabled, profile, onSave }: {
                   />
                 )}
                 <Field label="Количество"><input type="number" min="0" step="0.0001" value={entry.quantity} onChange={(event) => item(index, 'quantity', event.target.value)} /></Field>
-                <Field label="Цена"><input type="number" min="0" step="0.01" value={entry.price} onChange={(event) => item(index, 'price', event.target.value)} /></Field>
-                <Field label="Сумма"><input type="number" min="0" step="0.01" value={entry.amount} onChange={(event) => item(index, 'amount', event.target.value)} /></Field>
+                {!transfer && <>
+                  <Field label="Цена"><input type="number" min="0" step="0.01" value={entry.price} onChange={(event) => item(index, 'price', event.target.value)} /></Field>
+                  <Field label="Сумма"><input type="number" min="0" step="0.01" value={entry.amount} onChange={(event) => item(index, 'amount', event.target.value)} /></Field>
+                </>}
                 {profile === 'unf' && kindOf(value).correction && (
                   <Field label="Ставка НДС после изменения">
                     <input maxLength={20} value={entry.vatRate} onChange={(event) => item(index, 'vatRate', event.target.value)} />
@@ -183,7 +189,7 @@ export function DocumentEditor({ data, disabled, profile, onSave }: {
           ))}
         </section>
       )}
-      {kindOf(value).hasItems && !kindOf(value).correction && value.items.length > 0 && amountsDifference(value.items, value.total) !== 0 && (
+      {!transfer && kind.hasItems && !kind.correction && value.items.length > 0 && amountsDifference(value.items, value.total) !== 0 && (
         <DocumentAmountsFix items={value.items} total={value.total} onAddVat={raiseWithVat} onMatchTotal={matchTotalToItems} />
       )}
       <button className="cabinet-button" type="submit" disabled={disabled}>Сохранить и проверить</button>

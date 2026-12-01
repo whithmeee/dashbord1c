@@ -13,6 +13,7 @@ final class XmlDocumentForm
             preg_match('/приходн.*кассов|поступлениевкассу|пко|ко[- ]?1\b|cash_receipt/u', $label) === 1 => 'pko',
             preg_match('/расходн.*кассов|расходизкассы|рко|ко[- ]?2\b|cash_expense/u', $label) === 1 => 'rko',
             preg_match('/корректиров|\bукд\b|^correction_/u', $label) === 1 => 'ukd',
+            preg_match('/перемещени[ея]\s*(?:товар|запас|материал|между\s+складами)|внутренн\S*\s+перемещени|торг[ -]?13|^stock_transfer$/u', $label) === 1 => 'stock_transfer',
             preg_match('/возврат|^return_/u', $label) === 1 => 'return',
             preg_match('/универсальн.*передаточ|\bупд\b|^upd$/u', $label) === 1 => 'upd',
             preg_match('/сч[её]т[\s-]*фактур|^factura/u', $label) === 1 => 'factura',

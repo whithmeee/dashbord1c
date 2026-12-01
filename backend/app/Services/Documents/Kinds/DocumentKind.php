@@ -2,6 +2,8 @@
 
 namespace App\Services\Documents\Kinds;
 
+use App\Services\Documents\StockTransfer;
+
 final class DocumentKind
 {
     public const PURCHASE = 'purchase';
@@ -86,7 +88,7 @@ final class DocumentKind
 
     public function comparesTotal(): bool
     {
-        return $this->hasItems() && ! $this->isCorrection();
+        return $this->hasItems() && $this->key !== StockTransfer::TYPE && ! $this->isCorrection();
     }
 
     public function asItemizedInvoice(): self

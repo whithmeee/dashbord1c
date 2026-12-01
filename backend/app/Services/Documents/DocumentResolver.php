@@ -16,14 +16,24 @@ class DocumentResolver
 
     public function resolve(OneCClient $client, array $data): array
     {
-        $data['counterparty'] = $this->parties->counterparty($client, $data['counterparty']);
-        $data['buyer'] = $this->parties->organization($client, $data['buyer'], $data['type'] === 'reconciliation' || CashOrder::tryFrom($data['type']) !== null);
+        $transfer = $data['type'] === StockTransfer::TYPE;
+        if (! $transfer) {
+            $data['counterparty'] = $this->parties->counterparty($client, $data['counterparty']);
+        }
+        $data['buyer'] = $this->parties->organization($client, $data['buyer'],
+            $data['type'] === 'reconciliation' || CashOrder::tryFrom($data['type']) !== null
+            || ($transfer && ($data['buyer']['inn'] !== '' || $data['buyer']['name'] !== '')),
+        );
         if ($data['type'] === 'reconciliation') {
             $data['contract'] += ['ref_key' => null, 'match' => 'missing'];
 
             return $data;
         }
-        $data = $this->contracts->resolve($client, $data);
+        if (! $transfer) {
+            $data = $this->contracts->resolve($client, $data);
+        } else {
+            $data['contract'] += ['ref_key' => null, 'match' => 'missing'];
+        }
         $found = [];
 
         foreach ($data['items'] as $index => $item) {

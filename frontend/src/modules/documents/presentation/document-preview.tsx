@@ -1,8 +1,11 @@
 import type { ContractMatch, DocumentData, DocumentParty } from '../domain/document-draft'
 import { kindOf } from '../domain/document-kinds'
+import { STOCK_TRANSFER } from '../domain/document-transfer'
 import { formatDocumentAmount, formatDocumentDate } from './document-status'
 import { ReconciliationPreview } from './reconciliation-fields'
 import './document-preview.css'
+
+const stockQuantity = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 4 })
 
 const matchLabels: Record<ContractMatch, string> = {
   found: 'Найден в 1С',
@@ -15,7 +18,8 @@ const matchLabels: Record<ContractMatch, string> = {
 
 export function DocumentPreview({ data }: { data: DocumentData }) {
   const kind = kindOf(data)
-  const rowClass = data.warehouseMode === 'none'
+  const transfer = data.type === STOCK_TRANSFER
+  const rowClass = transfer ? 'document-preview-row document-preview-transfer-row' : data.warehouseMode === 'none'
     ? 'document-preview-row'
     : 'document-preview-row document-preview-row-with-warehouse'
 
@@ -26,10 +30,16 @@ export function DocumentPreview({ data }: { data: DocumentData }) {
         <h3>№ {data.number || '—'} от {formatDocumentDate(data.date)}</h3>
       </header>
       <div className="document-preview-parties">
-        <Party title={kind.counterpartyLabel} party={data.counterparty} />
+        {!transfer && <Party title={kind.counterpartyLabel} party={data.counterparty} />}
         <Party title={kind.organizationLabel} party={data.buyer} />
       </div>
-      {!data.reconciliation && <p className="document-preview-contract">
+      {transfer && (
+        <div className="document-preview-parties">
+          <section><span>Склад-отправитель</span><strong>{data.transfer?.sourceName || '—'}</strong></section>
+          <section><span>Склад-получатель</span><strong>{data.transfer?.destinationName || '—'}</strong></section>
+        </div>
+      )}
+      {!transfer && !data.reconciliation && <p className="document-preview-contract">
         Договор контрагента: {data.contract.number && `№ ${data.contract.number} `}
         {data.contract.date && `от ${formatDocumentDate(data.contract.date)} `}
         {data.contract.catalogName && `· В 1С: «${data.contract.catalogName}» `}<MatchBadge match={data.contract.match} />
@@ -50,8 +60,8 @@ export function DocumentPreview({ data }: { data: DocumentData }) {
       {kind.hasItems && (
         <div className="document-preview-table" role="table" aria-label="Позиции документа">
           <div className={`${rowClass} document-preview-head`} role="row">
-            <span>№</span><span>Наименование</span><span>Кол-во</span><span>Цена</span><span>Сумма</span><span>НДС</span><span>В 1С</span>
-            {data.warehouseMode !== 'none' && <span>Склад</span>}
+            <span>№</span><span>Наименование</span><span>Кол-во</span>{transfer ? <span>Ед.</span> : <><span>Цена</span><span>Сумма</span><span>НДС</span></>}<span>В 1С</span>
+            {!transfer && data.warehouseMode !== 'none' && <span>Склад</span>}
           </div>
           {data.items.map((item, index) => (
             <div className={rowClass} role="row" key={`${index}-${item.name}`}>
@@ -60,17 +70,19 @@ export function DocumentPreview({ data }: { data: DocumentData }) {
                 {item.name || '—'}
                 {kind.mixedItems && <small> · {item.lineType === 'goods' ? 'Товар' : item.lineType === 'services' ? 'Услуга' : 'Тип не указан'}</small>}
               </strong>
-              <span>{formatDocumentAmount(item.quantity)}</span>
-              <span>{formatDocumentAmount(item.price)}</span>
-              <span>{formatDocumentAmount(item.amount)}</span>
-              <span>{item.vatRate || '—'}</span>
+              <span>{transfer ? stockQuantity.format(item.quantity) : formatDocumentAmount(item.quantity)}</span>
+              {transfer ? <span>{item.unitName || item.unit || '—'}</span> : <>
+                <span>{formatDocumentAmount(item.price)}</span>
+                <span>{formatDocumentAmount(item.amount)}</span>
+                <span>{item.vatRate || '—'}</span>
+              </>}
               <MatchBadge match={item.match} />
-              {data.warehouseMode !== 'none' && <span>{kind.mixedItems && item.lineType !== 'goods' ? '—' : (data.warehouseMode === 'header' ? data.warehouseName : item.warehouseName) ?? '—'}</span>}
+              {!transfer && data.warehouseMode !== 'none' && <span>{kind.mixedItems && item.lineType !== 'goods' ? '—' : (data.warehouseMode === 'header' ? data.warehouseName : item.warehouseName) ?? '—'}</span>}
             </div>
           ))}
         </div>
       )}
-      {data.reconciliation ? <ReconciliationPreview act={data.reconciliation} /> : <footer>
+      {data.reconciliation ? <ReconciliationPreview act={data.reconciliation} /> : !transfer && <footer>
         <span>Итого с НДС</span>
         <strong>{formatDocumentAmount(data.total)} ₽</strong>
       </footer>}

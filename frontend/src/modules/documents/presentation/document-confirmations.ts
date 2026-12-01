@@ -1,6 +1,7 @@
 import type { ConfirmDetail } from '../../../shared/ui/confirm-dialog'
 import type { DocumentDraft } from '../domain/document-draft'
 import { kindOf } from '../domain/document-kinds'
+import { STOCK_TRANSFER } from '../domain/document-transfer'
 import { formatDocumentAmount, formatDocumentDate } from './document-status'
 
 export type ConfirmableAction = 'write' | 'retry' | 'remove'
@@ -41,16 +42,20 @@ export function confirmationFor(action: ConfirmableAction, document: DocumentDra
 function writeConfirmation(document: DocumentDraft): DocumentConfirmation {
   const { data } = document
   const kind = kindOf(data)
+  const transfer = data.type === STOCK_TRANSFER
   const warnings = document.issues.filter((issue) => issue.level === 'warning').length
   const details: ConfirmDetail[] = [
     { label: 'Вид', value: kind.label },
     { label: 'Документ', value: `№ ${data.number || '—'} от ${formatDocumentDate(data.date)}` },
-    { label: kind.counterpartyLabel, value: data.counterparty.catalogName ?? data.counterparty.name },
+    ...(!transfer ? [{ label: kind.counterpartyLabel, value: data.counterparty.catalogName ?? data.counterparty.name }] : []),
     { label: kind.organizationLabel, value: data.buyer.catalogName ?? data.buyer.name },
     ...(kind.requiresBasis ? [{ label: 'Исходный документ', value: `№ ${data.baseDocument.number || '—'} от ${formatDocumentDate(data.baseDocument.date)}` }] : []),
-    data.reconciliation
+    ...(transfer ? [
+      { label: 'Склад-отправитель', value: data.transfer?.sourceName || '—' },
+      { label: 'Склад-получатель', value: data.transfer?.destinationName || '—' },
+    ] : [data.reconciliation
       ? { label: 'Период сверки', value: `${formatDocumentDate(data.reconciliation.from)} — ${formatDocumentDate(data.reconciliation.to)}` }
-      : { label: 'Сумма', value: `${formatDocumentAmount(data.total)} ₽` },
+      : { label: 'Сумма', value: `${formatDocumentAmount(data.total)} ₽` }]),
     ...(warnings > 0 ? [{ label: 'Предупреждения', value: `${warnings}, проверьте их` }] : []),
   ]
 

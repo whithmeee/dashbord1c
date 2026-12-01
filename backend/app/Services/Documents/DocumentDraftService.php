@@ -2,6 +2,7 @@
 
 namespace App\Services\Documents;
 
+use App\Exceptions\DocumentException;
 use App\Exceptions\OneCException;
 use App\Models\DocumentDraft;
 use App\Services\Documents\Kinds\DocumentKinds;
@@ -28,6 +29,7 @@ class DocumentDraftService
         private readonly ItemUnits $units,
         private readonly DocumentWarehouses $warehouses,
         private readonly DocumentCashOrders $cashOrders,
+        private readonly StockTransfer $stockTransfer,
         private readonly DocumentDraftWriter $writer,
     ) {}
 
@@ -76,6 +78,9 @@ class DocumentDraftService
     {
         $draft->assertEditable();
         $client = new OneCClient($draft->integration);
+        if ($draft->data['type'] === StockTransfer::TYPE) {
+            throw new DocumentException('Для перемещения контрагент не нужен.');
+        }
         $this->counterparties->create($client, $draft->data['counterparty']);
 
         return $this->fill($draft, $client, $draft->data);
@@ -86,6 +91,9 @@ class DocumentDraftService
         $draft->assertEditable();
         $client = new OneCClient($draft->integration);
         $data = $draft->data;
+        if ($data['type'] === StockTransfer::TYPE) {
+            throw new DocumentException('Для перемещения договор не нужен.');
+        }
         $this->cashOrders->assertCurrentConnection($client, $data);
         $data['contract'] = $this->contractReference->read($draft->source_text, $data['contract'] ?? [], $draft->file_name);
         $this->contracts->create($client, $data, DocumentKinds::find($data['type'], $draft->profile));
@@ -125,9 +133,11 @@ class DocumentDraftService
         $entity = $this->profiles->entity($profile, $resolved['type'], $schema);
         $resolved = $this->basis->apply($client, $resolved, $kind, $profile, $schema);
         $resolved = $this->units->apply($client, $resolved, $entity, $kind);
-        $resolved = $this->cashOrders->apply($client, $this->warehouses->apply($client, $resolved, $entity), $entity);
+        $resolved = $kind->key === StockTransfer::TYPE
+            ? $this->stockTransfer->apply($client, $profile->key(), $schema, $resolved, $entity)
+            : $this->cashOrders->apply($client, $this->warehouses->apply($client, $resolved, $entity), $entity);
         $issues = $this->validator->validate($resolved, $kind);
-        if ($entity === null && ($draft->profile === 'unf' || $kind->isMixed() || $kind->key === 'reconciliation' || CashOrder::tryFrom($resolved['type']) !== null)) {
+        if ($entity === null && ($draft->profile === 'unf' || $kind->isMixed() || in_array($kind->key, ['reconciliation', StockTransfer::TYPE], true) || CashOrder::tryFrom($resolved['type']) !== null)) {
             $issues[] = ['level' => 'error', 'field' => 'type', 'message' => 'Этот тип документа недоступен для записи в подключённую конфигурацию 1С.'];
         }
 

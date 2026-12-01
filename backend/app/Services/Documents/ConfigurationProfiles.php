@@ -15,7 +15,11 @@ class ConfigurationProfiles
 
     public function entity(ConfigurationProfile $profile, string $type, array $schema): ?string
     {
-        return $type === 'reconciliation' ? $this->reconciliation->entity($profile->key(), $schema) : $profile->entity($type, $schema);
+        return match ($type) {
+            'reconciliation' => $this->reconciliation->entity($profile->key(), $schema),
+            StockTransfer::TYPE => StockTransfer::entity($profile->key(), $schema),
+            default => $profile->entity($type, $schema),
+        };
     }
 
     public function payload(ConfigurationProfile $profile, OneCClient $client, array $data, array $fields, array $refs): array

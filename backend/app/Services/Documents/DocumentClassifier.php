@@ -11,6 +11,7 @@ class DocumentClassifier
     private const HEAD_LENGTH = 400;
 
     private const FORM_PATTERNS = [
+        StockTransfer::TYPE => '/перемещени[ея]\s+(?:товар\S*|запас\S*|материал\S*|между\s+складами)|перемещени[ея]\s+внутри|внутренн\S*\s+перемещени|перемещение(?:товаров|запасов)|торг[ -]?13/iu',
         'pko' => '/приходн\S*\s+кассов\S*\s+ордер|\bКО\s*[-–—]\s*1\b|\bПКО\b/iu',
         'rko' => '/расходн\S*\s+кассов\S*\s+ордер|\bКО\s*[-–—]\s*2\b|\bРКО\b/iu',
         'ukd' => '/универсальн\S*\s+корректировочн\S*|корректировочн\S*\s+сч[её]т|\bУКД\b/iu',
@@ -37,7 +38,16 @@ class DocumentClassifier
 
         $seller = (array) ($raw['seller'] ?? []);
         $buyer = (array) ($raw['buyer'] ?? []);
-        $form = $this->form($xml ? '' : $text, (string) ($raw['form'] ?? ''));
+        $hint = (string) ($raw['form'] ?? '');
+        $form = $hint === StockTransfer::TYPE ? $hint : $this->form($xml ? '' : $text, $hint);
+        if ($form === StockTransfer::TYPE) {
+            return [
+                ...$raw,
+                'type' => StockTransfer::TYPE,
+                'buyer' => $raw['organization'] ?? $seller,
+                'counterparty' => [],
+            ];
+        }
         if (in_array($form, ['pko', 'rko'], true)) {
             return [
                 ...$raw,

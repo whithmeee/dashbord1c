@@ -36,7 +36,11 @@ final class XmlDocumentExtractor
         $raw = $this->fns->extract($document);
         if ($raw === null) {
             $form = $this->form($root, $document, $identifier, $label);
-            $raw = $root->localName === 'КоммерческаяИнформация' ? $this->commerce->extract($document, $form) : null;
+            $raw = match (true) {
+                $form === 'stock_transfer' => StockTransferXml::extract($document),
+                $root->localName === 'КоммерческаяИнформация' => $this->commerce->extract($document, $form),
+                default => null,
+            };
             if ($raw === null) {
                 $this->removeSignatures($document);
                 $text = $tree->saveXML($document) ?: '';

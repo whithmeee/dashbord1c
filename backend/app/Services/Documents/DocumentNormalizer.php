@@ -2,6 +2,7 @@
 
 namespace App\Services\Documents;
 
+use App\Exceptions\DocumentException;
 use App\Services\Documents\Kinds\DocumentKinds;
 use Carbon\CarbonImmutable;
 use Throwable;
@@ -11,7 +12,11 @@ class DocumentNormalizer
     public function normalize(array $raw): array
     {
         $type = (string) ($raw['type'] ?? '');
+        if ($type === StockTransfer::TYPE && count((array) ($raw['items'] ?? [])) > 50) {
+            throw new DocumentException('В перемещении больше 50 позиций. Загрузите позиции отдельными документами.');
+        }
         $cash = CashOrder::tryFrom($type) === null ? [] : ['cash' => $this->cash($raw['cash'] ?? null)];
+        $transfer = $type === StockTransfer::TYPE ? ['transfer' => $this->transfer($raw['transfer'] ?? null)] : [];
 
         return [
             'type' => DocumentKinds::has($type) ? $type : DocumentKinds::DEFAULT,
@@ -25,7 +30,19 @@ class DocumentNormalizer
             'total' => $this->number($raw['total'] ?? null),
             'vat_total' => $this->number($raw['vat_total'] ?? null),
             'warehouse_key' => $this->key($raw['warehouse_key'] ?? null),
-        ] + $cash + ($type === 'reconciliation' ? array_intersect_key($raw, ['reconciliation' => true]) : []);
+        ] + $cash + $transfer + ($type === 'reconciliation' ? array_intersect_key($raw, ['reconciliation' => true]) : []);
+    }
+
+    private function transfer(mixed $value): array
+    {
+        $value = is_array($value) ? $value : [];
+
+        return [
+            'source_key' => $this->key($value['source_key'] ?? null),
+            'destination_key' => $this->key($value['destination_key'] ?? null),
+            'source_name' => mb_substr($this->text($value['source_name'] ?? null), 0, 255),
+            'destination_name' => mb_substr($this->text($value['destination_name'] ?? null), 0, 255),
+        ];
     }
 
     private function cash(mixed $value): array

@@ -2,6 +2,7 @@
 
 namespace App\Services\Documents\Kinds;
 
+use App\Services\Documents\StockTransfer;
 use App\Services\OneCConfiguration;
 
 final class DocumentKinds
@@ -43,6 +44,7 @@ final class DocumentKinds
     private static function build(): array
     {
         $kinds = [
+            new DocumentKind(StockTransfer::TYPE, 'Перемещение товаров между складами', 'Перемещение', DocumentKind::PURCHASE, 'Товары', '', 'Организация', true, true, false),
             new DocumentKind('reconciliation', 'Акт сверки взаиморасчётов', 'Акт сверки', DocumentKind::PURCHASE, null, 'Контрагент', 'Организация', false, false, false),
             new DocumentKind('cash_receipt', 'Приходный кассовый ордер', 'ПКО', DocumentKind::SALE, null, 'Принято от', 'Организация', false, false, false, vatTotal: true),
             new DocumentKind('cash_expense', 'Расходный кассовый ордер', 'РКО', DocumentKind::PURCHASE, null, 'Получатель', 'Организация', false, false, false, vatTotal: true),

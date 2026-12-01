@@ -9,6 +9,7 @@ import type { NomenclatureOptions, NomenclatureSpec } from '../domain/nomenclatu
 import { canCreateCounterparty } from '../domain/counterparty-rules'
 import { canCreateContract } from '../domain/contract-rules'
 import { kindOf } from '../domain/document-kinds'
+import { STOCK_TRANSFER } from '../domain/document-transfer'
 import { ContractDialog } from './contract-dialog'
 import { CounterpartyDialog } from './counterparty-dialog'
 import { confirmationFor, type ConfirmableAction } from './document-confirmations'
@@ -37,6 +38,7 @@ export function DocumentDraftDialog({ document, pending, onClose, onUpdate, onRe
   const [asked, setAsked] = useState<{ readonly id: number; readonly action: ConfirmableAction }>()
   const busy = document !== undefined && pending?.id === document.id
   const missingIndexes = document?.data.items.flatMap((item, index) => item.match === 'missing' && item.name !== '' ? [index] : []) ?? []
+  const transfer = document?.data.type === STOCK_TRANSFER
   const missingItems = missingIndexes.length
   const status = document ? documentStatus(document) : undefined
 
@@ -96,10 +98,10 @@ export function DocumentDraftDialog({ document, pending, onClose, onUpdate, onRe
             </>
           )}
           <DialogFooter>
-            {document.status === 'draft' && canCreateCounterparty(document.data.counterparty) && (
+            {document.status === 'draft' && !transfer && canCreateCounterparty(document.data.counterparty) && (
               <button className="cabinet-button" type="button" disabled={busy} onClick={() => setCreatingCounterparty(true)}><UserPlus size={16} />Создать контрагента</button>
             )}
-            {document.status === 'draft' && canCreateContract(document.data) && (
+            {document.status === 'draft' && !transfer && canCreateContract(document.data) && (
               <button className="cabinet-button" type="button" disabled={busy} onClick={() => setCreatingContract(true)}><FilePlus2 size={16} />Создать договор</button>
             )}
             {document.status === 'draft' && missingItems > 0 && (
