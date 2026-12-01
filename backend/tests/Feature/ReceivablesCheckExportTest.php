@@ -26,6 +26,7 @@ class ReceivablesCheckExportTest extends TestCase
             'paid' => 200.25,
             'outstanding' => 400.25,
             'message' => 'Оплачено частично',
+            'settlement' => ['debt' => 400.25, 'advance' => 300.25, 'due' => 100, 'as_of' => '2026-11-30'],
         ], range(1, 201));
         $issues[] = ['check' => 'unpaid', 'counterparty' => 'Из другой проверки'] + $issues[0];
         Cache::put($integration->onecCacheKey('receivables:v4:2026-11'), ['issues' => $issues, 'basis' => 'settlements']);
@@ -46,6 +47,10 @@ class ReceivablesCheckExportTest extends TestCase
             $this->assertSame('Начислено', $sheet->getCell('B1')->getValue());
             $this->assertSame('Покупатель 201', $sheet->getCell('A202')->getValue());
             $this->assertSame(400.25, $sheet->getCell('D202')->getValue());
+            $this->assertSame('Незачтённый аванс', $sheet->getCell('G1')->getValue());
+            $this->assertSame(300.25, $sheet->getCell('G202')->getValue());
+            $this->assertSame(100.0, $sheet->getCell('H202')->getValue());
+            $this->assertSame('2026-11-30', $sheet->getCell('I202')->getValue());
         } finally {
             @unlink($path);
         }

@@ -1,5 +1,6 @@
 import type { BuyerSettlement } from '../domain/receivables-debt'
 import { formatDate } from './receivables-format'
+import './receivables-settlement.css'
 
 const currency = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', minimumFractionDigits: 2 })
 
