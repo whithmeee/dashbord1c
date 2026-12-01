@@ -102,14 +102,24 @@ class AutomationRunner
                 'counterparty_key' => $match['counterparty_key'],
             ]);
 
+            $documentIds = $match['document_ids'] ?? null;
+            unset($match['document_ids']);
+
             if ($task->exists && $task->completed && $task->matching) {
-                continue;
+                if ($documentIds === null || $task->documents()->sync($documentIds)['attached'] === []) {
+                    continue;
+                }
+
+                $documentIds = null;
             }
 
             $created += (int) (! $task->exists || $task->completed);
             $task->completed = false;
             $task->matching = true;
             $task->fill($match)->save();
+            if ($documentIds !== null) {
+                $task->documents()->sync($documentIds);
+            }
         }
 
         return $created;

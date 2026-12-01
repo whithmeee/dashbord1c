@@ -21,6 +21,11 @@ const conditions: Partial<Record<AutomationSectionKind, { primary: string; alter
     alternate: 'Разобрать дубли контрагентов',
     kind: 'data_quality_duplicates',
   },
+  documents: {
+    primary: 'Первичка ждёт проверки или не записалась в 1С',
+    alternate: 'Загружен возможный дубль',
+    kind: 'documents_duplicates',
+  },
 }
 
 export function AutomationRuleForm({ integrations, employees, kind = 'receivables', disabled, onCreate }: Props) {

@@ -17,6 +17,23 @@ it('offers the owner a trial run when the company has no employees', () => {
   expect(html).toMatch(/<button type="submit"[^>]*>Сохранить и проверить<\/button>/)
 })
 
+it('offers duplicate detection in the documents section with the existing assignment controls', () => {
+  const html = renderToStaticMarkup(
+    <AutomationRuleForm
+      kind="documents"
+      integrations={[{ id: 1, name: 'База 1С' }]}
+      employees={[{ id: 2, name: 'Бухгалтер' }]}
+      disabled={false}
+      onCreate={() => undefined}
+    />,
+  )
+
+  expect(html).toContain('<option value="alternate">Загружен возможный дубль</option>')
+  expect(html).toContain('<option value="owner" selected="">Назначить себе</option>')
+  expect(html).toContain('<option value="2">Бухгалтер</option>')
+  expect(html).not.toContain('name="amount"')
+})
+
 it('keeps schedule controls in a separate labelled group from the rule conditions', () => {
   const view = create(
     <AutomationRuleForm

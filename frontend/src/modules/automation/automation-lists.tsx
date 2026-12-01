@@ -91,6 +91,8 @@ function ruleCondition(rule: AutomationRule): string {
       return 'Дубли контрагентов по ИНН и КПП'
     case 'documents':
       return 'Черновик ждёт проверки больше рабочего дня или при записи в 1С возникла ошибка'
+    case 'documents_duplicates':
+      return 'Загружен возможный дубль'
     case 'month_close':
       return 'Критичные пункты за два рабочих дня до закрытия · закрытие ' + rule.closing_day + ' числа'
     case 'unf_orders':

@@ -89,7 +89,8 @@ class AutomationController extends Controller
                 AutomationRule::UNPAID => 'Для этой базы недоступна проверка погашений.',
                 AutomationRule::UNF_ORDERS => 'Для этой базы недоступна проверка заказов и накладных УНФ.',
                 AutomationRule::MONTH_CLOSE => 'Публикация 1С не содержит данных для проверки закрытия месяца.',
-                AutomationRule::DOCUMENTS => 'Не удалось проверить черновики документов.' ,
+                AutomationRule::DOCUMENTS => 'Не удалось проверить черновики документов.',
+                AutomationRule::DUPLICATE_DOCUMENTS => 'Не удалось проверить возможные дубли документов.',
             };
 
             return response()->json(['message' => $message], 422);

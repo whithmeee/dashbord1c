@@ -22,17 +22,20 @@ class AutomationRule extends Model
 
     public const DOCUMENTS = 'documents';
 
+    public const DUPLICATE_DOCUMENTS = 'documents_duplicates';
+
     public const MONTH_CLOSE = 'month_close';
 
     public const SECTIONS = [self::RECEIVABLES, self::DATA_QUALITY, self::UNF_ORDERS, self::DOCUMENTS, self::MONTH_CLOSE];
 
-    public const KINDS = [...self::SECTIONS, self::UNPAID, self::DUPLICATE_COUNTERPARTIES];
+    public const KINDS = [...self::SECTIONS, self::UNPAID, self::DUPLICATE_COUNTERPARTIES, self::DUPLICATE_DOCUMENTS];
 
     public static function kindsIn(string $section): array
     {
         return match ($section) {
             self::RECEIVABLES => [self::RECEIVABLES, self::UNPAID],
             self::DATA_QUALITY => [self::DATA_QUALITY, self::DUPLICATE_COUNTERPARTIES],
+            self::DOCUMENTS => [self::DOCUMENTS, self::DUPLICATE_DOCUMENTS],
             default => [$section],
         };
     }
@@ -40,7 +43,7 @@ class AutomationRule extends Model
     public static function canAssign(string $kind, Employee $employee): bool
     {
         $source = match ($kind) {
-            self::DOCUMENTS => 'documents',
+            self::DOCUMENTS, self::DUPLICATE_DOCUMENTS => 'documents',
             self::MONTH_CLOSE => 'month_close',
             default => 'automation',
         };

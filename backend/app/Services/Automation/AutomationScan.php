@@ -12,6 +12,7 @@ class AutomationScan
         private readonly UnpaidReceivablesAutomation $unpaid,
         private readonly UnfOrderAutomation $orders,
         private readonly DocumentReviewAutomation $documents,
+        private readonly DuplicateDocumentAutomation $duplicates,
         private readonly MonthCloseAutomation $closing,
     ) {}
 
@@ -24,6 +25,7 @@ class AutomationScan
             AutomationRule::UNPAID => $this->unpaid->scan($rule),
             AutomationRule::UNF_ORDERS => $this->orders->scan($rule),
             AutomationRule::DOCUMENTS => $this->documents->scan($rule),
+            AutomationRule::DUPLICATE_DOCUMENTS => $this->duplicates->scan($rule, $preview),
             AutomationRule::MONTH_CLOSE => $this->closing->scan($rule, $preview),
         };
     }

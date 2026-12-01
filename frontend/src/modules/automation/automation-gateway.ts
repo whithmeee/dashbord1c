@@ -3,7 +3,7 @@ import { api } from '../../shared/api'
 type Choice = { id: number; name: string }
 
 export type AutomationSectionKind = 'receivables' | 'data_quality' | 'unf_orders' | 'documents' | 'month_close'
-export type AutomationKind = AutomationSectionKind | 'receivables_unpaid' | 'data_quality_duplicates'
+export type AutomationKind = AutomationSectionKind | 'receivables_unpaid' | 'data_quality_duplicates' | 'documents_duplicates'
 
 export type RuleInput = {
   kind?: AutomationKind
