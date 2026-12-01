@@ -1,4 +1,4 @@
-import type { DebtDocument, DebtPage, DebtPosition, ReceivablesDebt, ReceivablesDebtDocuments } from './receivables-debt'
+import type { BuyerSettlement, DebtDocument, DebtPage, DebtPosition, ReceivablesDebt, ReceivablesDebtDocuments } from './receivables-debt'
 import type { MonthCloseCheckStatus } from '../../month-close/domain/month-close'
 import type { ReceivablesAging, ReceivablesBucket, ReceivablesCheck, ReceivablesDetails, ReceivablesIssue, ReceivablesSummary } from './receivables'
 
@@ -66,6 +66,7 @@ export function mapReceivablesDebt(value: unknown): ReceivablesDebt {
         outstanding: money(row.outstanding, 'debtPosition.outstanding'),
         reason: text(row.reason, 'debtPosition.reason'),
         openUrl: optionalText(row.open_url, 'debtPosition.openUrl'),
+        ...(row.settlement ? { settlement: mapSettlement(row.settlement) } : {}),
       }
     }),
     outstanding: money(source.outstanding, 'receivablesDebt.outstanding'),
@@ -122,8 +123,19 @@ function mapIssue(value: unknown, index: number): ReceivablesIssue {
     paid: money(source.paid, `${path}.paid`),
     outstanding: money(source.outstanding, `${path}.outstanding`),
     message: text(source.message, `${path}.message`),
+    ...(source.settlement ? { settlement: mapSettlement(source.settlement) } : {}),
     openUrl: optionalText(source.open_url, `${path}.open_url`),
     ...(source.buckets ? { buckets: mapBuckets(source.buckets, `${path}.buckets`) } : {}),
+  }
+}
+
+function mapSettlement(value: unknown): BuyerSettlement {
+  const source = record(value, 'settlement')
+  return {
+    debt: money(source.debt, 'settlement.debt'),
+    advance: money(source.advance, 'settlement.advance'),
+    due: money(source.due, 'settlement.due'),
+    asOf: text(source.as_of, 'settlement.asOf'),
   }
 }
 

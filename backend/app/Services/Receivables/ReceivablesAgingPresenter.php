@@ -67,6 +67,7 @@ class ReceivablesAgingPresenter
     public function debtors(array $positions, array $names): array
     {
         return array_map(fn (array $position): array => [
+            'counterparty_key' => $position['key'],
             'counterparty' => $names[$position['key']] ?? self::NO_NAME,
         ] + array_intersect_key($position, DebtAging::BUCKETS + ['total' => 0]), $positions);
     }

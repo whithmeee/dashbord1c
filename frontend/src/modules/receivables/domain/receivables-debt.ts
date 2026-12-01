@@ -1,3 +1,10 @@
+export type BuyerSettlement = {
+  readonly debt: number
+  readonly advance: number
+  readonly due: number
+  readonly asOf: string
+}
+
 export type DebtPosition = {
   key: string
   name: string
@@ -8,6 +15,7 @@ export type DebtPosition = {
   outstanding: number
   reason: string
   openUrl: string | null
+  settlement?: BuyerSettlement
 }
 
 export type DebtDocument = {
@@ -16,6 +24,7 @@ export type DebtDocument = {
   number: string
   amount: number
   openUrl: string | null
+  settlement?: BuyerSettlement
 }
 
 export type DebtPage<T> = {

@@ -1,3 +1,4 @@
+import type { BuyerSettlement } from './receivables-debt'
 import type { MonthCloseCheck } from '../../month-close/domain/month-close'
 
 export type ReceivablesCheck = MonthCloseCheck
@@ -41,6 +42,7 @@ export type ReceivablesIssue = {
   readonly outstanding: number
   readonly message: string
   readonly openUrl: string | null
+  readonly settlement?: BuyerSettlement
   readonly buckets?: Readonly<Record<string, number>>
 }
 

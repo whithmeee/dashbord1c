@@ -68,7 +68,11 @@ describe('receivables workspace', () => {
     const details = mapReceivablesDetails({
       ...receivablesDetailsResponse,
       total: 201,
-      items: [{ ...receivablesDetailsResponse.items[0], open_url: openUrl }],
+      items: [{
+        ...receivablesDetailsResponse.items[0],
+        open_url: openUrl,
+        settlement: { debt: 400.25, advance: 400.3, due: 0, as_of: '2026-10-31' },
+      }],
     })
     const html = renderToStaticMarkup(
       <ReceivablesWorkspace
@@ -91,5 +95,8 @@ describe('receivables workspace', () => {
     expect(html).toContain('Показано 1 из 201, в файл попадут все.')
     expect(html).toContain(`href="${openUrl}" target="_blank"`)
     expect(html).toContain('Открыть в 1С')
+    expect(html).toContain('Незачтённый аванс')
+    expect(html).toContain('К доплате после зачёта')
+    expect(html).toContain('Требуется зачёт аванса')
   })
 })

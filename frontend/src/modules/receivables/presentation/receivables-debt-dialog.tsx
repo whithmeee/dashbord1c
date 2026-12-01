@@ -5,6 +5,7 @@ import { Dialog, DialogContent } from '../../../shared/ui/dialog'
 import { receivablesDebtGateway } from '../adapters/http-receivables-gateway'
 import type { DebtPage, DebtPosition } from '../domain/receivables-debt'
 import { formatDate, formatMonth } from './receivables-format'
+import { ReceivablesSettlement } from './receivables-settlement'
 
 type DebtContext = { integrationId: number; month: string; snapshotId: string; settlements: boolean }
 type Load<T> = (signal: AbortSignal) => Promise<T>
@@ -95,6 +96,7 @@ function BuyerDebt({ context, buyer }: { context: DebtContext; buyer: DebtPositi
       <div className="receivables-debt-balance"><dt>Остаток задолженности</dt><dd>{money.format(buyer.outstanding)}</dd></div>
     </dl>
     <p>{buyer.reason}</p>
+    <ReceivablesSettlement settlement={buyer.settlement} />
     <h3>{settlements ? 'Движения за выбранный месяц' : 'Отгрузки и оплаты за выбранный месяц'}</h3>
     {!result && <p role="status">Загружаем движения…</p>}
     {result?.error !== undefined && <DebtError error={result.error} retry={retry} />}

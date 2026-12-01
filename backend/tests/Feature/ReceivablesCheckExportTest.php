@@ -28,7 +28,7 @@ class ReceivablesCheckExportTest extends TestCase
             'message' => 'Оплачено частично',
         ], range(1, 201));
         $issues[] = ['check' => 'unpaid', 'counterparty' => 'Из другой проверки'] + $issues[0];
-        Cache::put($integration->onecCacheKey('receivables:v3:2026-11'), ['issues' => $issues, 'basis' => 'settlements']);
+        Cache::put($integration->onecCacheKey('receivables:v4:2026-11'), ['issues' => $issues, 'basis' => 'settlements']);
 
         $query = "?integration_id={$integration->id}&month=2026-11";
         $this->getJson('/api/receivables/checks/partial'.$query)->assertOk()

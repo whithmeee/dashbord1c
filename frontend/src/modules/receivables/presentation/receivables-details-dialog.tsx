@@ -3,6 +3,7 @@ import { Dialog, DialogContent } from '../../../shared/ui/dialog'
 import type { ReceivablesDetailsState } from '../application/receivables-store'
 import type { ReceivablesBucket, ReceivablesIssue } from '../domain/receivables'
 import { formatMoney } from './receivables-format'
+import { ReceivablesSettlement } from './receivables-settlement'
 
 export function ReceivablesDetailsDialog({ state, title, fromSettlements, buckets, exportUrl, onClose }: {
   state: ReceivablesDetailsState
@@ -45,7 +46,7 @@ function CounterpartyDetail({ item, fromSettlements, buckets }: {
 }) {
   return (
     <article className="month-close-detail">
-      <div><strong>{item.counterparty}</strong><span>Долг: {formatMoney(item.outstanding)}</span></div>
+      <div><strong>{item.counterparty}</strong><span>{item.buckets ? 'Долг до учёта авансов' : 'По расчёту за месяц'}: {formatMoney(item.outstanding)}</span></div>
       <p>{item.message}</p>
       {item.buckets ? (
         <small>{buckets.filter((bucket) => (item.buckets?.[bucket.key] ?? 0) > 0).map((bucket) => `${bucket.label}: ${formatMoney(item.buckets?.[bucket.key] ?? 0)}`).join(' · ')}</small>
@@ -56,6 +57,7 @@ function CounterpartyDetail({ item, fromSettlements, buckets }: {
           {fromSettlements ? 'Погашено' : 'Оплачено'}: {formatMoney(item.paid)}
         </small>
       )}
+      <ReceivablesSettlement settlement={item.settlement} />
       {item.openUrl && (
         <a className="month-close-open-link" href={item.openUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} />Открыть в 1С</a>
       )}

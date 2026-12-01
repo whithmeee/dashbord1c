@@ -34,6 +34,13 @@ class UnfReceivablesAgingTest extends TestCase
             return match (true) {
                 str_contains($url, '$metadata') => Http::response($metadata),
                 str_contains($url, '/Turnovers(') => Http::response(['value' => []]),
+                str_contains($url, 'Организация,Контрагент,Договор,ТипРасчетов') => Http::response(['value' => [
+                    $this->balance('buyer', 'org', 'contract', 'Долг', 900),
+                    $this->balance('buyer', 'org', 'contract', 'Аванс', -901),
+                    $this->balance('prior-buyer', 'org', 'one', 'Долг', 30),
+                    $this->balance('prior-buyer', 'org', 'two', 'Аванс', -100),
+                    $this->balance('prior-buyer', 'other-org', 'one', 'Аванс', -100),
+                ]]),
                 str_contains($url, '/Balance(') => Http::response(['value' => [
                     ['Контрагент_Key' => 'buyer', 'Организация_Key' => 'org', 'СуммаРегBalance' => 170],
                     ['Контрагент_Key' => 'prior-buyer', 'Организация_Key' => 'org', 'СуммаРегBalance' => 30],
@@ -45,6 +52,14 @@ class UnfReceivablesAgingTest extends TestCase
                 default => Http::response('', 404),
             };
         });
+    }
+
+    private function balance(string $buyer, string $organization, string $contract, string $type, int $amount): array
+    {
+        return [
+            'Контрагент_Key' => $buyer, 'Организация_Key' => $organization,
+            'Договор_Key' => $contract, 'ТипРасчетов' => $type, 'СуммаРегBalance' => $amount,
+        ];
     }
 
     public function test_unf_ages_the_debt_from_the_settlements_register_including_the_opening_balance(): void
@@ -60,6 +75,11 @@ class UnfReceivablesAgingTest extends TestCase
             ->assertJsonPath('aging.debtors', 2)
             ->assertJsonPath('aging.buckets.0.amount', 300)
             ->assertJsonPath('aging.buckets.3.amount', 800);
+
+        $url = '/api/receivables/checks/long_overdue?integration_id='.$integration->id.'&month=2026-09';
+        $this->getJson($url)->assertOk()
+            ->assertJsonPath('items.0.settlement', ['debt' => 900, 'advance' => 901, 'due' => 0, 'as_of' => '2026-09-30'])
+            ->assertJsonPath('items.1.settlement', ['debt' => 30, 'advance' => 200, 'due' => 30, 'as_of' => '2026-09-30']);
     }
 
     public function test_automation_preview_reads_unf_debt_including_the_opening_balance(): void

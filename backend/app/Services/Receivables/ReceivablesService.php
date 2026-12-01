@@ -21,6 +21,7 @@ class ReceivablesService
         private readonly ReceivablesSpreadsheet $spreadsheet,
         private readonly OneCDocumentLink $links,
         private readonly UnfDebtDocuments $unfDocuments,
+        private readonly ReceivablesSettlements $settlements,
     ) {}
 
     public function summary(Integration $integration, string $month, bool $refresh): array
@@ -116,7 +117,7 @@ class ReceivablesService
 
     private function cacheKey(Integration $integration, string $month): string
     {
-        return $integration->onecCacheKey("receivables:v3:{$month}");
+        return $integration->onecCacheKey("receivables:v4:{$month}");
     }
 
     private function checkItems(array $snapshot, string $check): array
@@ -132,9 +133,10 @@ class ReceivablesService
             Cache::forget($key);
         }
 
-        return Cache::remember($key, self::CACHE_SECONDS, fn (): array => $this->inspector->inspect(
-            $integration,
-            CarbonImmutable::createFromFormat('!Y-m', $month),
-        ) + ['snapshot_id' => (string) Str::uuid()]);
+        return Cache::remember($key, self::CACHE_SECONDS, function () use ($integration, $month): array {
+            $snapshot = $this->inspector->inspect($integration, CarbonImmutable::createFromFormat('!Y-m', $month));
+
+            return $this->settlements->enrich($integration, $month, $snapshot) + ['snapshot_id' => (string) Str::uuid()];
+        });
     }
 }
