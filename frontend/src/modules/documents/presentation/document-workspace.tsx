@@ -5,6 +5,7 @@ import type { DocumentData, DocumentDraft } from '../domain/document-draft'
 import type { NomenclatureOptions, NomenclatureSpec } from '../domain/nomenclature'
 import type { DocumentOperation } from '../application/document-store'
 import { DocumentDraftDialog } from './document-draft-dialog'
+import { BankStatementImport } from './bank-statement-import'
 import { DocumentList } from './document-list'
 import { DocumentProcessingDialog } from './document-processing-dialog'
 import { isDocumentProcessed } from '../domain/document-processing'
@@ -50,6 +51,7 @@ export function DocumentWorkspace({ initialDocumentId, documents, integrations, 
           <button className="cabinet-button cabinet-button-primary" type="button" disabled={uploading} onClick={() => input.current?.click()}>
             {uploading ? <LoaderCircle className="documents-spinner" size={17} /> : <FilePlus2 size={17} />}{uploading ? 'Загружаем…' : 'Загрузить документ'}
           </button>
+          <BankStatementImport key={integrationId} integration={integrationId} />
         </div>
       </header>
       {uploading && <DocumentUploadProgress />}

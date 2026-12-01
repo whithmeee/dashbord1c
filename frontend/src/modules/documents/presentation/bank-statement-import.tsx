@@ -1,0 +1,128 @@
+import { useState, type FormEvent } from 'react'
+import { Landmark } from 'lucide-react'
+import { ApiError, describeError } from '../../../shared/api'
+import { Dialog, DialogContent, DialogFooter } from '../../../shared/ui/dialog'
+import { previewBankStatement, writeBankOperation, type BankPreview, type BankRow, type BankWrite } from '../adapters/bank-statement-gateway'
+import { BankStatementTable, type BankSelection } from './bank-statement-table'
+import { formatDocumentAmount } from './document-status'
+import './bank-statement.css'
+
+export function BankStatementImport({ integration }: { integration: number }) {
+  const [open, setOpen] = useState(false)
+  const [preview, setPreview] = useState<BankPreview>()
+  const [selections, setSelections] = useState<Record<number, BankSelection>>({})
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string>()
+  const [progress, setProgress] = useState<string>()
+
+  function change(row: number, update: Partial<BankSelection>) {
+    setSelections((current) => ({ ...current, [row]: { ...current[row], ...update } }))
+  }
+
+  function close(next: boolean) {
+    if (busy) return
+    setOpen(next)
+    if (!next) {
+      setPreview(undefined)
+      setSelections({})
+      setProgress(undefined)
+      setError(undefined)
+    }
+  }
+
+  async function load(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const values = new FormData(event.currentTarget)
+    const file = values.get('file')
+    if (!(file instanceof File) || !file.name) return
+    setBusy(true)
+    setError(undefined)
+    try {
+      const result = await previewBankStatement(integration, file, String(values.get('account') ?? '').trim())
+      setPreview(result)
+      setSelections(Object.fromEntries(result.rows.map((row) => [row.id, {
+        party: row.parties.length === 1 ? row.parties[0].key : undefined,
+      }])))
+    } catch (reason) {
+      setError(describeError(reason))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function selected(row: BankRow) {
+    const selection = selections[row.id]
+    return row.status === 'ready' && selection?.checked && selection.party
+      && (!selection.result || (selection.result.status === 'contract' && selection.contract))
+  }
+
+  const queue = preview?.balanced ? preview.rows.filter(selected) : []
+
+  async function write() {
+    if (!preview || busy || queue.length === 0) return
+    setBusy(true)
+    setError(undefined)
+    try {
+      for (const [index, row] of queue.entries()) {
+        const { party, contract } = selections[row.id]
+        if (!party) continue
+        setProgress(`Проверяем операцию ${index + 1} из ${queue.length}…`)
+        let result: BankWrite
+        try {
+          result = await writeBankOperation(integration, preview.id, row.id, party, contract)
+          change(row.id, { result, error: undefined })
+        } catch (reason) {
+          change(row.id, { error: describeError(reason) })
+          if (!(reason instanceof ApiError) || reason.status === 429 || (reason.status ?? 500) >= 500) {
+            setError('Запись приостановлена. Проверьте результаты перед повторным запуском.')
+            break
+          }
+          continue
+        }
+        if (result.status === 'uncertain') {
+          setError('1С не подтвердила запись одной из операций. Проверьте её в 1С перед продолжением.')
+          break
+        }
+      }
+    } finally {
+      setProgress(undefined)
+      setBusy(false)
+    }
+  }
+
+  return <>
+    <button className="cabinet-button" type="button" onClick={() => close(true)}>
+      <Landmark size={17} /> Загрузить банковскую выписку
+    </button>
+    <Dialog open={open} onOpenChange={close}>
+      <DialogContent size="wide" title="Банковская выписка" description="Загрузите выписку в исходном CSV. Выбранные операции записываются в 1С без проведения." testId="bank-statement-dialog">
+        {error && <p className="documents-error" role="alert">{error}</p>}
+        {progress && <p role="status">{progress}</p>}
+        {!preview ? (
+          <form onSubmit={load}>
+            <fieldset disabled={busy} className="bank-statement-upload">
+              <label>Файл выписки<input name="file" type="file" accept=".csv,text/csv" required /></label>
+              <label>Номер счёта, если его нет в имени файла<input name="account" type="text" inputMode="numeric" pattern="[0-9]{20}" maxLength={20} /></label>
+              <button className="cabinet-button cabinet-button-primary" type="submit">{busy ? 'Сверяем с 1С…' : 'Показать операции'}</button>
+            </fieldset>
+          </form>
+        ) : <>
+          <div className="bank-statement-summary">
+            <strong>{preview.organization} · счёт …{preview.account.slice(-4)}</strong>
+            <span>Поступления {formatDocumentAmount(preview.incoming_minor / 100)} ₽ · Списания {formatDocumentAmount(preview.outgoing_minor / 100)} ₽</span>
+            <span>Входящий остаток {formatDocumentAmount(preview.opening_minor / 100)} ₽ · Исходящий {formatDocumentAmount(preview.closing_minor / 100)} ₽</span>
+          </div>
+          {!preview.balanced && <p className="documents-error" role="alert">Остатки не сходятся с оборотами. Проверьте исходную выписку.</p>}
+          <p>Отметьте только оплаты от покупателей и поставщикам. Перед проведением проверьте настройки учёта и НДС в 1С.</p>
+          <BankStatementTable rows={preview.rows} selections={selections} disabled={busy || !preview.balanced} onChange={change} />
+          <DialogFooter>
+            <button type="button" className="cabinet-button" disabled={busy} onClick={() => { setPreview(undefined); setSelections({}); setError(undefined) }}>Другая выписка</button>
+            <button type="button" className="cabinet-button cabinet-button-primary" onClick={() => void write()} disabled={busy || queue.length === 0}>
+              Записать выбранные{queue.length > 0 && ` (${queue.length})`}
+            </button>
+          </DialogFooter>
+        </>}
+      </DialogContent>
+    </Dialog>
+  </>
+}

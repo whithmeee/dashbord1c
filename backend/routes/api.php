@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AutomationController;
+use App\Http\Controllers\Api\BankStatementController;
 use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\DocumentDraftController;
 use App\Http\Controllers\Api\MessageController;
@@ -23,6 +24,8 @@ Route::middleware(['auth:sanctum', 'last.seen', 'company.access:subscription', '
 });
 
 Route::middleware(['auth:sanctum', 'last.seen', 'company.access:subscription', 'section:documents'])->group(function () {
+    Route::post('/bank-statements/preview', [BankStatementController::class, 'preview'])->middleware('throttle:10,1');
+    Route::post('/bank-statements/{preview}/write', [BankStatementController::class, 'write'])->whereUuid('preview')->middleware('throttle:120,1');
     Route::get('/documents', [DocumentDraftController::class, 'index']);
     Route::post('/documents', [DocumentDraftController::class, 'store'])->middleware('throttle:10,1');
     Route::get('/documents/{document}', [DocumentDraftController::class, 'show']);

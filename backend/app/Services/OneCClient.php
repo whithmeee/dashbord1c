@@ -104,7 +104,7 @@ class OneCClient
             $reason = (new OneCErrorReason)->from($response);
 
             throw $response->status() < 500 && $response->status() !== 401 && $response->status() !== 403
-                ? new OneCRejectedException("1С отклонила запись: {$reason}")
+                ? new OneCRejectedException("1С отклонила запись: {$reason}", $response->status())
                 : new OneCException("1С ответила ошибкой {$response->status()} при записи {$entity}.");
         }
 

@@ -1,0 +1,70 @@
+.bank-statement-upload,
+.bank-statement-summary,
+.bank-statement-upload label,
+.bank-statement-choice {
+  display: grid;
+  gap: 8px;
+}
+
+.bank-statement-upload {
+  padding: 0;
+  border: 0;
+}
+
+.bank-statement-upload button {
+  justify-self: start;
+}
+
+.bank-statement-upload input,
+.bank-statement-choice select {
+  max-width: 100%;
+  padding: 8px;
+  color: var(--app-text);
+  background: var(--app-panel);
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+}
+
+.bank-statement-summary {
+  padding: 12px;
+  background: var(--app-soft);
+  border-radius: 12px;
+}
+
+.bank-statement-table {
+  overflow: auto;
+  max-height: 48vh;
+}
+
+.bank-statement-table table {
+  width: 100%;
+  min-width: 630px;
+  border-collapse: collapse;
+}
+
+.bank-statement-table th,
+.bank-statement-table td {
+  padding: 9px;
+  border-bottom: 1px solid var(--app-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.bank-statement-table th {
+  position: sticky;
+  top: 0;
+  background: var(--app-panel-solid, var(--app-panel));
+}
+
+.bank-statement-table td strong,
+.bank-statement-table td small {
+  display: block;
+}
+
+.bank-statement-table small {
+  color: var(--app-muted);
+}
+
+.bank-statement-choice {
+  margin-top: 6px;
+}
