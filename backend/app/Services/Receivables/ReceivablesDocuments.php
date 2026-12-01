@@ -31,6 +31,7 @@ class ReceivablesDocuments
         CarbonImmutable $to,
         bool $customerPaymentsOnly = false,
         bool $withDate = false,
+        bool $withDetails = false,
     ): array {
         $rows = [];
 
@@ -44,10 +45,10 @@ class ReceivablesDocuments
 
             foreach ($client->fetchAll($entity, [
                 '$filter' => $this->filter($fields, $from, $to, $customerPaymentsOnly),
-                '$select' => implode(',', ['Ref_Key', ...$counterparty, 'СуммаДокумента', ...($withDate ? ['Date'] : [])]),
+                '$select' => implode(',', ['Ref_Key', ...$counterparty, 'СуммаДокумента', ...($withDate || $withDetails ? ['Date'] : []), ...($withDetails && isset($fields['Number']) ? ['Number'] : [])]),
             ], (int) config('services.onec.query_max_pages')) as $document) {
                 $document['Контрагент_Key'] = OneCCounterpartyReference::key($document);
-                $rows[] = $document;
+                $rows[] = $withDetails ? $document + ['entity' => $entity] : $document;
             }
         }
 

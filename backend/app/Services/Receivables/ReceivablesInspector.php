@@ -22,6 +22,7 @@ class ReceivablesInspector
         private readonly ReceivablesCounterpartyNames $names,
         private readonly ReceivablesAging $aging,
         private readonly ReceivablesAgingPresenter $agingPresenter,
+        private readonly ReceivablesBreakdown $breakdown,
     ) {}
 
     public function inspect(Integration $integration, CarbonImmutable $month): array
@@ -29,14 +30,21 @@ class ReceivablesInspector
         $client = new OneCClient($integration);
         $schema = $this->schemaIndex->load($client);
         $isUnf = OneCConfiguration::detect($schema) === OneCConfiguration::Unf;
+        $net = null;
+        $activity = [];
         if ($isUnf) {
             $totals = $this->settlements->forMonth($client, $schema, $month);
             $shipped = $totals['increases'];
             $paid = $totals['decreases'];
+            $net = $totals['net_balances'];
             $positions = $this->rules->analyze($shipped, $paid, $totals['balances']);
         } else {
-            $shipped = $this->rules->sumByCounterparty($this->monthDocuments($client, $schema, ReceivablesDocuments::SHIPMENTS, $month));
-            $paid = $this->rules->sumByCounterparty($this->monthDocuments($client, $schema, ReceivablesDocuments::PAYMENTS, $month, true));
+            $activity = [
+                'shipped' => $this->monthDocuments($client, $schema, ReceivablesDocuments::SHIPMENTS, $month),
+                'paid' => $this->monthDocuments($client, $schema, ReceivablesDocuments::PAYMENTS, $month, true),
+            ];
+            $shipped = $this->rules->sumByCounterparty($activity['shipped']);
+            $paid = $this->rules->sumByCounterparty($activity['paid']);
             $positions = $this->rules->analyze($shipped, $paid);
         }
         $aging = $this->agingOf($client, $schema, $isUnf, $month);
@@ -56,6 +64,7 @@ class ReceivablesInspector
             'aging' => $aging === null ? null : $this->agingPresenter->summary($aging),
             'checks' => $this->checks($issues, $isUnf),
             'issues' => $issues,
+            'debt' => $this->breakdown->snapshot($positions, $names, $net, $activity),
             'debtors' => $this->agingPresenter->debtors($overdue, $names),
         ] + ($isUnf ? ['basis' => 'settlements'] : []);
     }
@@ -141,7 +150,7 @@ class ReceivablesInspector
 
     private function monthDocuments(OneCClient $client, array $schema, array $entities, CarbonImmutable $month, bool $customerPaymentsOnly = false): array
     {
-        return $this->documents->read($client, $schema, $entities, $month->startOfMonth(), $month->startOfMonth()->addMonth(), $customerPaymentsOnly);
+        return $this->documents->read($client, $schema, $entities, $month->startOfMonth(), $month->startOfMonth()->addMonth(), $customerPaymentsOnly, withDetails: true);
     }
 
     private function issues(array $positions, array $names): array

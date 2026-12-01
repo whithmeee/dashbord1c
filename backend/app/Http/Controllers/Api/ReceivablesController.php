@@ -36,6 +36,32 @@ class ReceivablesController extends Controller
         ));
     }
 
+    public function debt(MonthCloseRequest $request): JsonResponse
+    {
+        $input = $this->debtInput($request);
+
+        return $this->respond($request, fn ($integration): array => $this->service->debt(
+            $integration, $request->string('month')->toString(), $input['snapshot_id'], $input['page'] ?? 1,
+        ));
+    }
+
+    public function debtDocuments(MonthCloseRequest $request, string $counterparty): JsonResponse
+    {
+        $input = $this->debtInput($request);
+
+        return $this->respond($request, fn ($integration): array => $this->service->debtDocuments(
+            $integration, $request->string('month')->toString(), $input['snapshot_id'], $counterparty, $input['page'] ?? 1,
+        ));
+    }
+
+    private function debtInput(MonthCloseRequest $request): array
+    {
+        return $request->validate([
+            'snapshot_id' => ['required', 'uuid'],
+            'page' => ['sometimes', 'integer', 'between:1,10000'],
+        ]);
+    }
+
     public function export(MonthCloseRequest $request): Response
     {
         $month = $request->string('month')->toString();

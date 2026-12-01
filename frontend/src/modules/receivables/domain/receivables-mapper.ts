@@ -1,3 +1,4 @@
+import type { DebtDocument, DebtPage, DebtPosition, ReceivablesDebt, ReceivablesDebtDocuments } from './receivables-debt'
 import type { MonthCloseCheckStatus } from '../../month-close/domain/month-close'
 import type { ReceivablesAging, ReceivablesBucket, ReceivablesCheck, ReceivablesDetails, ReceivablesIssue, ReceivablesSummary } from './receivables'
 
@@ -9,6 +10,7 @@ export function mapReceivablesSummary(value: unknown): ReceivablesSummary {
     integrationId: integer(source.integration_id, 'receivables.integration_id'),
     month: text(source.month, 'receivables.month'),
     generatedAt: text(source.generated_at, 'receivables.generated_at'),
+    ...(source.snapshot_id === undefined ? {} : { snapshotId: text(source.snapshot_id, 'receivables.snapshot_id') }),
     shipped: money(source.shipped, 'receivables.shipped'),
     paid: money(source.paid, 'receivables.paid'),
     outstanding: money(source.outstanding, 'receivables.outstanding'),
@@ -49,6 +51,55 @@ export function mapReceivablesDetails(value: unknown): ReceivablesDetails {
   }
 }
 
+export function mapReceivablesDebt(value: unknown): ReceivablesDebt {
+  const source = record(value, 'receivablesDebt')
+  return {
+    ...debtPage(source, (value): DebtPosition => {
+      const row = record(value, 'debtPosition')
+      return {
+        key: text(row.counterparty_key, 'debtPosition.key'),
+        name: text(row.counterparty, 'debtPosition.name'),
+        opening: row.opening === null ? null : money(row.opening, 'debtPosition.opening'),
+        shipped: money(row.shipped, 'debtPosition.shipped'),
+        paid: money(row.paid, 'debtPosition.paid'),
+        excludedNegative: money(row.excluded_negative, 'debtPosition.excludedNegative'),
+        outstanding: money(row.outstanding, 'debtPosition.outstanding'),
+        reason: text(row.reason, 'debtPosition.reason'),
+        openUrl: optionalText(row.open_url, 'debtPosition.openUrl'),
+      }
+    }),
+    outstanding: money(source.outstanding, 'receivablesDebt.outstanding'),
+  }
+}
+
+export function mapReceivablesDebtDocuments(value: unknown): ReceivablesDebtDocuments {
+  const source = record(value, 'receivablesDebtDocuments')
+  if (source.state !== 'available' && source.state !== 'unavailable' && source.state !== 'changed') throw invalid('debt document state is unknown')
+  return {
+    ...debtPage(source, (value): DebtDocument => {
+      const row = record(value, 'debtDocument')
+      if (row.direction !== 'shipped' && row.direction !== 'paid') throw invalid('debt document direction is unknown')
+      return {
+        direction: row.direction,
+        date: text(row.date, 'debtDocument.date'),
+        number: text(row.number, 'debtDocument.number'),
+        amount: money(row.amount, 'debtDocument.amount'),
+        openUrl: optionalText(row.open_url, 'debtDocument.openUrl'),
+      }
+    }),
+    state: source.state,
+  }
+}
+
+function debtPage<T>(source: Record<string, unknown>, item: (row: unknown) => T): DebtPage<T> {
+  return {
+    total: integer(source.total, 'debtPage.total'),
+    page: integer(source.page, 'debtPage.page'),
+    pageSize: integer(source.page_size, 'debtPage.page_size'),
+    items: list(source.items, 'debtPage.items').map(item),
+  }
+}
+
 function mapCheck(value: unknown, index: number): ReceivablesCheck {
   const path = `receivables.checks.${index}`
   const source = record(value, path)
@@ -71,7 +122,7 @@ function mapIssue(value: unknown, index: number): ReceivablesIssue {
     paid: money(source.paid, `${path}.paid`),
     outstanding: money(source.outstanding, `${path}.outstanding`),
     message: text(source.message, `${path}.message`),
-    openUrl: source.open_url == null ? null : text(source.open_url, `${path}.open_url`),
+    openUrl: optionalText(source.open_url, `${path}.open_url`),
     ...(source.buckets ? { buckets: mapBuckets(source.buckets, `${path}.buckets`) } : {}),
   }
 }
@@ -89,6 +140,10 @@ function list(value: unknown, path: string): readonly unknown[] {
 function text(value: unknown, path: string): string {
   if (typeof value !== 'string') throw invalid(`${path} must be a string`)
   return value
+}
+
+function optionalText(value: unknown, path: string): string | null {
+  return value === null || value === undefined ? null : text(value, path)
 }
 
 function integer(value: unknown, path: string): number {

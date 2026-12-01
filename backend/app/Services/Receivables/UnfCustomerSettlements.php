@@ -42,7 +42,7 @@ class UnfCustomerSettlements
 
     private function totals(array $turnovers, array $balances): array
     {
-        $increases = $decreases = $closing = [];
+        $increases = $decreases = $closing = $net = [];
         foreach ($turnovers as $row) {
             $key = $this->counterparty($row);
             if ($key === null) {
@@ -55,7 +55,9 @@ class UnfCustomerSettlements
         foreach ($balances as $row) {
             $key = $this->counterparty($row);
             if ($key !== null) {
-                $closing[$key] = ($closing[$key] ?? 0) + max(0, $this->amount($row, 'СуммаРегBalance'));
+                $amount = $this->amount($row, 'СуммаРегBalance');
+                $closing[$key] = ($closing[$key] ?? 0) + max(0, $amount);
+                $net[$key] = ($net[$key] ?? 0) + $amount;
             }
         }
 
@@ -63,6 +65,7 @@ class UnfCustomerSettlements
             'increases' => array_map(fn (int $value): float => $value / 100, $increases),
             'decreases' => array_map(fn (int $value): float => $value / 100, $decreases),
             'balances' => array_map(fn (int $value): float => $value / 100, $closing),
+            'net_balances' => array_map(fn (int $value): float => $value / 100, $net),
         ];
     }
 

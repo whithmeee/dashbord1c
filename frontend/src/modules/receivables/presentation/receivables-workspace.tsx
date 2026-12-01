@@ -1,5 +1,5 @@
-import { Banknote, HandCoins, RefreshCw, Users } from 'lucide-react'
-import type { CSSProperties } from 'react'
+import { Banknote, ChevronRight, HandCoins, RefreshCw, Users } from 'lucide-react'
+import { useState, type CSSProperties } from 'react'
 import { MonthPicker } from '../../../shared/ui/calendar-field'
 import { Select } from '../../../shared/ui/select'
 import { MonthCloseChecks } from '../../month-close/presentation/month-close-checks'
@@ -7,6 +7,7 @@ import type { ReceivablesDetailsState } from '../application/receivables-store'
 import type { ReceivablesSummary } from '../domain/receivables'
 import { receivablesCheckExportUrl, receivablesExportUrl } from '../adapters/http-receivables-gateway'
 import { ReceivablesAging } from './receivables-aging'
+import { ReceivablesDebtDialog } from './receivables-debt-dialog'
 import { ReceivablesDetailsDialog } from './receivables-details-dialog'
 import { formatMoney, formatMonth, paidShare } from './receivables-format'
 
@@ -29,6 +30,8 @@ export function ReceivablesWorkspace({ summary, integrations, integrationId, mon
   const detailKey = details.status === 'success' ? details.value.check : details.status === 'idle' ? '' : details.check
   const detailTitle = summary.checks.find((check) => check.key === detailKey)?.label ?? 'Контрагенты'
   const fromSettlements = summary.basis === 'settlements'
+  const [openedSnapshotId, setOpenedSnapshotId] = useState<string>()
+  const snapshotId = !scanning && summary.integrationId === integrationId && summary.month === month ? summary.snapshotId : undefined
 
   return (
     <section className="month-close-page" data-testid="receivables-page">
@@ -49,13 +52,25 @@ export function ReceivablesWorkspace({ summary, integrations, integrationId, mon
         <div className="month-close-readiness" style={{ '--month-close-angle': `${paidShare(summary) * 3.6}deg` } as CSSProperties}>
           <div><strong>{paidShare(summary)}%</strong><span>{fromSettlements ? 'Погашено от начислений' : 'Оплачено от отгрузок'}</span></div>
         </div>
-        <article><HandCoins size={22} /><strong>{formatMoney(summary.outstanding)}</strong><span>Задолженность покупателей</span></article>
+        {snapshotId ? (
+          <article className="receivables-debt-card">
+            <button type="button" className="receivables-debt-trigger" aria-haspopup="dialog" onClick={() => setOpenedSnapshotId(snapshotId)}>
+              <HandCoins size={22} aria-hidden="true" />
+              <strong>{formatMoney(summary.outstanding)}</strong>
+              <span>Задолженность покупателей</span>
+              <small>Расшифровка <ChevronRight size={14} aria-hidden="true" /></small>
+            </button>
+          </article>
+        ) : <article><HandCoins size={22} /><strong>{formatMoney(summary.outstanding)}</strong><span>Задолженность покупателей</span></article>}
         <article><Banknote size={22} /><strong>{formatMoney(summary.shipped)}</strong><span>{fromSettlements ? 'Начислено' : 'Отгружено'} за {formatMonth(summary.month)}</span></article>
         <article><Banknote size={22} /><strong>{formatMoney(summary.paid)}</strong><span>{fromSettlements ? 'Погашено' : 'Оплачено'} за месяц</span></article>
         <article><Users size={22} /><strong>{summary.debtorsTotal}</strong><span>Должников</span></article>
       </section>
       {summary.aging && <ReceivablesAging aging={summary.aging} exportUrl={receivablesExportUrl(integrationId, month)} />}
       <MonthCloseChecks checks={summary.checks} onOpen={onOpenCheck} title="Что проверить по дебиторке" countLabel="Покупателей" />
+      {snapshotId && openedSnapshotId === snapshotId && (
+        <ReceivablesDebtDialog key={snapshotId} context={{ integrationId, month, snapshotId, settlements: fromSettlements }} onClose={() => setOpenedSnapshotId(undefined)} />
+      )}
       <ReceivablesDetailsDialog state={details} title={detailTitle} fromSettlements={fromSettlements} buckets={summary.aging?.buckets ?? []} exportUrl={(check) => receivablesCheckExportUrl(integrationId, month, check)} onClose={onCloseDetails} />
     </section>
   )

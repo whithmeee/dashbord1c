@@ -11,10 +11,10 @@ vi.mock('../../../shared/ui/dialog', () => ({
 }))
 
 describe('receivables workspace', () => {
-  it('renders debt totals, paid share and receivables checks', () => {
+  it('renders debt totals with a breakdown entry point, paid share and receivables checks', () => {
     const html = renderToStaticMarkup(
       <ReceivablesWorkspace
-        summary={mapReceivablesSummary(receivablesSummaryResponse)}
+        summary={mapReceivablesSummary({ ...receivablesSummaryResponse, snapshot_id: 'sample-snapshot' })}
         integrations={[{ id: 7, name: 'Бухгалтерия' }]}
         integrationId={7}
         month="2026-10"
@@ -31,6 +31,8 @@ describe('receivables workspace', () => {
 
     expect(html).toContain('Контроль дебиторки')
     expect(html).toContain('Задолженность покупателей')
+    expect(html).toContain('aria-haspopup="dialog"')
+    expect(html).toContain('Расшифровка')
     expect(html).toContain('48%')
     expect(html).toContain('Нет оплаты за месяц')
     expect(html).toContain('Оплачено частично')

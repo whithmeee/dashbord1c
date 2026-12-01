@@ -54,6 +54,7 @@ class ReceivablesTest extends TestCase
     {
         $rows = fn (array $documents): array => array_map(fn (array $pair): array => [
             'Ref_Key' => 'doc-'.$pair[0],
+            'Date' => '2026-09-10T12:00:00',
             'Контрагент_Key' => $pair[0],
             'СуммаДокумента' => $pair[1],
         ], $documents);
@@ -114,6 +115,32 @@ class ReceivablesTest extends TestCase
         $this->assertSame(['critical', 1], [$checks['unpaid']['status'], $checks['unpaid']['count']]);
         $this->assertSame(['warning', 1], [$checks['partial']['status'], $checks['partial']['count']]);
         $this->assertSame(['warning', 1], [$checks['overpaid']['status'], $checks['overpaid']['count']]);
+    }
+
+    public function test_debt_breakdown_uses_the_same_monthly_shipments_and_payments(): void
+    {
+        $buyer = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+        $this->fakeBase([[$buyer, 600], ['unpaid-buyer', 1000]], [[$buyer, 200]]);
+        $snapshot = $this->fetch()->assertOk()->assertJsonMissingPath('debt')->json('snapshot_id');
+        $requests = Http::recorded()->count();
+
+        $this->fetch('/api/receivables/debt', ['snapshot_id' => $snapshot])
+            ->assertOk()
+            ->assertJsonPath('outstanding', 1400)
+            ->assertJsonPath('total', 2)
+            ->assertJsonPath('items.0.outstanding', 1000)
+            ->assertJsonPath('items.1.outstanding', 400)
+            ->assertJsonPath('items.1.opening', null);
+
+        $this->fetch('/api/receivables/debt/'.$buyer.'/documents', ['snapshot_id' => $snapshot])
+            ->assertOk()
+            ->assertJsonPath('state', 'available')
+            ->assertJsonPath('total', 2)
+            ->assertJsonFragment(['direction' => 'shipped', 'amount' => 600, 'date' => '2026-09-10'])
+            ->assertJsonFragment(['direction' => 'paid', 'amount' => 200, 'date' => '2026-09-10']);
+
+        $this->fetch('/api/receivables/debt', ['snapshot_id' => 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'])->assertConflict();
+        $this->assertSame($requests, Http::recorded()->count());
     }
 
     public function test_details_name_counterparties_and_show_what_is_owed(): void

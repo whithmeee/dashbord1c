@@ -8,6 +8,119 @@
   font-size: clamp(22px, 2vw, 30px);
 }
 
+.receivables-overview .receivables-debt-card {
+  padding: 0;
+  align-content: stretch;
+}
+
+.receivables-debt-trigger {
+  display: grid;
+  align-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  padding: 22px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.receivables-debt-trigger small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.receivables-debt-trigger:hover,
+.receivables-debt-buyer:hover {
+  background: var(--app-soft);
+}
+
+.receivables-debt-heading,
+.receivables-debt-pages,
+.receivables-debt-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block: 12px;
+}
+
+.receivables-debt-heading > strong {
+  font-size: 1.5rem;
+}
+
+.receivables-debt-list {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.receivables-debt-buyer,
+.receivables-debt-document {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-card-surface, var(--app-panel));
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.receivables-debt-buyer {
+  cursor: pointer;
+}
+
+.receivables-debt-buyer small,
+.receivables-debt-document small {
+  display: block;
+  margin-top: 4px;
+  color: var(--app-muted);
+}
+
+.receivables-debt-document a {
+  color: inherit;
+}
+
+.receivables-debt-values > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.receivables-debt-values dd {
+  margin: 0;
+}
+
+.receivables-debt-values dd,
+.receivables-debt-buyer > strong,
+.receivables-debt-document > strong {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.receivables-debt-balance {
+  border-top: 1px solid var(--app-border);
+  font-weight: 700;
+}
+
+@media (max-width: 540px) {
+  .receivables-debt-document {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
 .receivables-aging {
   display: grid;
   gap: 16px;
