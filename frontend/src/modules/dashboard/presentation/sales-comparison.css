@@ -39,6 +39,19 @@
   margin-top: 16px;
 }
 
+.analytics-comparison-grouping {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 8px;
+}
+
+.analytics-comparison-grouping [aria-pressed="true"] {
+  color: var(--app-panel);
+  background: var(--app-text);
+  border-color: var(--app-text);
+}
+
 .analytics-comparison-error {
   display: flex;
   align-items: center;

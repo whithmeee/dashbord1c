@@ -26,7 +26,7 @@ class SalesComparisonController extends Controller
         try {
             $currency = $request->string('currency_key')->toString();
             $report = $request->string('section')->toString() === 'products'
-                ? $comparison->products($integration, $from, $to, $currency)
+                ? $comparison->products($integration, $from, $to, $currency, $request->string('group_by')->toString() === 'product')
                 : $comparison->report($integration, $from, $to, $currency);
 
             return response()->json($report);

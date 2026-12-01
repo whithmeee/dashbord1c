@@ -69,5 +69,6 @@ describe('financial sales mapper', () => {
     expect(mapSalesComparisonProducts({ product_groups: { up: [driver], down: [], coverage_percent: 42 } })?.coveragePercent).toBe(42)
     expect(mapSalesComparisonProducts({ product_groups: { up: [], down: [] } })?.coveragePercent).toBeUndefined()
     expect(mapSalesComparisonProducts({ product_groups: null })).toBeNull()
+    expect(mapSalesComparisonProducts({ products: { up: [driver], down: [] } }, 'product')?.up[0]?.key).toBe(driver.key)
   })
 })

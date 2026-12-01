@@ -5,6 +5,7 @@ import type {
   SalesChange,
   SalesChangeRanking,
   SalesComparison,
+  SalesProductGrouping,
   SalesReport,
   SalesReportMoney,
   SalesReportPeriod,
@@ -54,9 +55,9 @@ export function mapSalesComparison(value: unknown): SalesComparison {
   }
 }
 
-export function mapSalesComparisonProducts(value: unknown): SalesChangeRanking | null {
-  const groups = readRecord(value, 'comparison').product_groups
-  return groups === null ? null : mapRanking(groups)
+export function mapSalesComparisonProducts(value: unknown, grouping: SalesProductGrouping = 'group'): SalesChangeRanking | null {
+  const ranking = readRecord(value, 'comparison')[grouping === 'group' ? 'product_groups' : 'products']
+  return ranking === null ? null : mapRanking(ranking)
 }
 
 function mapChange(item: Record<string, unknown>): SalesChange {

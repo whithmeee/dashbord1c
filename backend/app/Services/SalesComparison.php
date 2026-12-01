@@ -40,11 +40,12 @@ class SalesComparison
         ];
     }
 
-    public function products(Integration $integration, CarbonImmutable $from, CarbonImmutable $to, string $currency): array
+    public function products(Integration $integration, CarbonImmutable $from, CarbonImmutable $to, string $currency, bool $individual = false): array
     {
+        $field = $individual ? 'products' : 'product_groups';
         $periods = $this->periods($from, $to);
         if ($periods === null) {
-            return ['product_groups' => null];
+            return [$field => null];
         }
 
         [[$from, $to], [$previousFrom, $previousTo]] = $periods;
@@ -57,7 +58,13 @@ class SalesComparison
             $previous = $this->totals($client, $previousFrom, $previousTo, $currency, true);
         }
 
-        return ['product_groups' => $current === null || $previous === null ? null : $this->groups->compareTotals($client, $current, $previous)];
+        if ($current === null || $previous === null) {
+            return [$field => null];
+        }
+
+        return [$field => $individual
+            ? $this->groups->compareProducts($client, $current, $previous)
+            : $this->groups->compareTotals($client, $current, $previous)];
     }
 
     private function periods(CarbonImmutable $from, CarbonImmutable $to): ?array

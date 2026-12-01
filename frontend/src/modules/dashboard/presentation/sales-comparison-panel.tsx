@@ -1,4 +1,5 @@
-import type { SalesChangeDriver, SalesChangeRanking, SalesComparison, SalesReport, SalesReportPeriod } from '../domain/financial-sales'
+import { useState } from 'react'
+import type { SalesChangeDriver, SalesChangeRanking, SalesComparison, SalesProductGrouping, SalesReport, SalesReportPeriod } from '../domain/financial-sales'
 import { useSalesComparison, useSalesComparisonProducts } from '../react/use-sales-comparison'
 import './sales-comparison.css'
 
@@ -46,27 +47,28 @@ export function ComparisonResults({ comparison, currency }: {
 }
 
 function ComparisonProducts({ report }: { report: SalesReport }) {
-  const { result, retry } = useSalesComparisonProducts(report)
-  if (result?.status === 'success' && result.data !== null) {
-    return (
-      <>
-        <Ranking title="Товарные группы" ranks={result.data} currency={report.money.currency ?? ''} />
-        {result.data.coveragePercent !== undefined && result.data.coveragePercent < 100 && (
-          <div className="analytics-comparison-error">
-            <p role="status">{`Группы определены для товаров с наибольшей выручкой (охват %). 1С отвечает медленно, остальные товары подтягиваются порциями.`}</p>
-            <button className="dashboard-refresh" type="button" onClick={retry}>Уточнить</button>
-          </div>
-        )}
-      </>
-    )
-  }
+  const [grouping, setGrouping] = useState<SalesProductGrouping>('group')
+  const { result, retry } = useSalesComparisonProducts(report, grouping)
+  const ranks = result?.status === 'success' ? result.data : null
+  const coverage = ranks?.coveragePercent
 
   return (
     <section className="analytics-comparison-ranking" aria-busy={result === null}>
-      <h3>Товарные группы</h3>
-      {result === null && <p role="status">Загружаем товарные группы…</p>}
-      {result?.status === 'error' && <ComparisonError message="Не удалось загрузить товарные группы из 1С." retry={retry} />}
-      {result?.status === 'success' && <p>Разбивка по товарным группам недоступна для этих данных 1С.</p>}
+      <h3>Продажи по товарам</h3>
+      <div className="analytics-comparison-grouping" role="group" aria-label="Группировка продаж по товарам">
+        <button className="dashboard-refresh" type="button" aria-pressed={grouping === 'group'} onClick={() => setGrouping('group')}>По товарным группам</button>
+        <button className="dashboard-refresh" type="button" aria-pressed={grouping === 'product'} onClick={() => setGrouping('product')}>По номенклатуре</button>
+      </div>
+      {result === null && <p role="status">Загружаем разбивку продаж…</p>}
+      {result?.status === 'error' && <ComparisonError message="Не удалось загрузить разбивку продаж из 1С." retry={retry} />}
+      {result?.status === 'success' && ranks === null && <p>Разбивка продаж по товарам недоступна для этих данных 1С.</p>}
+      {ranks && <Ranking ranks={ranks} currency={report.money.currency ?? ''} />}
+      {coverage !== undefined && coverage < 100 && (
+        <div className="analytics-comparison-error">
+          <p role="status">Группировка проверена для {coverage}% суммы продаж за оба периода. Остальные товары показаны отдельно.</p>
+          <button className="dashboard-refresh" type="button" onClick={retry}>Уточнить</button>
+        </div>
+      )}
     </section>
   )
 }
@@ -75,10 +77,10 @@ function ComparisonError({ message, retry }: { message: string; retry: () => voi
   return <div className="analytics-comparison-error"><p role="status">{message}</p><button className="dashboard-refresh" type="button" onClick={retry}>Повторить</button></div>
 }
 
-function Ranking({ title, ranks, currency }: { title: string; ranks: SalesChangeRanking; currency: string }) {
+function Ranking({ title, ranks, currency }: { title?: string; ranks: SalesChangeRanking; currency: string }) {
   return (
     <section className="analytics-comparison-ranking" aria-label={title}>
-      <h3>{title}</h3>
+      {title && <h3>{title}</h3>}
       {ranks.up.length + ranks.down.length === 0 ? <p>Изменений за период нет.</p> : (
         <div className="analytics-comparison-directions">
           <Direction title="Рост" items={ranks.up} currency={currency} />

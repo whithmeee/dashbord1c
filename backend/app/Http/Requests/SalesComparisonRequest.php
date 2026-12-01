@@ -14,6 +14,7 @@ class SalesComparisonRequest extends FormRequest
             'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
             'currency_key' => ['required', 'string', 'max:64'],
             'section' => ['sometimes', 'string', 'in:summary,products'],
+            'group_by' => ['sometimes', 'string', 'in:group,product'],
         ];
     }
 }

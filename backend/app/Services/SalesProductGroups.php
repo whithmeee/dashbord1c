@@ -32,6 +32,26 @@ class SalesProductGroups
         ) + ['coverage_percent' => $total > 0 ? (int) floor($known / $total * 100) : 100];
     }
 
+    public function compareProducts(OneCClient $client, array $current, array $previous): array
+    {
+        $current = $this->withUnassignedProduct($current);
+        $previous = $this->withUnassignedProduct($previous);
+
+        return SalesChanges::rank($current, $previous, fn (array $keys): array => ['unassigned' => 'Номенклатура не указана']
+            + array_column($this->catalogRows($client, $keys, 'Ref_Key,Description'), 'Description', 'Ref_Key'));
+    }
+
+    private function withUnassignedProduct(array $totals): array
+    {
+        $unassigned = ($totals[''] ?? SalesChanges::amount(0))->plus($totals[self::EMPTY_REF] ?? SalesChanges::amount(0));
+        unset($totals[''], $totals[self::EMPTY_REF]);
+        if (! $unassigned->isZero()) {
+            $totals['unassigned'] = $unassigned;
+        }
+
+        return $totals;
+    }
+
     public function productTotals(array $documents): ?array
     {
         $parts = array_merge(...array_values(OneCSalesReader::ITEM_PARTS));
@@ -125,7 +145,35 @@ class SalesProductGroups
     private function labels(OneCClient $client, array $keys): array
     {
         return ['ungrouped' => 'Без группы', 'unknown' => 'Группа не определена', 'rest' => 'Остальные товары']
-            + array_column($this->catalogRows($client, $keys, 'Ref_Key,Description'), 'Description', 'Ref_Key');
+            + $this->folderPaths($client, $keys);
+    }
+
+    private function folderPaths(OneCClient $client, array $keys): array
+    {
+        $folders = [];
+        $pending = $keys;
+        for ($depth = 0; $depth < 24 && $pending !== []; $depth++) {
+            $rows = array_column($this->catalogRows($client, $pending, 'Ref_Key,Description,Parent_Key'), null, 'Ref_Key');
+            $rows = array_intersect_key($rows, array_fill_keys($pending, true));
+            $folders += $rows;
+            $parents = array_values(array_filter(array_column($rows, 'Parent_Key')));
+            $pending = array_values(array_diff(array_unique($parents), array_keys($folders)));
+        }
+
+        $paths = [];
+        foreach ($keys as $key) {
+            $segments = [];
+            $id = $key;
+            while (isset($folders[$id]) && ! isset($segments[$id])) {
+                $segments[$id] = (string) ($folders[$id]['Description'] ?? '');
+                $id = $folders[$id]['Parent_Key'] ?? '';
+            }
+            if ($segments !== []) {
+                $paths[$key] = implode(' → ', array_filter(array_reverse($segments)));
+            }
+        }
+
+        return $paths;
     }
 
     private function catalogRows(OneCClient $client, array $keys, string $select): array

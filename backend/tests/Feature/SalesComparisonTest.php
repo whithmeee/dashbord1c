@@ -93,7 +93,7 @@ class SalesComparisonTest extends TestCase
                 return Http::response($metadata);
             }
             $rows = match (true) {
-                str_contains($url, 'Catalog_Номенклатура') && str_contains($url, 'Parent_Key') => [['Ref_Key' => $product, 'Parent_Key' => $group]],
+                str_contains($url, 'Catalog_Номенклатура') && str_contains($url, $product) => [['Ref_Key' => $product, 'Parent_Key' => $group, 'Description' => 'Дрель']],
                 str_contains($url, 'Catalog_Номенклатура') => [['Ref_Key' => $group, 'Description' => 'Инструменты']],
                 str_contains($url, $entity) && str_contains($url, '2026-08-02') => [
                     $this->sale('new', '2026-08-02', 'buyer', 120) + ['СуммаВключаетНДС' => false, $part => [$current + ['Номенклатура_Key' => $product]]],
@@ -107,12 +107,17 @@ class SalesComparisonTest extends TestCase
             return Http::response(['value' => $rows]);
         });
 
-        $this->getJson('/cabinet/finance/sales/comparison?'.http_build_query([
+        $url = '/cabinet/finance/sales/comparison?'.http_build_query([
             'integration_id' => $integration->id, 'from' => '2026-08-02', 'to' => '2026-08-02', 'currency_key' => 'rub',
             'section' => 'products',
-        ]))->assertOk()->assertJsonPath('product_groups.up.0.name', 'Инструменты')
+        ]);
+
+        $this->getJson($url)->assertOk()->assertJsonPath('product_groups.up.0.name', 'Инструменты')
             ->assertJsonPath('product_groups.up.0.current_amount', '120.00')
             ->assertJsonPath('product_groups.up.0.change_amount', '60.00');
+        $this->getJson($url.'&group_by=product')->assertOk()
+            ->assertJsonPath('products.up.0.name', 'Дрель')
+            ->assertJsonPath('products.up.0.change_amount', '60.00');
         Http::assertSent(fn (Request $request) => str_contains(urldecode($request->url()), "DeletionMark,{$part},СуммаВключаетНДС"));
     }
 

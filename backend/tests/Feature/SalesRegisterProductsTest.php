@@ -21,6 +21,8 @@ class SalesRegisterProductsTest extends TestCase
 
     private const GROUP = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 
+    private const ROOT = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
+
     private Integration $integration;
 
     protected function setUp(): void
@@ -33,7 +35,7 @@ class SalesRegisterProductsTest extends TestCase
         $this->actingAs($company, 'company');
     }
 
-    private function fakeBase(string $currencyCode, int $products = 1): void
+    private function fakeBase(string $currencyCode, int $products = 1, bool $nested = false): void
     {
         $keys = $products === 1 ? [self::PRODUCT] : array_map(fn (int $n): string => sprintf('00000000-0000-0000-0000-%012d', $n), range(1, $products));
         $metadata = str_replace(
@@ -47,15 +49,15 @@ class SalesRegisterProductsTest extends TestCase
             FakeOneCBase::METADATA,
         );
 
-        Http::fake(function (Request $request) use ($metadata, $currencyCode, $keys) {
+        Http::fake(function (Request $request) use ($metadata, $currencyCode, $keys, $nested) {
             $url = urldecode($request->url());
             $rows = match (true) {
                 str_contains($url, '$metadata') => null,
                 str_contains($url, 'Catalog_Валюты') => [['Ref_Key' => self::CURRENCY, 'Code' => $currencyCode]],
                 str_contains($url, "StartPeriod=datetime'2026-08-02") => array_map(fn (string $key): array => ['Номенклатура_Key' => $key, 'СуммаTurnover' => 120.5], $keys),
                 str_contains($url, 'Turnovers') => array_map(fn (string $key): array => ['Номенклатура_Key' => $key, 'СуммаTurnover' => 60], $keys),
-                str_contains($url, 'Catalog_Номенклатура') && str_contains($url, 'Parent_Key') => [...array_map(fn (string $key): array => ['Ref_Key' => $key, 'Parent_Key' => self::GROUP, 'Description' => 'Товар'], array_filter($keys, fn (string $key): bool => str_contains($url, $key))), ['Ref_Key' => self::GROUP, 'Parent_Key' => '00000000-0000-0000-0000-000000000000', 'Description' => 'Инструменты']],
-                str_contains($url, 'Catalog_Номенклатура') => [['Ref_Key' => self::GROUP, 'Description' => 'Инструменты']],
+                str_contains($url, 'Catalog_Номенклатура') && str_contains($url, 'Parent_Key') => [...array_map(fn (string $key): array => ['Ref_Key' => $key, 'Parent_Key' => self::GROUP, 'Description' => 'Товар'], array_filter($keys, fn (string $key): bool => str_contains($url, $key))), ['Ref_Key' => self::GROUP, 'Parent_Key' => $nested ? self::ROOT : '00000000-0000-0000-0000-000000000000', 'Description' => 'Инструменты'], ['Ref_Key' => self::ROOT, 'Description' => 'Каталог']],
+                str_contains($url, 'Catalog_Номенклатура') => array_map(fn (string $key): array => ['Ref_Key' => $key, 'Description' => 'Товар'], $keys),
                 default => [],
             };
 
@@ -63,11 +65,11 @@ class SalesRegisterProductsTest extends TestCase
         });
     }
 
-    private function compare(): TestResponse
+    private function compare(string $groupBy = 'group'): TestResponse
     {
         return $this->getJson('/cabinet/finance/sales/comparison?'.http_build_query([
             'integration_id' => $this->integration->id, 'from' => '2026-08-02', 'to' => '2026-08-02',
-            'currency_key' => self::CURRENCY, 'section' => 'products',
+            'currency_key' => self::CURRENCY, 'section' => 'products', 'group_by' => $groupBy,
         ]));
     }
 
@@ -81,6 +83,17 @@ class SalesRegisterProductsTest extends TestCase
             ->assertJsonPath('product_groups.up.0.change_amount', '60.50');
         Http::assertNotSent(fn (Request $request): bool => str_contains(urldecode($request->url()), 'Document_'));
         Http::assertSent(fn (Request $request): bool => str_contains(urldecode($request->url()), "Dimensions='Номенклатура'"));
+    }
+
+    public function test_group_rankings_show_ancestry_and_product_rankings_show_items(): void
+    {
+        $this->fakeBase('643', nested: true);
+
+        $this->compare()->assertOk()->assertJsonPath('product_groups.up.0.name', 'Каталог → Инструменты');
+        $this->compare('product')->assertOk()
+            ->assertJsonPath('products.up.0.name', 'Товар')
+            ->assertJsonPath('products.up.0.key', self::PRODUCT)
+            ->assertJsonPath('products.up.0.change_amount', '60.50');
     }
 
     public function test_a_currency_other_than_the_ruble_is_read_from_the_documents_as_before(): void

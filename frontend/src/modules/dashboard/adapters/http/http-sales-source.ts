@@ -1,6 +1,6 @@
 import { api, type ApiClient, type RequestOptions } from '../../../../shared/api'
 import { mapSalesComparison, mapSalesComparisonProducts, mapSalesReport } from '../../domain/financial-sales-mapper'
-import type { SalesChangeRanking, SalesComparison, SalesMonths, SalesReport, SalesReportPeriod } from '../../domain/financial-sales'
+import type { SalesChangeRanking, SalesComparison, SalesMonths, SalesProductGrouping, SalesReport, SalesReportPeriod } from '../../domain/financial-sales'
 
 export type SalesReportQuery = {
   integrationId: number
@@ -42,11 +42,12 @@ export async function getSalesComparisonProducts(
   period: SalesReportPeriod,
   currencyKey: string,
   options: RequestOptions,
+  grouping: SalesProductGrouping,
 ): Promise<SalesChangeRanking | null> {
-  return mapSalesComparisonProducts(await api.get<unknown>(comparisonUrl(integrationId, period, currencyKey, 'products'), options))
+  return mapSalesComparisonProducts(await api.get<unknown>(comparisonUrl(integrationId, period, currencyKey, 'products', grouping), options), grouping)
 }
 
-function comparisonUrl(integrationId: number, period: SalesReportPeriod, currencyKey: string, section: 'summary' | 'products') {
+function comparisonUrl(integrationId: number, period: SalesReportPeriod, currencyKey: string, section: 'summary' | 'products', grouping?: SalesProductGrouping) {
   const params = new URLSearchParams({
     integration_id: String(integrationId),
     from: period.from,
@@ -54,5 +55,6 @@ function comparisonUrl(integrationId: number, period: SalesReportPeriod, currenc
     currency_key: currencyKey,
     section,
   })
+  if (grouping) params.set('group_by', grouping)
   return `/cabinet/finance/sales/comparison?${params.toString()}`
 }

@@ -11,6 +11,8 @@ export type SalesChange = {
 
 export type SalesChangeDriver = SalesChange & { readonly key: string; readonly name: string }
 
+export type SalesProductGrouping = 'group' | 'product'
+
 export type SalesChangeRanking = {
   readonly up: readonly SalesChangeDriver[]
   readonly down: readonly SalesChangeDriver[]
