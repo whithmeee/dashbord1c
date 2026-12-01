@@ -19,7 +19,7 @@ class SalesProductGroupsTest extends TestCase
             if (strlen($query) > 2048) {
                 return Http::response('', 404);
             }
-            if (str_contains(urldecode($query), 'Parent_Key')) {
+            if (str_contains(urldecode($query), '$select=Ref_Key,Parent_Key')) {
                 preg_match_all("/guid'([^']+)'/", urldecode($query), $matches);
 
                 return Http::response(['value' => array_map(fn (string $key): array => ['Ref_Key' => $key, 'Parent_Key' => $group], $matches[1])]);

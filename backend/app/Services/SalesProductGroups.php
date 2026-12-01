@@ -165,11 +165,12 @@ class SalesProductGroups
             $segments = [];
             $id = $key;
             while (isset($folders[$id]) && ! isset($segments[$id])) {
-                $segments[$id] = (string) ($folders[$id]['Description'] ?? '');
+                $segments[$id] = trim((string) ($folders[$id]['Description'] ?? ''));
                 $id = $folders[$id]['Parent_Key'] ?? '';
             }
+            $segments = array_filter(array_reverse($segments), fn (string $segment): bool => $segment !== '');
             if ($segments !== []) {
-                $paths[$key] = implode(' → ', array_filter(array_reverse($segments)));
+                $paths[$key] = implode(' → ', $segments);
             }
         }
 
