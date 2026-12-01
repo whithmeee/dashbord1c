@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
+import { act, create } from 'react-test-renderer'
 import { expect, it } from 'vitest'
 import { AutomationRuleForm } from './automation-rule-form'
 
@@ -13,5 +14,26 @@ it('offers the owner a trial run when the company has no employees', () => {
   )
 
   expect(html).toContain('<option value="owner" selected="">Назначить себе</option>')
-  expect(html).toContain('<button type="submit">Сохранить и проверить</button>')
+  expect(html).toMatch(/<button type="submit"[^>]*>Сохранить и проверить<\/button>/)
+})
+
+it('keeps schedule controls in a separate labelled group from the rule conditions', () => {
+  const view = create(
+    <AutomationRuleForm
+      integrations={[{ id: 1, name: 'База 1С' }]}
+      employees={[]}
+      disabled={false}
+      onCreate={() => undefined}
+    />,
+  )
+
+  try {
+    const groups = view.root.findAllByProps({ role: 'group' })
+    expect(groups.map((group) => group.findByType('h3').children[0])).toEqual(['Параметры правила', 'Расписание'])
+    expect(groups[1].findAll((element) => ['input', 'select'].includes(String(element.type))).map((field) => field.props.name))
+      .toEqual(['frequency', 'time', 'timezone'])
+    expect(groups[0].findByProps({ name: 'amount' }).props.type).toBe('number')
+  } finally {
+    act(() => view.unmount())
+  }
 })

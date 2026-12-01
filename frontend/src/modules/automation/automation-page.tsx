@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CalendarCheck2, ChevronRight, ClipboardCheck, Files, HandCoins, PackageCheck } from 'lucide-react'
 import { AutomationSection } from './automation-section'
 import './automation.css'
+import './automation-controls.css'
 
 const sections = [
   {
@@ -40,26 +41,42 @@ type Section = (typeof sections)[number]
 
 export function AutomationPage() {
   const [selected, setSelected] = useState<Section>()
+  const page = useRef<HTMLDivElement>(null)
+  const navigating = useRef(false)
+
+  useEffect(() => {
+    if (!navigating.current) return
+
+    navigating.current = false
+    page.current?.querySelector('h1')?.focus({ preventScroll: true })
+    page.current?.scrollIntoView?.({ block: 'start' })
+  }, [selected])
+
+  function navigate(section?: Section) {
+    navigating.current = true
+    setSelected(section)
+  }
 
   return (
-    <div className="automation-page">
+    <div className="automation-page" ref={page} data-testid="automation-page">
       {selected ? (
-        <AutomationSection key={selected.id} kind={selected.id} title={selected.title} onBack={() => setSelected(undefined)} />
+        <AutomationSection key={selected.id} kind={selected.id} title={selected.title} onBack={() => navigate()} />
       ) : (
         <>
-          <header className="automation-header">
-            <h1>Автоматизация</h1>
+          <header className="automation-page-heading">
+            <h1 tabIndex={-1}>Автоматизация</h1>
+            <p>Выберите подраздел, чтобы настроить правила и посмотреть задачи.</p>
           </header>
           <ul className="automation-catalog" aria-label="Подразделы автоматизации">
             {sections.map((section) => (
               <li key={section.id}>
-                <button type="button" className="automation-catalog-card" onClick={() => setSelected(section)}>
+                <button type="button" className="automation-catalog-card" onClick={() => navigate(section)}>
                   <span className="automation-catalog-icon"><section.icon size={22} aria-hidden="true" /></span>
                   <span className="automation-catalog-copy">
                     <strong>{section.title}</strong>
                     <span>{section.description}</span>
                   </span>
-                  <ChevronRight size={18} aria-hidden="true" />
+                  <ChevronRight size={18} className="automation-catalog-arrow" aria-hidden="true" />
                 </button>
               </li>
             ))}

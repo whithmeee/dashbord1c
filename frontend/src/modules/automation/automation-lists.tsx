@@ -1,3 +1,5 @@
+import { FlaskConical, History, ListChecks, ListTodo } from 'lucide-react'
+import { AutomationCard } from './automation-card'
 import type { AutomationPreview, AutomationRule, AutomationRun, AutomationTask, AutomationFinding } from './automation-gateway'
 
 const rubles = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' })
@@ -5,7 +7,7 @@ const rubles = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RU
 function FindingRow({ finding, matching = true, children }: { finding: AutomationFinding; matching?: boolean; children?: React.ReactNode }) {
   return (
     <li className="automation-row">
-      <div>
+      <div className="automation-row-content">
         <strong>{finding.counterparty}</strong>
         <p>{finding.details ?? (
           (matching ? 'Долг' : 'Долг при обнаружении') + ' старше ' + finding.age + ' дней · ' + rubles.format(finding.amount)
@@ -33,15 +35,16 @@ export function Preview({ preview, busy, onEnable }: {
   onEnable: () => void
 }) {
   return (
-    <section className="automation-card">
-      <h2>Пробный прогон</h2>
+    <AutomationCard title="Пробный прогон" icon={FlaskConical}>
       <p>Результатов по условию: {preview.total}. Предпросмотр показывает до 25 результатов.</p>
       {preview.starts_on && preview.closing_on && <p>Начало проверки {preview.starts_on}. Дата закрытия {preview.closing_on}.</p>}
       {preview.waiting !== undefined && preview.waiting > 0 && <p>Ожидают истечения срока: {preview.waiting}. Отсчёт начнётся после первого запуска для новых заказов.</p>}
       {!preview.complete && <p>Возраст долга рассчитан по документам за последние 12 месяцев. Более ранние остатки могут отсутствовать.</p>}
       <ul className="automation-list">{preview.items.map((finding) => <FindingRow key={finding.counterparty_key} finding={finding} />)}</ul>
-      <button type="button" disabled={busy} onClick={onEnable}>Включить правило</button>
-    </section>
+      <div className="automation-actions">
+        <button type="button" className="automation-primary" disabled={busy} onClick={onEnable}>Включить правило</button>
+      </div>
+    </AutomationCard>
   )
 }
 
@@ -54,13 +57,12 @@ export function RuleList({ rules, busy, pending, onCheck, onPause, onRun }: {
   onPause: (id: number) => void
 }) {
   return (
-    <section className="automation-card">
-      <h2>Правила</h2>
-      {!rules.length && <p>Правил пока нет.</p>}
+    <AutomationCard title="Правила" icon={ListChecks}>
+      {!rules.length && <p className="automation-empty">Правил пока нет.</p>}
       <ul className="automation-list">
         {rules.map((rule) => (
           <li className="automation-row" key={rule.id}>
-            <div>
+            <div className="automation-row-content">
               <strong>{rule.integration.name} · {rule.assign_to_owner ? 'Владелец' : rule.employee?.name ?? 'Сотрудник удалён'}</strong>
               <p>{ruleCondition(rule)}</p>
               <p>{rule.weekdays ? 'По будням' : 'Каждый день'} в {rule.time} · {rule.timezone}</p>
@@ -77,7 +79,7 @@ export function RuleList({ rules, busy, pending, onCheck, onPause, onRun }: {
           </li>
         ))}
       </ul>
-    </section>
+    </AutomationCard>
   )
 }
 
@@ -113,16 +115,16 @@ function formatDate(value: string, timeZone?: string): string {
 
 export function RunList({ runs, rules }: { runs: AutomationRun[]; rules: AutomationRule[] }) {
   return (
-    <section className="automation-card">
-      <h2>История запусков</h2>
-      {!runs.length && <p>Фоновых запусков пока нет.</p>}
+    <AutomationCard title="История запусков" icon={History}>
+      {!runs.length && <p className="automation-empty">Фоновых запусков пока нет.</p>}
       <ul className="automation-list">
         {runs.map((run) => {
           const rule = rules.find(({ id }) => id === run.automation_rule_id)
           return (
             <li className="automation-row" key={run.id}>
-              <div>
-                <strong>{rule?.integration.name} · {runStatus[run.status]}</strong>
+              <div className="automation-row-content">
+                <span className="automation-run-status" data-status={run.status}>{runStatus[run.status]}</span>
+                {rule && <strong>{rule.integration.name}</strong>}
                 {run.message && <p>{run.message}</p>}
                 {run.status === 'succeeded' && <p>Совпадений {run.matches} · Новых задач {run.created_tasks}</p>}
                 {run.waiting > 0 && <p>Ожидают истечения срока {run.waiting}</p>}
@@ -134,7 +136,7 @@ export function RunList({ runs, rules }: { runs: AutomationRun[]; rules: Automat
           )
         })}
       </ul>
-    </section>
+    </AutomationCard>
   )
 }
 
@@ -147,9 +149,8 @@ export function TaskList({ title, tasks, busy, page, onPage, onComplete }: {
   onComplete: (id: number) => void
 }) {
   return (
-    <section className="automation-card">
-      <h2>{title}</h2>
-      {!tasks.data.length && <p>Открытых задач пока нет.</p>}
+    <AutomationCard title={title} icon={ListTodo}>
+      {!tasks.data.length && <p className="automation-empty">Открытых задач пока нет.</p>}
       <ul className="automation-list">
         {tasks.data.map((task) => (
           <FindingRow key={task.id} finding={task} matching={task.matching}>
@@ -161,6 +162,6 @@ export function TaskList({ title, tasks, busy, page, onPage, onComplete }: {
         {tasks.prev_page_url && <button type="button" onClick={() => onPage(page - 1)}>Назад</button>}
         {tasks.next_page_url && <button type="button" onClick={() => onPage(page + 1)}>Далее</button>}
       </div>
-    </section>
+    </AutomationCard>
   )
 }
