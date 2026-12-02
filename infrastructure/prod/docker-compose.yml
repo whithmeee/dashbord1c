@@ -13,6 +13,9 @@ services:
       FRONTEND_URL: https://assistent-ai.online
       SANCTUM_STATEFUL_DOMAINS: assistent-ai.online
       SESSION_SECURE_COOKIE: "true"
+      RICH_STONE_COMPANY_ID: "7"
+      RICH_STONE_INTEGRATION_ID: "6"
+      RICH_STONE_ORGANIZATIONS: '{"22c54961-a9da-11f0-ab6d-aa1c0416ea4f":"ООО РИЧ СТОУН","40c72bc0-c941-11f1-b3e5-1860248291c1":"ООО РИЧ СТОУН ГрандЛайн"}'
     stop_grace_period: 320s
     volumes:
       - document_uploads:/var/www/storage/app/private/document-uploads
