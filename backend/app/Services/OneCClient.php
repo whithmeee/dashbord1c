@@ -26,11 +26,6 @@ class OneCClient
         return $this->pages()->all($entity, $query, $maxPages, $virtualTable, $pageSize);
     }
 
-    public function fetchBounded(string $entity, array $query, int $limit, int $timeout): ?array
-    {
-        return $this->pages()->bounded($entity, $query, $limit, $timeout);
-    }
-
     public function fetchWindows(string $entity, array $queries, int $maxPages, int $concurrency): array
     {
         return $this->pages()->windows($entity, $queries, $maxPages, $concurrency);

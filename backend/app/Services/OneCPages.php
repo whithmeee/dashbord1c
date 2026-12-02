@@ -18,6 +18,10 @@ class OneCPages
 {
     public function __construct(private readonly Integration $integration) {}
 
+    /**
+     * @param  array<string, mixed>  $query
+     * @return list<array<string, mixed>>
+     */
     public function all(string $entity, array $query, int $maxPages, string $virtualTable = '', ?int $pageSize = null): array
     {
         $pageSize ??= $this->pageSize();
@@ -37,6 +41,10 @@ class OneCPages
         throw $this->tooMany($entity);
     }
 
+    /**
+     * @param  array<string, mixed>  $query
+     * @return list<array<string, mixed>>
+     */
     public function page(string $entity, array $query, string $virtualTable = ''): array
     {
         $started = hrtime(true);
@@ -54,32 +62,13 @@ class OneCPages
         return $this->rows($result, $entity, $query, $started);
     }
 
-    public function bounded(string $entity, array $query, int $limit, int $timeout): ?array
-    {
-        $started = hrtime(true);
-        $query += ['$top' => $limit + 1, '$skip' => 0];
-
-        try {
-            $result = $this->configure(Http::acceptJson())
-                ->timeout($timeout)
-                ->get($this->url($entity, $query));
-        } catch (ConnectionException $exception) {
-            $result = $exception;
-        }
-
-        $rows = $this->rows($result, $entity, $query, $started);
-        $payload = $result->json();
-        if (! is_array($payload) || ! is_array($payload['value'] ?? null) || ! array_is_list($rows)) {
-            throw (new OneCException('Некорректный ответ 1С.'))->duringRead($entity);
-        }
-
-        if (count($rows) > $limit || ! empty($payload['odata.nextLink']) || ! empty($payload['@odata.nextLink'])) {
-            return null;
-        }
-
-        return $rows;
-    }
-
+    /**
+     * Reads several independent selections at once, a few requests at a time; each is read page by page
+     * until a short page. The rows come back in the order of the selections.
+     *
+     * @param  array<int, array<string, mixed>>  $queries
+     * @return array<int, list<array<string, mixed>>>
+     */
     public function windows(string $entity, array $queries, int $maxPages, int $concurrency): array
     {
         $size = $this->pageSize();
@@ -112,6 +101,11 @@ class OneCPages
         return $results;
     }
 
+    /**
+     * @param  Response|Throwable  $result
+     * @param  array<string, mixed>  $query
+     * @return list<array<string, mixed>>
+     */
     private function rows(mixed $result, string $entity, array $query, int $started): array
     {
         $lookup = $this->lookup($query);
@@ -145,6 +139,10 @@ class OneCPages
         return $result->json('value') ?? [];
     }
 
+    /**
+     * @param  array<string, mixed>  $query
+     * @return array<string, mixed>
+     */
     private function ordered(string $entity, array $query, string $virtualTable): array
     {
         if ($virtualTable !== '' || isset($query['$orderby']) || ! preg_match('/^(Catalog|Document)_/u', $entity)) {
@@ -154,6 +152,9 @@ class OneCPages
         return $query + ['$orderby' => 'Ref_Key'];
     }
 
+    /**
+     * @param  array<string, mixed>  $query
+     */
     private function lookup(array $query): string
     {
         $filter = (string) ($query['$filter'] ?? '');
@@ -166,6 +167,9 @@ class OneCPages
         };
     }
 
+    /**
+     * @param  array<string, mixed>  $query
+     */
     private function url(string $entity, array $query, string $virtualTable = ''): string
     {
         return rtrim($this->integration->odata_url, '/').'/'.rawurlencode($entity).$virtualTable

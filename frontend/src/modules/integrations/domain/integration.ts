@@ -8,7 +8,6 @@ export type Integration = {
   readonly configName: string | null
   readonly connectedAt: string | null
   readonly isActive: boolean
-  readonly analyticsPreset?: 'rich-stone'
   readonly status: IntegrationStatus
 }
 

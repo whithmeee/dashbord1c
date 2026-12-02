@@ -8,7 +8,6 @@ import { authSessionStore } from '../../auth/react/auth-runtime'
 import { integrationOptionsStore } from '../../integrations/integrations-runtime'
 import { financialSalesStore } from '../financial-sales-runtime'
 import type { SalesMonths } from '../domain/financial-sales'
-import { RichStoneDashboard } from './rich-stone/rich-stone-dashboard'
 import { AnalyticsCatalog, AnalyticsOverview } from './real-analytics-views'
 import './page/dashboard.css'
 import './page/dashboard-overview.css'
@@ -35,12 +34,6 @@ export function FinancialSalesPage({
   const [linkedPeriod, setLinkedPeriod] = useState(target?.period)
   const linkedCurrency = useRef(target?.currencyKey)
 
-  const activeIntegrations = integrations.status === 'success'
-    ? integrations.items.filter((item) => item.isActive && item.status === 'active')
-    : []
-  const activeIntegration = activeIntegrations.find((item) => item.id === selectedIntegrationId) ?? activeIntegrations[0]
-  const showPreset = view === 'overview' && activeIntegration?.analyticsPreset === 'rich-stone'
-
   useEffect(() => { void integrationOptionsStore.load() }, [])
   useEffect(() => {
     if (session.status !== 'authenticated-client') financialSalesStore.reset()
@@ -51,7 +44,6 @@ export function FinancialSalesPage({
     const selected = activeItems.find((item) => item.id === selectedIntegrationId) ?? activeItems[0]
     if (!selected) return
     if (selected.id !== selectedIntegrationId) setSelectedIntegrationId(selected.id)
-    if (showPreset) return
     financialSalesStore.setIntegration(selected.id)
     if (linkedCurrency.current && selected.id === target?.integrationId) {
       financialSalesStore.setCurrency(linkedCurrency.current)
@@ -60,23 +52,26 @@ export function FinancialSalesPage({
     financialSalesStore.setMonths(months)
     financialSalesStore.setPeriod(linkedPeriod)
     void financialSalesStore.load()
-  }, [integrations, selectedIntegrationId, months, linkedPeriod, target?.integrationId, showPreset])
+  }, [integrations, selectedIntegrationId, months, linkedPeriod, target?.integrationId])
 
-  const report = !showPreset && sales.status === 'success' ? sales.report : undefined
+  const activeIntegrations = integrations.status === 'success'
+    ? integrations.items.filter((item) => item.isActive && item.status === 'active')
+    : []
+  const report = sales.status === 'success' ? sales.report : undefined
 
   return (
     <section className="dashboard financial-sales-page" data-testid="financial-dashboard">
       <div className="dashboard-overview-topbar">
         {navigation}
-        {!showPreset && <button className="dashboard-refresh" onClick={() => void financialSalesStore.retry()} disabled={sales.status === 'loading'} type="button">
+        <button className="dashboard-refresh" onClick={() => void financialSalesStore.retry()} disabled={sales.status === 'loading'} type="button">
           <RefreshCw size={16} /> Обновить
-        </button>}
+        </button>
       </div>
       <header className="dashboard-header financial-sales-header">
         <div>
           <span className="application-eyebrow">Данные подключённой 1С</span>
           <h1>{view === 'overview' ? 'Аналитика' : 'Все отчёты'}</h1>
-          <p>{showPreset ? 'Управленческий обзор по организации' : report?.period ? `Период: ${formatDate(report.period.from)} — ${formatDate(report.period.to)}` : 'Загружаем доступный период'}</p>
+          <p>{report?.period ? `Период: ${formatDate(report.period.from)} — ${formatDate(report.period.to)}` : 'Загружаем доступный период'}</p>
         </div>
       </header>
 
@@ -86,7 +81,12 @@ export function FinancialSalesPage({
           <Select
             ariaLabel="База 1С"
             value={selectedIntegrationId ? String(selectedIntegrationId) : ''}
-            onValueChange={(value) => setSelectedIntegrationId(Number(value))}
+            onValueChange={(value) => {
+              const id = Number(value)
+              setSelectedIntegrationId(id)
+              financialSalesStore.setIntegration(id)
+              void financialSalesStore.load()
+            }}
             disabled={activeIntegrations.length === 0}
             testId="financial-integration-select"
             placeholder="Выберите подключение"
@@ -111,7 +111,7 @@ export function FinancialSalesPage({
             />
           </label>
         )}
-        {!showPreset && <div className="dashboard-periods" role="group" aria-label="Период отчёта">
+        <div className="dashboard-periods" role="group" aria-label="Период отчёта">
           {([{ value: 1, label: '1 месяц' }, { value: 3, label: '3 месяца' }, { value: 6, label: '6 месяцев' }, { value: 12, label: '1 год' }] as const).map(({ value, label }) => (
             <button
               key={value}
@@ -128,19 +128,16 @@ export function FinancialSalesPage({
               {label}
             </button>
           ))}
-        </div>}
+        </div>
       </div>
 
       {integrations.status === 'loading' && <p role="status">Загружаем подключения…</p>}
       {integrations.status === 'error' && <StateCard title="Не удалось загрузить подключения" action={() => void integrationOptionsStore.retry()} />}
       {integrations.status === 'success' && activeIntegrations.length === 0 && <StateCard title="Нет активных подключений 1С" />}
-      {showPreset && session.status === 'authenticated-client' && activeIntegration && (
-        <RichStoneDashboard key={activeIntegration.id} integrationId={activeIntegration.id} />
-      )}
-      {!showPreset && sales.status === 'loading' && <p role="status">Загружаем аналитику из 1С…</p>}
-      {!showPreset && sales.status === 'error' && <StateCard title="Аналитика 1С недоступна" message={describeError(sales.error)} action={() => void financialSalesStore.retry()} />}
-      {!showPreset && sales.status === 'success' && sales.report.financialStatus === 'empty' && <StateCard title="В 1С нет проведённых реализаций с указанной валютой" />}
-      {!showPreset && sales.status === 'success' && sales.report.financialStatus === 'available' && (
+      {sales.status === 'loading' && <p role="status">Загружаем аналитику из 1С…</p>}
+      {sales.status === 'error' && <StateCard title="Аналитика 1С недоступна" message={describeError(sales.error)} action={() => void financialSalesStore.retry()} />}
+      {sales.status === 'success' && sales.report.financialStatus === 'empty' && <StateCard title="В 1С нет проведённых реализаций с указанной валютой" />}
+      {sales.status === 'success' && sales.report.financialStatus === 'available' && (
         <motion.div
           key={view}
           initial={reducedMotion ? false : { opacity: 0, y: 6 }}
