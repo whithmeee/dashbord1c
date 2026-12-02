@@ -1,8 +1,11 @@
 import { Children } from 'react'
 import { act, create } from 'react-test-renderer'
 import { expect, it, vi } from 'vitest'
+import { Select } from '../../shared/ui/select'
 import { AutomationPage } from './automation-page'
 import { useAutomation } from './use-automation'
+
+vi.mock('../../shared/ui/select', () => ({ Select: () => null }))
 
 vi.mock('./use-automation', () => ({
   useAutomation: vi.fn(() => ({
@@ -45,11 +48,13 @@ it('opens receivables from the catalog and returns to the list of sections', () 
     expect(view.root.findByType('h1').children).toEqual(['Контроль данных'])
     expect(useAutomation).toHaveBeenLastCalledWith('data_quality')
     expect(view.root.findAllByType('h2').map((heading) => heading.children[0])).toContain('Новое правило контроля данных')
-    const condition = view.root.findByProps({ name: 'condition' })
-    expect(condition.findAllByType('option').map((option) => option.children[0])).toEqual([
-      'Неверный ИНН контрагента', 'Разобрать дубли контрагентов',
+    const selects = view.root.findAllByType(Select)
+    const condition = selects.find(({ props }) => props.name === 'condition')
+    expect(condition?.props.options).toEqual([
+      { value: 'primary', label: 'Неверный ИНН контрагента' },
+      { value: 'alternate', label: 'Разобрать дубли контрагентов' },
     ])
-    expect(view.root.findByProps({ value: 'owner' }).children).toEqual(['Назначить себе'])
+    expect(selects.find(({ props }) => props.name === 'employee')?.props.value).toBe('owner')
     expect(view.root.findAllByProps({ name: 'amount' })).toHaveLength(0)
   } finally {
     act(() => view.unmount())

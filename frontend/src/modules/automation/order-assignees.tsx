@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { ApiError } from '../../shared/api'
 import { automationGateway, type AutomationWorkspace } from './automation-gateway'
+import { AutomationSelect } from './automation-select'
 
 type Manager = { id: string; name: string }
 
-export function OrderAssignees({ integrationId, employees }: {
+export function OrderAssignees({ integrationId, employees, disabled }: {
   integrationId: number
   employees: AutomationWorkspace['employees']
+  disabled: boolean
 }) {
   const [expanded, setExpanded] = useState(false)
   const [managers, setManagers] = useState<Manager[]>()
@@ -47,18 +49,22 @@ export function OrderAssignees({ integrationId, employees }: {
         {managers && managers.length > 0 && !error && <>
           {rows.map((row) => (
             <div className="automation-assignee-row" key={row}>
-              <label>Ответственный за заказ в 1С
-                <select name="order_manager" required defaultValue="">
-                  <option value="" disabled>Выберите ответственного</option>
-                  {managers.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-                </select>
-              </label>
-              <label>Сотрудник в кабинете
-                <select name="order_employee" required defaultValue="">
-                  <option value="" disabled>Выберите сотрудника</option>
-                  {employees.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-                </select>
-              </label>
+              <AutomationSelect
+                label="Ответственный за заказ в 1С"
+                name="order_manager"
+                options={managers.map(({ id, name }) => ({ value: id, label: name }))}
+                placeholder="Выберите ответственного"
+                disabled={disabled}
+                required
+              />
+              <AutomationSelect
+                label="Сотрудник в кабинете"
+                name="order_employee"
+                options={employees.map(({ id, name }) => ({ value: String(id), label: name }))}
+                placeholder="Выберите сотрудника"
+                disabled={disabled}
+                required
+              />
               <button type="button" onClick={() => setRows((current) => current.filter((key) => key !== row))}>Убрать</button>
             </div>
           ))}

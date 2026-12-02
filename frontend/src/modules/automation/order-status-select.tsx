@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react'
 import { ApiError } from '../../shared/api'
 import { automationGateway } from './automation-gateway'
+import { AutomationSelect } from './automation-select'
 
 type Status = { id: string; name: string }
 
-export function OrderStatusSelect({ integrationId }: { integrationId: number }) {
+export function OrderStatusSelect({ integrationId, value, onValueChange, disabled }: {
+  integrationId: number
+  value: string
+  onValueChange: (value: string) => void
+  disabled: boolean
+}) {
   const [statuses, setStatuses] = useState<Status[]>()
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -26,12 +32,16 @@ export function OrderStatusSelect({ integrationId }: { integrationId: number }) 
 
   return (
     <div className="automation-status-field">
-      <label>Статус заказа
-        <select name="order_status" required defaultValue="">
-          <option value="" disabled>{statuses?.length ? 'Выберите статус' : 'Выбор недоступен'}</option>
-          {statuses?.map((status) => <option key={status.id} value={status.id}>{status.name}</option>)}
-        </select>
-      </label>
+      <AutomationSelect
+        label="Статус заказа"
+        name="order_status"
+        value={value}
+        onValueChange={onValueChange}
+        options={statuses?.map(({ id, name }) => ({ value: id, label: name })) ?? []}
+        placeholder={statuses?.length ? 'Выберите статус' : 'Выбор недоступен'}
+        disabled={disabled || !statuses?.length}
+        required
+      />
       {error && <>
         <p role="alert">{error}</p>
         <button type="button" onClick={() => { setError(''); setAttempt((value) => value + 1) }}>Повторить</button>

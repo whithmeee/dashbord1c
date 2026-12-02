@@ -13,7 +13,9 @@ export function Select({
   ariaLabel,
   onValueChange,
   className,
+  contentClassName,
   disabled = false,
+  id,
   name,
   placeholder,
   required = false,
@@ -24,7 +26,9 @@ export function Select({
   ariaLabel: string
   onValueChange: (value: string) => void
   className?: string
+  contentClassName?: string
   disabled?: boolean
+  id?: string
   name?: string
   placeholder?: string
   required?: boolean
@@ -42,6 +46,7 @@ export function Select({
     >
       <SelectPrimitive.Trigger
         className={`ui-select-trigger${className ? ` ${className}` : ''}`}
+        id={id}
         aria-label={ariaLabel}
         data-testid={testId}
       >
@@ -49,7 +54,11 @@ export function Select({
         <SelectPrimitive.Icon className="ui-select-icon"><ChevronDown size={16} /></SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
       <SelectPrimitive.Portal>
-        <SelectPrimitive.Content className="ui-select-content" position="popper" sideOffset={6}>
+        <SelectPrimitive.Content
+          className={`ui-select-content${contentClassName ? ` ${contentClassName}` : ''}`}
+          position="popper"
+          sideOffset={6}
+        >
           <SelectPrimitive.Viewport className="ui-select-viewport">
             {options.map((option) => (
               <SelectPrimitive.Item className="ui-select-item" key={option.value} value={option.value}>
