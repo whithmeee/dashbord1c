@@ -26,6 +26,7 @@ Route::prefix('auth')->group(function () {
 
 Route::prefix('cabinet')->middleware(['auth:company,employee', 'last.seen', 'company.access'])->group(function () {
     Route::get('/dashboard', Cabinet\DashboardController::class);
+    Route::get('/finance/rich-stone', Cabinet\RichStoneDashboardController::class)->middleware(['section:finance', 'throttle:30,1']);
     Route::get('/finance/sales/documents', Cabinet\FinanceSalesDocumentsController::class)->middleware('section:finance');
     Route::get('/finance/sales', Cabinet\FinanceSalesController::class)->middleware('section:finance');
     Route::get('/finance/sales/comparison', Cabinet\SalesComparisonController::class)->middleware('section:finance');

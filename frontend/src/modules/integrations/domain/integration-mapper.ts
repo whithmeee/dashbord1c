@@ -45,6 +45,7 @@ function mapIntegration(value: unknown): Integration {
     connectedAt: readNullableString(integration.connected_at ?? null, 'integration.connected_at'),
     isActive: readBoolean(integration.is_active, 'integration.is_active'),
     status,
+    ...(integration.analytics_preset === 'rich-stone' ? { analyticsPreset: 'rich-stone' as const } : {}),
   }
 }
 
