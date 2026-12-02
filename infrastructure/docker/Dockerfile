@@ -20,6 +20,9 @@ RUN apk add --no-cache \
     supervisor \
     git \
     curl \
+    poppler-utils \
+    tesseract-ocr \
+    tesseract-ocr-data-rus \
     libpng-dev \
     libjpeg-turbo-dev \
     freetype-dev \

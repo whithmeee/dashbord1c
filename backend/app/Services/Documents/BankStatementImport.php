@@ -19,15 +19,13 @@ final class BankStatementImport
     private const TABLE = 'bank_statement_writes';
 
     public function __construct(
-        private readonly BankStatementCsv $csv,
         private readonly BankStatementOneC $onec,
         private readonly ConfigurationProfiles $profiles,
         private readonly OneCSchemaIndex $index,
     ) {}
 
-    public function preview(Integration $integration, string $actor, string $source, string $filename, ?string $number): array
+    public function preview(Integration $integration, string $actor, array $statement): array
     {
-        $statement = $this->csv->parse($source, $filename, $number);
         $client = new OneCClient($integration);
         $schema = $this->index->load($client);
         $profile = $this->profiles->detect($schema)->key();
@@ -86,6 +84,10 @@ final class BankStatementImport
         }
 
         ['statement' => $statement, 'account' => $account, 'profile' => $profile] = Crypt::decrypt($encrypted);
+        if (($statement['visual'] ?? false) && empty($input['reviewed_visual'])) {
+            throw new DocumentException('Сверьте распознанные операции с исходной выпиской и подтвердите проверку.');
+        }
+
         $row = $statement['rows'][$input['row'] - 1] ?? null;
         if ($row === null || ! $statement['balanced'] || $row['status'] !== 'ready'
             || ! in_array($input['party'], array_column($row['parties'], 'key'), true)) {

@@ -11,6 +11,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\BankExchangeFile;
 use Tests\Support\BankStatementMetadata;
 use Tests\TestCase;
 
@@ -49,7 +50,11 @@ class BankStatementImportTest extends TestCase
         $this->postJson($url, ['row' => 1, 'party' => self::OWNER] + $selection)->assertUnprocessable();
         $this->postJson($url, ['row' => 1] + $selection)->assertOk()->assertJsonPath('status', 'written');
         $this->postJson($url, ['row' => 1] + $selection)->assertOk()->assertJsonPath('status', 'duplicate');
-        $this->postJson($url, ['row' => 2] + $selection)->assertOk()->assertJsonPath('status', 'written');
+        $exchange = $this->post('/api/bank-statements/preview', [
+            'integration_id' => $base->id, 'file' => BankExchangeFile::upload(),
+        ], ['Accept' => 'application/json'])->assertOk()
+            ->assertJsonPath('rows.0.status', 'duplicate')->assertJsonPath('rows.1.status', 'ready')->json('id');
+        $this->postJson("/api/bank-statements/{$exchange}/write", ['row' => 2] + $selection)->assertOk()->assertJsonPath('status', 'written');
         $this->assertDatabaseCount('bank_statement_writes', 2);
         $this->preview($base)->assertOk()->assertJsonPath('rows.0.status', 'duplicate');
 
@@ -96,6 +101,23 @@ class BankStatementImportTest extends TestCase
             'integration_id' => $base->id, 'row' => 2, 'party' => self::PARTY,
         ])->assertUnprocessable();
         self::assertCount(0, $writes);
+    }
+
+    public function test_unfamiliar_csv_returns_columns_before_contacting_one_c(): void
+    {
+        $base = $this->login('https://bp.test/odata');
+        $writes = [];
+        $this->fake('accounting', self::connections()['БП'][2], $writes);
+        $file = UploadedFile::fake()->createWithContent('table.csv', "Дата;Сумма;ИНН;Счёт контрагента;Номер\n30.11.2026;100;7700000002;40702810000000000002;1");
+        $upload = ['integration_id' => $base->id, 'file' => $file];
+        $layout = $this->post('/api/bank-statements/preview', $upload, ['Accept' => 'application/json'])->assertOk()
+            ->assertJsonPath('kind', 'mapping')->assertJsonPath('suggestions.date', 0)->assertJsonPath('suggestions.amount', 1);
+        Http::assertNothingSent();
+
+        $this->post('/api/bank-statements/preview', $upload + [
+            'account' => self::ACCOUNT_NUMBER, 'header' => 1, 'mode' => 'signed',
+            'mapping' => $layout->json('suggestions'), 'opening' => '100', 'closing' => '200',
+        ], ['Accept' => 'application/json'])->assertOk()->assertJsonPath('balanced', true)->assertJsonPath('rows.0.status', 'ready');
     }
 
     public static function connections(): array

@@ -16,13 +16,40 @@
 }
 
 .bank-statement-upload input,
-.bank-statement-choice select {
+.bank-statement-choice select,
+.bank-statement-mapping-grid select {
   max-width: 100%;
   padding: 8px;
   color: var(--app-text);
   background: var(--app-panel);
   border: 1px solid var(--app-border);
   border-radius: 8px;
+}
+
+.bank-statement-mapping-grid {
+  display: grid;
+  gap: 10px 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+
+.bank-statement-mapping-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bank-statement-original {
+  align-self: flex-start;
+}
+
+.bank-statement-review {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.bank-statement-review input {
+  margin-top: 4px;
 }
 
 .bank-statement-summary {
