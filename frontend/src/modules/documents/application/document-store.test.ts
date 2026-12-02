@@ -17,6 +17,7 @@ function gateway(overrides: Partial<DocumentGateway> = {}): DocumentGateway {
     createCounterparty: vi.fn().mockResolvedValue(draft),
     createContract: vi.fn().mockResolvedValue(draft),
     write: vi.fn().mockResolvedValue(written),
+    reconcileWrite: vi.fn().mockResolvedValue(draft),
     remove: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   }

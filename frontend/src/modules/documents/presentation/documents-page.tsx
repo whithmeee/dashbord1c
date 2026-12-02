@@ -32,7 +32,7 @@ export function DocumentsPage({ target }: { target?: { integrationId: number; do
 
   const hasPendingDocuments = documents.status === 'success'
     && documents.integrationId === integrationId
-    && documents.items.some(isDocumentProcessing)
+    && documents.items.some((document) => isDocumentProcessing(document) || document.writeStatus === 'sending')
 
   useEffect(() => {
     if (!hasPendingDocuments) return
@@ -72,6 +72,7 @@ export function DocumentsPage({ target }: { target?: { integrationId: number; do
       onCreateCounterparty={(id) => void documentStore.createCounterparty(id)}
       onCreateContract={(id) => void documentStore.createContract(id)}
       onWrite={(id) => void documentStore.write(id)}
+      onReconcileWrite={(id, review) => void documentStore.reconcileWrite(id, review)}
       onRemove={(id) => void documentStore.remove(id)}
     />
   )

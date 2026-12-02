@@ -15,6 +15,7 @@ use App\Models\Integration;
 use App\Services\Documents\DocumentDraftAccess;
 use App\Services\Documents\DocumentDraftService;
 use App\Services\Documents\DocumentUploads;
+use App\Services\Documents\DocumentWriteReview;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -31,7 +32,7 @@ class DocumentDraftController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $query = $this->access->visibleTo($request->user())->latest('id');
+        $query = $this->access->visibleTo($request->user())->with('writeAttempt')->latest('id');
 
         if ($request->filled('integration_id')) {
             $query->where('integration_id', $request->integer('integration_id'));
@@ -80,6 +81,23 @@ class DocumentDraftController extends Controller
         Gate::authorize('view', $document);
 
         return $this->respond(fn (): DocumentDraft => $this->drafts->write($document));
+    }
+
+    public function reconcileWrite(Request $request, DocumentDraft $document, DocumentWriteReview $review): DocumentDraftResource|JsonResponse
+    {
+        Gate::authorize('reconcile', $document);
+        $input = $request->validate([
+            'attempt_id' => ['required', 'integer', 'min:1'],
+            'outcome' => ['required', 'in:found,absent,catalog_checked'],
+            'record_link' => ['required_if:outcome,found', 'nullable', 'string', 'max:2048'],
+        ]);
+
+        $account = $request->user();
+
+        return $this->respond(fn (): DocumentDraft => $review->resolve(
+            $document, (int) $input['attempt_id'], $input['outcome'], $input['record_link'] ?? null,
+            $account->id, $account->getMorphClass(),
+        ));
     }
 
     public function nomenclatureOptions(DocumentDraft $document): JsonResponse

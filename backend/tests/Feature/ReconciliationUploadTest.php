@@ -140,7 +140,7 @@ XML;
                 return Http::response($xml);
             }
             if ($request->method() === 'POST') {
-                return Http::response(['Ref_Key' => 'act-id', 'Number' => '00001'], 201);
+                return Http::response(['Ref_Key' => '474940d0-eee7-47dd-a437-f01964766d2f', 'Number' => '00001'], 201);
             }
             $own = $side === 'sender' ? '7701234567' : 'Получатель';
             $rows = match (true) {

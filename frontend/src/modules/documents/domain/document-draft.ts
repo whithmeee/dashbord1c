@@ -1,6 +1,7 @@
 import type { DocumentCash } from './document-cash'
 import type { DocumentReconciliation } from './document-reconciliation'
 import type { DocumentTransfer } from './document-transfer'
+import type { DocumentWriteAttempt, DocumentWriteStatus } from './document-write'
 
 export type DocumentStatus = 'draft' | 'written'
 export type DocumentProcessingStatus = 'queued' | 'processing' | 'retry_wait' | 'completed' | 'failed'
@@ -144,6 +145,8 @@ export type DocumentDraft = {
   readonly status: DocumentStatus
   readonly processingStatus?: DocumentProcessingStatus
   readonly processingError?: string | null
+  readonly writeStatus?: DocumentWriteStatus
+  readonly writeAttempt?: DocumentWriteAttempt
   readonly ready: boolean
   readonly data: DocumentData
   readonly issues: readonly DocumentIssue[]

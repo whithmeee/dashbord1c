@@ -13,6 +13,9 @@ export function documentStatus(document: DocumentDraft): { label: string; tone: 
     case 'failed': return { label: 'Ошибка обработки', tone: 'error' }
   }
   if (document.status === 'written') return { label: 'Записан в 1С', tone: 'written' }
+  if (document.writeStatus === 'sending') return { label: 'Отправляется в 1С', tone: 'warning' }
+  if (document.writeStatus === 'unknown') return { label: 'Результат записи неизвестен', tone: 'warning' }
+  if (document.writeStatus === 'rejected' && document.writeAttempt?.message) return { label: 'Запись отклонена', tone: 'error' }
   if (document.issues.some((issue) => issue.level === 'error')) return { label: 'Нужны исправления', tone: 'error' }
   if (document.issues.length > 0) return { label: 'Проверьте', tone: 'warning' }
   return { label: 'Готов к записи', tone: 'ready' }

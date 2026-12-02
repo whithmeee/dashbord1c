@@ -5,9 +5,11 @@ namespace Tests\Support;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Closure;
 
 class FakeAccountingBase
 {
+    public const WRITTEN_REF = '474940d0-eee7-47dd-a437-f01964766d2f';
     public const METADATA = <<<'XML'
 <?xml version="1.0" encoding="UTF-8"?>
 <edmx:Edmx xmlns:edmx="http://schemas.microsoft.com/ado/2007/06/edmx" Version="1.0">
@@ -50,15 +52,15 @@ XML;
      * @param  array<string, mixed>  $document
      * @param  array<string, list<array<string, string>>>  $catalogs  rows per entity name; missing ones answer empty
      */
-    public static function fake(array $document, array $catalogs, string $metadata = self::METADATA): void
+    public static function fake(array $document, array $catalogs, string $metadata = self::METADATA, ?Closure $write = null): void
     {
-        Http::fake(function (Request $request) use ($document, $catalogs, $metadata) {
+        Http::fake(function (Request $request) use ($document, $catalogs, $metadata, $write) {
             $url = urldecode($request->url());
 
             return match (true) {
                 str_contains($url, 'deepseek') => Http::response(['choices' => [['message' => ['content' => json_encode($document, JSON_UNESCAPED_UNICODE)]]]]),
                 str_contains($url, '$metadata') => Http::response($metadata),
-                $request->method() === 'POST' => Http::response(['Ref_Key' => 'doc-ref', 'Number' => '000123'], 201),
+                $request->method() === 'POST' => $write ? $write($request) : Http::response(['Ref_Key' => self::WRITTEN_REF, 'Number' => '000123'], 201),
                 default => Http::response(['value' => self::named($url, collect($catalogs)->first(fn ($rows, $entity) => str_contains($url, $entity.'?')) ?? [])]),
             };
         });

@@ -41,6 +41,24 @@ class OneCDocumentLink
         return $publication.'/#e1cib/data/'.$entity.'?ref='.$this->reference($refKey);
     }
 
+    public function documentReference(string $value, string $entity): ?string
+    {
+        $value = trim($value);
+        if (preg_match(self::GUID, $value) === 1) {
+            return strtolower($value);
+        }
+
+        $target = 'Document.'.substr($entity, strlen('Document_'));
+        $pattern = '~(?:^|#)e1cib/data/'.preg_quote($target, '~').'\?ref=([0-9a-f]{32})(?:&[^#]*)?$~iD';
+        if (preg_match($pattern, rawurldecode($value), $matches) !== 1) {
+            return null;
+        }
+
+        $ref = strtolower($matches[1]);
+
+        return substr($ref, 24, 8).'-'.substr($ref, 20, 4).'-'.substr($ref, 16, 4).'-'.substr($ref, 0, 4).'-'.substr($ref, 4, 12);
+    }
+
     private function reference(string $guid): string
     {
         [$first, $second, $third, $fourth, $fifth] = explode('-', strtolower($guid));

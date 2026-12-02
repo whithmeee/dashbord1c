@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\OneCException;
 use App\Exceptions\OneCRejectedException;
 use App\Models\Integration;
+use Closure;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
@@ -16,7 +17,7 @@ class OneCClient
 
     private const EMPTY_REF = '00000000-0000-0000-0000-000000000000';
 
-    public function __construct(private readonly Integration $integration) {}
+    public function __construct(private readonly Integration $integration, private readonly ?Closure $guardCreate = null) {}
 
     private ?OneCPages $pages = null;
 
@@ -97,10 +98,21 @@ class OneCClient
 
     public function create(string $entity, array $body): array
     {
+        $send = fn (): array => $this->post($entity, $body);
+
+        return $this->guardCreate === null ? $send() : ($this->guardCreate)($entity, $send);
+    }
+
+    private function post(string $entity, array $body): array
+    {
         $url = rtrim($this->integration->odata_url, '/').'/'.rawurlencode($entity).'?$format=json';
 
         try {
-            $response = $this->request()->asJson()->post($url, $body);
+            $request = $this->request()->asJson();
+            if ($this->guardCreate !== null) {
+                $request->withoutRedirecting();
+            }
+            $response = $request->post($url, $body);
         } catch (ConnectionException $exception) {
             throw new OneCException('Не удалось подключиться к 1С: '.$exception->getMessage(), 0, $exception);
         }
@@ -110,10 +122,10 @@ class OneCClient
 
             throw $response->status() < 500 && $response->status() !== 401 && $response->status() !== 403
                 ? new OneCRejectedException("1С отклонила запись: {$reason}", $response->status())
-                : new OneCException("1С ответила ошибкой {$response->status()} при записи {$entity}.");
+                : new OneCException("1С ответила ошибкой {$response->status()} при записи {$entity}.", $response->status());
         }
 
-        return (array) $response->json();
+        return $this->guardCreate === null || $response->successful() ? (array) $response->json() : [];
     }
 
     public function update(string $entity, string $refKey, array $body): void

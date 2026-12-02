@@ -9,6 +9,7 @@ use App\Services\Documents\Kinds\DocumentKinds;
 use App\Services\Documents\Xml\XmlDocumentReader;
 use App\Services\OneCClient;
 use App\Services\OneCSchemaIndex;
+use Illuminate\Support\Facades\DB;
 
 class DocumentDraftService
 {
@@ -31,6 +32,7 @@ class DocumentDraftService
         private readonly DocumentCashOrders $cashOrders,
         private readonly StockTransfer $stockTransfer,
         private readonly DocumentDraftWriter $writer,
+        private readonly DocumentWriteAttempts $attempts,
     ) {}
 
     public function detectProfile(DocumentDraft $draft): string
@@ -76,38 +78,38 @@ class DocumentDraftService
 
     public function createCounterparty(DocumentDraft $draft): DocumentDraft
     {
-        $draft->assertEditable();
-        $client = new OneCClient($draft->integration);
-        if ($draft->data['type'] === StockTransfer::TYPE) {
-            throw new DocumentException('Для перемещения контрагент не нужен.');
-        }
-        $this->counterparties->create($client, $draft->data['counterparty']);
+        return $this->attempts->run($draft, 'counterparty', function (DocumentDraft $locked, OneCClient $client): array {
+            if ($locked->data['type'] === StockTransfer::TYPE) {
+                throw new DocumentException('Для перемещения контрагент не нужен.');
+            }
+            $this->counterparties->create($client, $locked->data['counterparty']);
 
-        return $this->fill($draft, $client, $draft->data);
+            return $this->resolve($locked, $client, $locked->data);
+        });
     }
 
     public function createContract(DocumentDraft $draft): DocumentDraft
     {
-        $draft->assertEditable();
-        $client = new OneCClient($draft->integration);
-        $data = $draft->data;
-        if ($data['type'] === StockTransfer::TYPE) {
-            throw new DocumentException('Для перемещения договор не нужен.');
-        }
-        $this->cashOrders->assertCurrentConnection($client, $data);
-        $data['contract'] = $this->contractReference->read($draft->source_text, $data['contract'] ?? [], $draft->file_name);
-        $this->contracts->create($client, $data, DocumentKinds::find($data['type'], $draft->profile));
+        return $this->attempts->run($draft, 'contract', function (DocumentDraft $locked, OneCClient $client): array {
+            $data = $locked->data;
+            if ($data['type'] === StockTransfer::TYPE) {
+                throw new DocumentException('Для перемещения договор не нужен.');
+            }
+            $this->cashOrders->assertCurrentConnection($client, $data);
+            $data['contract'] = $this->contractReference->read($locked->source_text, $data['contract'] ?? [], $locked->file_name);
+            $this->contracts->create($client, $data, DocumentKinds::find($data['type'], $locked->profile));
 
-        return $this->fill($draft, $client, $data);
+            return $this->resolve($locked, $client, $data);
+        });
     }
 
     public function createNomenclature(DocumentDraft $draft, array $specs): DocumentDraft
     {
-        $draft->assertEditable();
-        $client = new OneCClient($draft->integration);
-        $this->nomenclature->create($client, $draft->data, $specs);
+        return $this->attempts->run($draft, 'nomenclature', function (DocumentDraft $locked, OneCClient $client) use ($specs): array {
+            $this->nomenclature->create($client, $locked->data, $specs);
 
-        return $this->fill($draft, $client, $draft->data);
+            return $this->resolve($locked, $client, $locked->data);
+        });
     }
 
     public function write(DocumentDraft $draft): DocumentDraft
@@ -117,9 +119,15 @@ class DocumentDraftService
 
     private function fill(DocumentDraft $draft, OneCClient $client, array $data): DocumentDraft
     {
-        $draft->update($this->resolve($draft, $client, $data));
+        $resolved = $this->resolve($draft, $client, $data);
 
-        return $draft;
+        return DB::transaction(function () use ($draft, $resolved): DocumentDraft {
+            $locked = DocumentDraft::query()->lockForUpdate()->findOrFail($draft->id);
+            $locked->assertEditable();
+            $locked->update($resolved);
+
+            return $locked;
+        });
     }
 
     private function resolve(DocumentDraft $draft, OneCClient $client, array $data): array

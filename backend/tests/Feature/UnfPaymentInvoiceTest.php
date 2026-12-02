@@ -83,7 +83,7 @@ class UnfPaymentInvoiceTest extends TestCase
             return match (true) {
                 str_contains($url, '$metadata') => Http::response($metadata),
                 str_contains($url, 'deepseek') => Http::response(['choices' => [['message' => ['content' => json_encode($document)]]]]),
-                $request->method() === 'POST' => Http::response(['Ref_Key' => 'invoice-ref', 'Number' => '001'], 201),
+                $request->method() === 'POST' => Http::response(['Ref_Key' => '474940d0-eee7-47dd-a437-f01964766d2f', 'Number' => '001'], 201),
                 str_contains($url, 'Catalog_Организации?') => Http::response(['value' => str_contains($url, '7700000001')
                     ? [['Ref_Key' => 'our-org', 'Description' => 'Наша организация']]
                     : []]),

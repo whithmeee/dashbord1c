@@ -60,7 +60,7 @@ trait UploadsAccountingDocumentKinds
             return match (true) {
                 str_contains($url, 'deepseek') => Http::response(['choices' => [['message' => ['content' => json_encode($this->currentReply, JSON_UNESCAPED_UNICODE)]]]]),
                 str_contains($url, '$metadata') => Http::response($this->metadata()),
-                $request->method() === 'POST' => Http::response(['Ref_Key' => 'doc-ref', 'Number' => '000123'], 201),
+                $request->method() === 'POST' => Http::response(['Ref_Key' => FakeAccountingBase::WRITTEN_REF, 'Number' => '000123'], 201),
                 str_contains($url, 'Catalog_Контрагенты?') => Http::response(['value' => str_contains($url, self::OTHER_INN) ? [['Ref_Key' => 'supplier-1', 'Description' => 'Другой']] : []]),
                 str_contains($url, 'Catalog_Номенклатура?') => Http::response(['value' => [['Ref_Key' => 'item-1', 'Description' => 'Болт М8']]]),
                 str_contains($url, 'Catalog_Организации?') => Http::response(['value' => str_contains($url, $ownInn) ? [['Ref_Key' => 'org-1', 'Description' => 'Наш']] : []]),

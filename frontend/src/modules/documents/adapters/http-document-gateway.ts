@@ -3,6 +3,7 @@ import type { DocumentData, DocumentDraft } from '../domain/document-draft'
 import { cashRequest } from '../domain/document-cash'
 import { STOCK_TRANSFER, emptyTransfer, transferRequest } from '../domain/document-transfer'
 import { mapDocumentDraft, mapDocumentDrafts } from '../domain/document-draft-mapper'
+import type { DocumentWriteReview } from '../domain/document-write'
 import type { NomenclatureOptions, NomenclatureSpec } from '../domain/nomenclature'
 import { mapNomenclatureOptions } from '../domain/nomenclature-mapper'
 
@@ -16,6 +17,7 @@ export interface DocumentGateway {
   createCounterparty(id: number, options?: RequestOptions): Promise<DocumentDraft>
   createContract(id: number, options?: RequestOptions): Promise<DocumentDraft>
   write(id: number, options?: RequestOptions): Promise<DocumentDraft>
+  reconcileWrite(id: number, review: DocumentWriteReview, options?: RequestOptions): Promise<DocumentDraft>
   remove(id: number, options?: RequestOptions): Promise<void>
 }
 
@@ -50,6 +52,13 @@ export function createHttpDocumentGateway(client: ApiClient): DocumentGateway {
     },
     async write(id, options = {}) {
       return mapDocumentDraft(await client.post<unknown>(`/api/documents/${id}/write`, undefined, options))
+    },
+    async reconcileWrite(id, review, options = {}) {
+      return mapDocumentDraft(await client.post<unknown>(`/api/documents/${id}/write-review`, {
+        attempt_id: review.attemptId,
+        outcome: review.outcome,
+        ...(review.outcome === 'found' && { record_link: review.recordLink }),
+      }, options))
     },
     async remove(id, options = {}) {
       await client.delete(`/api/documents/${id}`, options)

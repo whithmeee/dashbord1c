@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Company;
+use App\Models\DocumentDraft;
 use App\Models\Integration;
+use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -23,6 +25,7 @@ class NomenclatureCreationTest extends TestCase
     private bool $itemExists = false;
 
     private int $documentId;
+    private ?Closure $whenCreating = null;
 
     protected function setUp(): void
     {
@@ -65,7 +68,7 @@ class NomenclatureCreationTest extends TestCase
             return match (true) {
                 str_contains($url, 'deepseek') => Http::response(['choices' => [['message' => ['content' => json_encode($document, JSON_UNESCAPED_UNICODE)]]]]),
                 str_contains($url, '$metadata') => Http::response($this->metadata()),
-                $request->method() === 'POST' => Http::response(['Ref_Key' => 'new-item'], 201),
+                $request->method() === 'POST' => $this->whenCreating !== null ? ($this->whenCreating)() : Http::response(['Ref_Key' => '2f0f9f84-e3de-4af0-9883-36f7ab995886'], 201),
                 str_contains($url, 'Catalog_Номенклатура?') => Http::response(['value' => $this->itemExists ? [['Ref_Key' => 'item-1', 'Description' => self::NAME]] : []]),
                 str_contains($url, 'Catalog_Контрагенты?') => Http::response(['value' => [['Ref_Key' => 'supplier-1', 'Description' => 'Ромашка']]]),
                 str_contains($url, 'Catalog_Организации?') => Http::response(['value' => [['Ref_Key' => 'org-1', 'Description' => 'Наш']]]),
@@ -135,6 +138,42 @@ class NomenclatureCreationTest extends TestCase
 
         Http::assertNotSent(fn (Request $request): bool => $request->method() === 'POST'
             && str_contains(urldecode($request->url()), 'Catalog_Номенклатура'));
+    }
+
+    public function test_partial_catalog_creation_stays_blocked_until_catalog_review(): void
+    {
+        $posts = 0;
+        $id = $this->documentId;
+        $this->whenCreating = function () use (&$posts) {
+            $posts++;
+            return $posts === 1
+                ? Http::response(['Ref_Key' => FakeAccountingBase::WRITTEN_REF], 201)
+                : Http::response(['error' => ['message' => 'Validation failed']], 400);
+        };
+        $draft = DocumentDraft::findOrFail($id);
+        $data = $draft->data;
+        $line = $data['items'][0];
+        $line['match'] = 'missing';
+        $line['ref_key'] = null;
+        $data['items'] = [
+            array_replace($line, ['name' => 'Новая позиция А']),
+            array_replace($line, ['name' => 'Новая позиция Б']),
+        ];
+        $draft->update(['data' => $data]);
+
+        $items = ['items' => [['index' => 0], ['index' => 1]]];
+        $response = $this->postJson("/api/documents/{$id}/nomenclature", $items)->assertOk()
+            ->assertJsonPath('write_status', 'unknown')->assertJsonPath('write_attempt.operation', 'nomenclature');
+        $this->postJson("/api/documents/{$id}/nomenclature", $items)->assertOk()->assertJsonPath('write_status', 'unknown');
+        $this->postJson("/api/documents/{$id}/write")->assertOk()->assertJsonPath('write_status', 'unknown');
+        $this->assertSame(2, $posts);
+        $this->assertDatabaseHas('document_write_attempts', ['id' => $response->json('write_attempt.id'), 'confirmed_count' => 1]);
+
+        $this->postJson("/api/documents/{$id}/write-review", [
+            'attempt_id' => $response->json('write_attempt.id'),
+            'outcome' => 'catalog_checked',
+        ])->assertOk()->assertJsonPath('status', 'draft');
+        $this->assertSame(2, $posts);
     }
 
     public function test_unknown_vat_rate_and_foreign_keys_are_rejected(): void

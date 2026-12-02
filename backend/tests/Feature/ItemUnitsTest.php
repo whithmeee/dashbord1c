@@ -78,7 +78,7 @@ class ItemUnitsTest extends TestCase
             return match (true) {
                 str_contains($url, 'deepseek') => Http::response(['choices' => [['message' => ['content' => json_encode($document, JSON_UNESCAPED_UNICODE)]]]]),
                 str_contains($url, '$metadata') => Http::response($this->metadata()),
-                $request->method() === 'POST' => Http::response(['Ref_Key' => 'doc-1', 'Number' => '0000-000001'], 201),
+                $request->method() === 'POST' => Http::response(['Ref_Key' => '474940d0-eee7-47dd-a437-f01964766d2f', 'Number' => '0000-000001'], 201),
                 str_contains($url, 'Ref_Key,ЕдиницаИзмерения_Key') => Http::response(['value' => [['Ref_Key' => 'item-1', 'ЕдиницаИзмерения_Key' => self::LITERS]]]),
                 str_contains($url, 'Catalog_Номенклатура?') => Http::response(['value' => [['Ref_Key' => 'item-1', 'Description' => self::NAME]]]),
                 str_contains($url, 'Catalog_Контрагенты?') => Http::response(['value' => [['Ref_Key' => 'supplier-1', 'Description' => 'Ромашка']]]),

@@ -2,6 +2,7 @@ import { useRef, useState, type ChangeEvent } from 'react'
 import { FilePlus2, LoaderCircle, Upload } from 'lucide-react'
 import { Select } from '../../../shared/ui/select'
 import type { DocumentData, DocumentDraft } from '../domain/document-draft'
+import type { DocumentWriteReview } from '../domain/document-write'
 import type { NomenclatureOptions, NomenclatureSpec } from '../domain/nomenclature'
 import type { DocumentOperation } from '../application/document-store'
 import { DocumentDraftDialog } from './document-draft-dialog'
@@ -12,7 +13,7 @@ import { isDocumentProcessed } from '../domain/document-processing'
 
 type IntegrationOption = { readonly id: number; readonly name: string }
 
-export function DocumentWorkspace({ initialDocumentId, documents, integrations, integrationId, pending, mutationError, onIntegrationChange, onUpload, onUpdate, onRetry, onLoadNomenclature, onCreateNomenclature, onCreateCounterparty, onCreateContract, onWrite, onRemove }: {
+export function DocumentWorkspace({ initialDocumentId, documents, integrations, integrationId, pending, mutationError, onIntegrationChange, onUpload, onUpdate, onRetry, onLoadNomenclature, onCreateNomenclature, onCreateCounterparty, onCreateContract, onWrite, onReconcileWrite, onRemove }: {
   initialDocumentId?: number
   documents: readonly DocumentDraft[]
   integrations: readonly IntegrationOption[]
@@ -28,6 +29,7 @@ export function DocumentWorkspace({ initialDocumentId, documents, integrations, 
   onCreateCounterparty: (id: number) => void
   onCreateContract: (id: number) => void
   onWrite: (id: number) => void
+  onReconcileWrite?: (id: number, review: DocumentWriteReview) => void
   onRemove: (id: number) => void
 }) {
   const input = useRef<HTMLInputElement>(null)
@@ -56,12 +58,12 @@ export function DocumentWorkspace({ initialDocumentId, documents, integrations, 
       </header>
       {uploading && <DocumentUploadProgress />}
       <div className="documents-note"><Upload size={20} /><span>PDF, JPG, PNG, TXT, XLS, XLSX или XML до 10 МБ. Документ попадёт в 1С только после вашей проверки.</span></div>
-      {mutationError && <p className="documents-error" role="alert">{mutationError.message}</p>}
+      {mutationError && (!selected || !isDocumentProcessed(selected)) && <p className="documents-error" role="alert">{mutationError.message}</p>}
       <DocumentList documents={documents} onSelect={setSelectedId} />
       {selected && !isDocumentProcessed(selected) && (
         <DocumentProcessingDialog document={selected} busy={pending !== undefined} onClose={() => setSelectedId(undefined)} onRetry={onRetry} onRemove={(id) => { onRemove(id); setSelectedId(undefined) }} />
       )}
-      <DocumentDraftDialog document={selected && isDocumentProcessed(selected) ? selected : undefined} pending={pending} onClose={() => setSelectedId(undefined)} onUpdate={onUpdate} onRetry={onRetry} onLoadNomenclature={onLoadNomenclature} onCreateNomenclature={onCreateNomenclature} onCreateCounterparty={onCreateCounterparty} onCreateContract={onCreateContract} onWrite={onWrite} onRemove={onRemove} />
+      <DocumentDraftDialog document={selected && isDocumentProcessed(selected) ? selected : undefined} pending={pending} mutationError={mutationError} onClose={() => setSelectedId(undefined)} onUpdate={onUpdate} onRetry={onRetry} onLoadNomenclature={onLoadNomenclature} onCreateNomenclature={onCreateNomenclature} onCreateCounterparty={onCreateCounterparty} onCreateContract={onCreateContract} onWrite={onWrite} onReconcileWrite={onReconcileWrite} onRemove={onRemove} />
     </section>
   )
 }

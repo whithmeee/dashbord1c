@@ -3,11 +3,10 @@
 namespace App\Services\Documents;
 
 use App\Exceptions\DocumentException;
-use App\Exceptions\OneCException;
 use App\Models\DocumentDraft;
+use App\Models\DocumentWriteAttempt;
 use App\Services\OneCClient;
 use App\Services\OneCSchemaIndex;
-use Illuminate\Support\Facades\DB;
 
 class DocumentDraftWriter
 {
@@ -16,47 +15,17 @@ class DocumentDraftWriter
         private readonly ConfigurationProfiles $profiles,
         private readonly DocumentCashOrders $cashOrders,
         private readonly StockTransfer $stockTransfer,
+        private readonly DocumentWriteAttempts $attempts,
     ) {}
 
     public function write(DocumentDraft $draft): DocumentDraft
     {
-        $result = DB::transaction(function () use ($draft): DocumentDraft|DocumentException|OneCException {
-            $locked = DocumentDraft::query()->lockForUpdate()->findOrFail($draft->id);
-            $locked->assertEditable();
-
-            if ($locked->hasErrors()) {
-                throw new DocumentException('В документе есть ошибки: исправьте их и повторите проверку.');
-            }
-
-            try {
-                $created = $this->createInOneC($locked);
-            } catch (DocumentException|OneCException $exception) {
-                $locked->update(['write_failed_at' => now()]);
-
-                return $exception;
-            }
-
-            $locked->update([
-                'status' => DocumentDraft::STATUS_WRITTEN,
-                'onec_ref_key' => $created['Ref_Key'] ?? null,
-                'onec_number' => isset($created['Number']) ? (string) $created['Number'] : null,
-                'written_at' => now(),
-                'write_failed_at' => null,
-            ]);
-
-            return $locked;
-        });
-
-        if ($result instanceof DocumentDraft) {
-            return $result;
-        }
-
-        throw $result;
+        return $this->attempts->run($draft, DocumentWriteAttempt::DOCUMENT, fn (DocumentDraft $locked, OneCClient $client): array =>
+            $locked->attributesForWrittenDocument($this->createInOneC($locked, $client)));
     }
 
-    private function createInOneC(DocumentDraft $draft): array
+    private function createInOneC(DocumentDraft $draft, OneCClient $client): array
     {
-        $client = new OneCClient($draft->integration);
         $data = $draft->data;
         $this->cashOrders->assertCurrentConnection($client, $data);
         $schema = $this->schemaIndex->load($client);
@@ -68,7 +37,6 @@ class DocumentDraftWriter
 
         if ($data['type'] === StockTransfer::TYPE) {
             $data = $this->stockTransfer->apply($client, $profile->key(), $schema, $data, $entity);
-
             return $client->create($entity, StockTransfer::payload($profile->key(), $data, $schema));
         }
 

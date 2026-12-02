@@ -43,6 +43,24 @@ describe('document draft dialog', () => {
 })
 
 describe('document draft dialog confirmations', () => {
+  it('blocks another write while an uncertain attempt waits for review', () => {
+    const onWrite = vi.fn()
+    const onReconcileWrite = vi.fn()
+    const awaitingReview = { ...draft, ready: false, writeStatus: 'unknown' as const, writeAttempt: {
+      id: 8, operation: 'document' as const, message: 'Запись могла сохраниться.', canReconcile: true,
+    } }
+    const view = create(<DocumentDraftDialog {...props(awaitingReview, { onWrite })} onReconcileWrite={onReconcileWrite} />)
+
+    expect(button(view, 'Записать в 1С').props.disabled).toBe(true)
+    expect(button(view, 'Разрешить повторную запись').props.disabled).toBe(true)
+    expect(textOf(view.root)).toContain('Запись могла сохраниться.')
+    act(() => view.root.findAllByType('input').find((input) => input.props.type === 'checkbox')?.props.onChange({ target: { checked: true } }))
+    act(() => button(view, 'Разрешить повторную запись').props.onClick())
+
+    expect(onWrite).not.toHaveBeenCalled()
+    expect(onReconcileWrite).toHaveBeenCalledExactlyOnceWith(12, { attemptId: 8, outcome: 'absent' })
+  })
+
   it('does not write the document until the user confirms', () => {
     const calls = { onWrite: vi.fn() }
     const view = create(<DocumentDraftDialog {...props(draft, calls)} />)

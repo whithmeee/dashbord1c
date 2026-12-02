@@ -4,6 +4,8 @@ import { mapKind } from './document-kind-mapper'
 import { emptyDocumentData, processingStatuses } from './document-processing'
 import { array, boolean, choice, integer, nullableString, number, record, string } from './document-draft-reader'
 
+import { documentWriteOperations, documentWriteStatuses, type DocumentWriteAttempt } from './document-write'
+
 const matches = ['found', 'matched', 'missing', 'ambiguous'] as const
 
 export function mapDocumentDrafts(value: unknown): readonly DocumentDraft[] {
@@ -24,12 +26,26 @@ export function mapDocumentDraft(value: unknown): DocumentDraft {
     status: choice(source.status, ['draft', 'written'], 'document.status'),
     ready: boolean(source.ready, 'document.ready'),
     processingStatus,
+    writeStatus: source.write_status === null || source.write_status === undefined ? undefined : choice(source.write_status, documentWriteStatuses, 'document.write_status'),
+    writeAttempt: source.write_attempt === null || source.write_attempt === undefined ? undefined : mapWriteAttempt(source.write_attempt),
     processingError: optionalKey(source.processing_error, 'document.processing_error'),
     data: processingStatus === 'completed' ? mapData(source.data, source.kinds) : emptyDocumentData,
     issues: array(source.issues, 'document.issues').map(mapIssue),
     onecNumber: nullableString(source.onec_number, 'document.onec_number'),
     writtenAt: nullableString(source.written_at, 'document.written_at'),
     createdAt: string(source.created_at, 'document.created_at'),
+  }
+}
+
+function mapWriteAttempt(value: unknown): DocumentWriteAttempt {
+  const path = 'document.write_attempt'
+  const source = record(value, path)
+
+  return {
+    id: integer(source.id, path + '.id'),
+    operation: choice(source.operation, documentWriteOperations, path + '.operation'),
+    message: nullableString(source.message, path + '.message'),
+    canReconcile: boolean(source.can_reconcile, path + '.can_reconcile'),
   }
 }
 

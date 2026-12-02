@@ -56,7 +56,7 @@ class CounterpartyCreationTest extends TestCase
                 str_contains($url, '$metadata') => Http::response($this->metadata()),
                 $request->method() === 'POST' && in_array($type = $request->data()['ЮридическоеФизическоеЛицо'] ?? '', $this->unknownTypes, true) => Http::response(['odata.error' => ['code' => 'x', 'message' => ['lang' => 'ru', 'value' => "Перечисление 'ЮридическоеФизическоеЛицо' не содержит элемент '{$type}'."]]], 400),
                 $request->method() === 'POST' && $this->rejection !== null => Http::response($this->rejection, 400),
-                $request->method() === 'POST' => Http::response(['Ref_Key' => 'new-supplier'], 201),
+                $request->method() === 'POST' => Http::response(['Ref_Key' => '6c14379e-c102-4674-8e97-51bdd22625a4'], 201),
                 str_contains($url, 'Catalog_Контрагенты?') => Http::response(['value' => $this->supplierExists ? [['Ref_Key' => 'supplier-1', 'Description' => 'Ромашка']] : []]),
                 str_contains($url, 'Catalog_Организации?') => Http::response(['value' => [['Ref_Key' => 'org-1', 'Description' => 'Наш']]]),
                 str_contains($url, 'Catalog_Номенклатура?') => Http::response(['value' => [['Ref_Key' => 'item-1', 'Description' => 'Болт М8']]]),

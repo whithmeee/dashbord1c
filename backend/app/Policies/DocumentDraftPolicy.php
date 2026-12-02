@@ -18,8 +18,24 @@ class DocumentDraftPolicy
             && $this->access->mayView($account, $draft);
     }
 
+    public function write(Authenticatable $account, DocumentDraft $draft): bool
+    {
+        $current = $account instanceof Company || $account instanceof Employee ? $account->fresh() : null;
+
+        return $current !== null
+            && (! $current instanceof Employee || $current->hasSection('documents'))
+            && $current->ownerCompany()->hasVerifiedEmail()
+            && $current->ownerCompany()->isSubscriptionActive()
+            && $this->view($current, $draft);
+    }
+
+    public function reconcile(Authenticatable $account, DocumentDraft $draft): bool
+    {
+        return $this->write($account, $draft) && ($account instanceof Company || $draft->author?->is($account));
+    }
+
     public function delete(Authenticatable $account, DocumentDraft $draft): bool
     {
-        return $draft->author?->is($account) ?? false;
+        return ($draft->author?->is($account) ?? false) && ! $draft->writeAttempt?->blocksChanges();
     }
 }

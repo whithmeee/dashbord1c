@@ -70,12 +70,12 @@ class ContractCreationTest extends TestCase
                 str_contains($url, 'deepseek') => Http::response(['choices' => [['message' => ['content' => json_encode(FakeAccountingBase::DOCUMENT, JSON_UNESCAPED_UNICODE)]]]]),
                 str_contains($url, '$metadata') => Http::response($this->metadata()),
                 $request->method() === 'POST' && str_contains($url, 'Catalog_ДоговорыКонтрагентов') => $this->contractCreated(),
-                $request->method() === 'POST' => Http::response(['Ref_Key' => 'doc-ref'], 201),
+                $request->method() === 'POST' => Http::response(['Ref_Key' => '474940d0-eee7-47dd-a437-f01964766d2f'], 201),
                 str_contains($url, 'Catalog_Контрагенты?') => Http::response(['value' => $this->supplierExists ? [['Ref_Key' => 'supplier-1', 'Description' => 'ООО Ромашка']] : []]),
                 str_contains($url, 'Catalog_Организации?') => Http::response(['value' => [['Ref_Key' => 'org-1', 'Description' => 'ООО Наш']]]),
                 str_contains($url, 'Catalog_Номенклатура?') => Http::response(['value' => [['Ref_Key' => 'item-1', 'Description' => 'Болт М8']]]),
                 str_contains($url, 'Catalog_Валюты?') => Http::response(['value' => [['Ref_Key' => 'rub-1']]]),
-                str_contains($url, 'Catalog_ДоговорыКонтрагентов?') => Http::response(['value' => $this->contractExists ? [['Ref_Key' => 'contract-1', 'Description' => 'Основной договор']] : []]),
+                str_contains($url, 'Catalog_ДоговорыКонтрагентов?') => Http::response(['value' => $this->contractExists ? [['Ref_Key' => '1bc56dea-4db4-4f34-9b00-f79e23fd5983', 'Description' => 'Основной договор']] : []]),
                 default => Http::response(['value' => []]),
             };
         });
@@ -85,7 +85,7 @@ class ContractCreationTest extends TestCase
     {
         $this->contractExists = true;
 
-        return Http::response(['Ref_Key' => 'contract-1'], 201);
+        return Http::response(['Ref_Key' => '1bc56dea-4db4-4f34-9b00-f79e23fd5983'], 201);
     }
 
     private function upload(): void
@@ -104,7 +104,7 @@ class ContractCreationTest extends TestCase
         $this->postJson("/api/documents/{$this->documentId}/contract")
             ->assertOk()
             ->assertJsonPath('data.contract.match', 'found')
-            ->assertJsonPath('data.contract.ref_key', 'contract-1');
+            ->assertJsonPath('data.contract.ref_key', '1bc56dea-4db4-4f34-9b00-f79e23fd5983');
 
         Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
             && str_contains(urldecode($request->url()), 'Catalog_ДоговорыКонтрагентов')

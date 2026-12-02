@@ -1,5 +1,6 @@
 import type { ApiError, RequestOptions } from '../../../shared/api'
 import type { DocumentData, DocumentDraft } from '../domain/document-draft'
+import type { DocumentWriteReview } from '../domain/document-write'
 import type { NomenclatureOptions, NomenclatureSpec } from '../domain/nomenclature'
 
 export interface DocumentGateway {
@@ -12,11 +13,12 @@ export interface DocumentGateway {
   createCounterparty(id: number, options?: RequestOptions): Promise<DocumentDraft>
   createContract(id: number, options?: RequestOptions): Promise<DocumentDraft>
   write(id: number, options?: RequestOptions): Promise<DocumentDraft>
+  reconcileWrite(id: number, review: DocumentWriteReview, options?: RequestOptions): Promise<DocumentDraft>
   remove(id: number, options?: RequestOptions): Promise<void>
 }
 
 export type DocumentOperation = {
-  readonly kind: 'upload' | 'update' | 'retry' | 'nomenclature' | 'counterparty' | 'contract' | 'write' | 'remove'
+  readonly kind: 'upload' | 'update' | 'retry' | 'nomenclature' | 'counterparty' | 'contract' | 'write' | 'write-review' | 'remove'
   readonly id?: number
 }
 
@@ -47,6 +49,7 @@ export interface DocumentStore {
   createCounterparty(id: number): Promise<void>
   createContract(id: number): Promise<void>
   write(id: number): Promise<void>
+  reconcileWrite(id: number, review: DocumentWriteReview): Promise<void>
   remove(id: number): Promise<void>
   reset(): void
 }
@@ -122,7 +125,14 @@ export function createDocumentStore(gateway: DocumentGateway, session: { expireS
       .then((result) => {
         if (currentRevision === revision) publish({ ...fallback, items: apply(fallback.items, result) })
       })
-      .catch((error: unknown) => fail(error, currentRevision, fallback))
+      .catch(async (error: unknown) => {
+        fail(error, currentRevision, fallback)
+        if (currentRevision === revision && ['write', 'counterparty', 'contract', 'nomenclature', 'write-review'].includes(pending.kind)) {
+          const signal = controller?.signal
+          clear(operation)
+          if (signal) await refresh(signal)
+        }
+      })
       .finally(() => clear(operation))
     request = operation
     requestKey = key
@@ -158,6 +168,7 @@ export function createDocumentStore(gateway: DocumentGateway, session: { expireS
     createCounterparty: (id) => mutate({ kind: 'counterparty', id }, (signal) => gateway.createCounterparty(id, { signal }), replace),
     createContract: (id) => mutate({ kind: 'contract', id }, (signal) => gateway.createContract(id, { signal }), replace),
     write: (id) => mutate({ kind: 'write', id }, (signal) => gateway.write(id, { signal }), replace),
+    reconcileWrite: (id, review) => mutate({ kind: 'write-review', id }, (signal) => gateway.reconcileWrite(id, review, { signal }), replace),
     remove: (id) => mutate({ kind: 'remove', id }, (signal) => gateway.remove(id, { signal }), (items) => items.filter((item) => item.id !== id)),
     reset() {
       revision += 1

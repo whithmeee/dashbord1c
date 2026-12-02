@@ -69,6 +69,7 @@ class DocumentUploads
                 throw new DocumentException('Дождитесь завершения обработки документа.');
             }
 
+            $locked->assertNoUnresolvedWrite();
             $path = $locked->upload_path;
             $locked->delete();
 

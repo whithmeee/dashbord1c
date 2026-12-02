@@ -171,7 +171,7 @@ class UnfCashOrderTest extends TestCase
             return match (true) {
                 str_contains($url, '$metadata') => Http::response($second ? $cashOnly : $metadata),
                 str_contains($url, 'deepseek') => Http::response(['choices' => [['message' => ['content' => json_encode($document, JSON_THROW_ON_ERROR)]]]]),
-                $request->method() === 'POST' => Http::response(['Ref_Key' => 'created', 'Number' => '001'], 201),
+                $request->method() === 'POST' => Http::response(['Ref_Key' => '474940d0-eee7-47dd-a437-f01964766d2f', 'Number' => '001'], 201),
                 default => Http::response(['value' => $rows]),
             };
         });
