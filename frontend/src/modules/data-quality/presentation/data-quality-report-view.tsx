@@ -1,3 +1,4 @@
+import { OneCLink } from '../../../shared/ui/onec-link'
 import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, ChevronRight, CircleAlert, Database, ExternalLink, RefreshCw, ScanSearch } from 'lucide-react'
 import { Select } from '../../../shared/ui/select'
@@ -123,9 +124,9 @@ function IssueCard({ issue, onSelect }: { issue: DataQualityIssue; onSelect: (is
         {(issue.openUrl || resolution.kind === 'advice') && (
           <div className="data-quality-issue-actions">
             {issue.openUrl && (
-              <a className="data-quality-open-link" href={issue.openUrl} target="_blank" rel="noopener noreferrer" aria-label={`Открыть в 1С: ${issue.title}`}>
+              <OneCLink className="data-quality-open-link" href={issue.openUrl} ariaLabel={`Открыть в 1С: ${issue.title}`}>
                 <ExternalLink size={15} />Открыть в 1С
-              </a>
+              </OneCLink>
             )}
             {resolution.kind === 'advice' && <DataQualityHint advice={resolution.advice} />}
           </div>

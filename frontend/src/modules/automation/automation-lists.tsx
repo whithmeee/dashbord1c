@@ -1,3 +1,4 @@
+import { OneCLink } from '../../shared/ui/onec-link'
 import { FlaskConical, History, ListChecks, ListTodo } from 'lucide-react'
 import { AutomationCard } from './automation-card'
 import type { AutomationPreview, AutomationRule, AutomationRun, AutomationTask, AutomationFinding } from './automation-gateway'
@@ -22,7 +23,7 @@ function FindingRow({ finding, matching = true, children }: { finding: Automatio
         ) : null}
       </div>
       <div className="automation-actions">
-        {finding.open_url && <a href={finding.open_url} target="_blank" rel="noreferrer">Открыть в 1С</a>}
+        {finding.open_url && <OneCLink href={finding.open_url}>Открыть в 1С</OneCLink>}
         {children}
       </div>
     </li>

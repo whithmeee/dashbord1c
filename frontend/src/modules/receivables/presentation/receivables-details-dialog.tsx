@@ -1,3 +1,4 @@
+import { OneCLink } from '../../../shared/ui/onec-link'
 import { AlertCircle, Download, ExternalLink, LoaderCircle } from 'lucide-react'
 import { Dialog, DialogContent } from '../../../shared/ui/dialog'
 import type { ReceivablesDetailsState } from '../application/receivables-store'
@@ -59,7 +60,7 @@ function CounterpartyDetail({ item, fromSettlements, buckets }: {
       )}
       <ReceivablesSettlement settlement={item.settlement} />
       {item.openUrl && (
-        <a className="month-close-open-link" href={item.openUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} />Открыть в 1С</a>
+        <OneCLink className="month-close-open-link" href={item.openUrl}><ExternalLink size={14} />Открыть в 1С</OneCLink>
       )}
     </article>
   )

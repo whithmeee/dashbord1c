@@ -1,5 +1,7 @@
+import { OneCLink } from '../../../shared/ui/onec-link'
 import Markdown, { type Components, type ExtraProps, type Options } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { isOneCNavigationLink } from '../../../shared/ui/onec-navigation-url'
 
 type MarkdownChild = NonNullable<ExtraProps['node']>['children'][number]
 
@@ -8,6 +10,9 @@ const numericText = /^[+−-]?(?:\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:[,.]\d+
 const totalLabel = /^(?:итого|всего|total):?$/iu
 
 const components: Components = {
+  a: ({ children, href, title }) => href && isOneCNavigationLink(href)
+    ? <OneCLink href={href}>{children}</OneCLink>
+    : <a href={href} title={title}>{children}</a>,
   table: ({ children }) => (
     <div className="chat-widget chat-widget-markdown">
       <div className="chat-widget-scroll" role="region" aria-label="Таблица из ответа" tabIndex={0}>

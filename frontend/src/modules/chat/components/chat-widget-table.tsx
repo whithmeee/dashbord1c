@@ -1,3 +1,4 @@
+import { OneCLink } from '../../../shared/ui/onec-link'
 import { Info } from 'lucide-react'
 import type { ChatWidget, ChatWidgetColumn } from '../domain/chat'
 import { describeWidgetTitle, formatWidgetCell, formatWidgetColumnLabel, isNumericColumn, isVisibleWidgetColumn } from './chat-widget-format'
@@ -82,7 +83,7 @@ function SourceLink({ value }: { value: unknown }) {
   if (typeof value !== 'string') return '—'
   const url = URL.canParse(value) ? new URL(value) : null
   if (!url || !['https:', 'http:'].includes(url.protocol) || url.username || url.password) return '—'
-  return <a href={url.href} target="_blank" rel="noopener noreferrer">Открыть в 1С</a>
+  return <OneCLink href={url.href}>Открыть в 1С</OneCLink>
 }
 
 function cellClassName(column: ChatWidgetColumn): string | undefined {

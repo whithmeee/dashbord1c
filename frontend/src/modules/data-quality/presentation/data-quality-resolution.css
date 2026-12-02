@@ -16,6 +16,18 @@
   gap: 6px;
 }
 
+.data-quality-issue-actions .onec-link-feedback:has([role='status']:not(:empty)) {
+  position: absolute;
+  z-index: 1;
+  inset-block-end: calc(100% + 4px);
+  inset-inline-start: 0;
+  width: min(250px, calc(100vw - 90px));
+  padding: 8px;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  background: var(--app-panel-solid);
+}
+
 .data-quality-open-link {
   display: inline-flex;
   align-items: center;

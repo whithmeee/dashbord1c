@@ -1,3 +1,4 @@
+import { OneCLink } from '../../../shared/ui/onec-link'
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { describeError } from '../../../shared/api'
@@ -87,7 +88,7 @@ function BuyerDebt({ context, buyer }: { context: DebtContext; buyer: DebtPositi
   const data = result?.value
 
   return <>
-    <div className="receivables-debt-heading"><h3>{buyer.name}</h3>{buyer.openUrl && <a className="cabinet-button" href={buyer.openUrl} target="_blank" rel="noreferrer">Покупатель в 1С</a>}</div>
+    <div className="receivables-debt-heading"><h3>{buyer.name}</h3>{buyer.openUrl && <OneCLink className="cabinet-button" href={buyer.openUrl}>Покупатель в 1С</OneCLink>}</div>
     <dl className="receivables-debt-values">
       {buyer.opening !== null && <div><dt>Расчётное сальдо на начало месяца</dt><dd>{money.format(buyer.opening)}</dd></div>}
       <div><dt>{settlements ? 'Начислено' : 'Отгружено'} за месяц</dt><dd>{money.format(buyer.shipped)}</dd></div>
@@ -109,7 +110,7 @@ function BuyerDebt({ context, buyer }: { context: DebtContext; buyer: DebtPositi
             <span><strong>{row.direction === 'shipped' ? (settlements ? 'Начисление' : 'Отгрузка') : (settlements ? 'Погашение' : 'Оплата')}{row.number && ` № ${row.number}`}</strong>
               <small>{row.date ? formatDate(row.date) : ''}</small></span>
             <strong>{money.format(row.amount)}</strong>
-            {row.openUrl && <a href={row.openUrl} target="_blank" rel="noreferrer">Открыть в 1С</a>}
+            {row.openUrl && <OneCLink href={row.openUrl}>Открыть в 1С</OneCLink>}
           </li>
         ))}
       </ul>

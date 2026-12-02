@@ -1,3 +1,4 @@
+import { OneCLink } from '../../../shared/ui/onec-link'
 import { AlertCircle, Download, ExternalLink, LoaderCircle } from 'lucide-react'
 import { Dialog, DialogContent } from '../../../shared/ui/dialog'
 import type { MonthCloseDetailsState } from '../application/month-close-store'
@@ -51,7 +52,7 @@ function DocumentDetail({ item }: { item: MonthCloseDocumentIssue }) {
       <p>{item.message}</p>
       {item.amount !== null && <small>Сумма документа: {new Intl.NumberFormat('ru-RU').format(item.amount)}</small>}
       {item.openUrl !== null && (
-        <a className="month-close-open-link" href={item.openUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} />Открыть в 1С</a>
+        <OneCLink className="month-close-open-link" href={item.openUrl}><ExternalLink size={14} />Открыть в 1С</OneCLink>
       )}
     </article>
   )

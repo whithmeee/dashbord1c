@@ -34,7 +34,8 @@ describe('data quality report view', () => {
     expect(html.match(/data-quality-issue-card/g)).toHaveLength(2)
     expect(html).toContain(`href="${counterpartyUrl}" target="_blank"`)
     expect(html).toContain('aria-label="Открыть в 1С: Альфа"')
-    expect(html).toContain('</button><div class="data-quality-issue-actions"><a class="data-quality-open-link"')
+    expect(html).toContain('aria-label="Скопировать ссылку для открытой 1С"')
+    expect(html).toContain('</button><div class="data-quality-issue-actions"><span class="onec-link-group"><a class="data-quality-open-link"')
     expect(html.match(/class="data-quality-open-link"/g)).toHaveLength(1)
   })
 
