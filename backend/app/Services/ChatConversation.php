@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\OneCException;
 use App\Exceptions\OneCRejectedException;
 use App\Models\Chat;
 use App\Models\ChatMessageRequest;
@@ -27,6 +28,7 @@ class ChatConversation
         private readonly DeepSeekService $deepSeek,
         private readonly OneCToolsService $tools,
         private readonly ChatPrompts $prompts,
+        private readonly ChatReports $reports,
     ) {}
 
     public static function containsToolMarkup(string $content): bool
@@ -34,21 +36,24 @@ class ChatConversation
         return preg_match('/DSML|<\s*\/?\s*invoke\b|<\s*\/?\s*function_calls\b/iu', $content) === 1;
     }
 
-    /**
-     * Let the AI call 1C tools until it has enough data to answer; the last table it read is shown to the user.
-     * With $progress the user is told what is going on and sees the answer while it is being written.
-     *
-     * @param  list<array{role: string, content: string}>  $history
-     * @return array{0: string, 1: ?array<string, mixed>}
-     */
     public function run(Chat $chat, string $question, array $history, ?ChatMessageRequest $request, ?ChatProgress $progress = null): array
     {
+        $answer = $this->reports->answer($chat, $question, $history, $progress);
+        if ($answer !== null) {
+            $progress?->text($answer[0]);
+
+            return $answer;
+        }
+
         $messages = [
             ['role' => 'system', 'content' => $this->prompts->assistant($chat->integration)],
-            ...$history,
+            ...array_map(fn (array $message): array => array_intersect_key($message, ['role' => true, 'content' => true]), $history),
             ['role' => 'user', 'content' => $question],
         ];
         $widget = null;
+        $candidate = null;
+        $widgetCount = 0;
+        $hasConfirmedData = false;
         $progress?->status('thinking', 'Анализирую вопрос…');
 
         for ($round = 1; $round <= self::MAX_ROUNDS; $round++) {
@@ -69,7 +74,7 @@ class ChatConversation
             );
 
             if ($step['tool_calls'] === []) {
-                return [$this->finalAnswer($step, $messages, $chat, $request, $progress, $answer), $widget];
+                return [$this->finalAnswer($step, $messages, $chat, $request, $progress, $answer), $widget ?? ($widgetCount === 1 ? $candidate : null)];
             }
 
             $answer?->discard();
@@ -77,8 +82,15 @@ class ChatConversation
 
             foreach ($step['tool_calls'] as $index => $toolCall) {
                 $progress?->status('reading', self::TOOL_STATUS[$toolCall['function']['name'] ?? ''] ?? 'Читаю данные из 1С…');
-                $result = $this->runTool($chat, $toolCall);
-                $widget = $result['widget'] ?? $widget;
+                $result = $this->runTool($chat, $toolCall, $hasConfirmedData);
+                $hasConfirmedData = $hasConfirmedData || ($result['queried'] ?? false);
+                if (($result['widget'] ?? null) !== null) {
+                    $candidate = $result['widget'];
+                    $widgetCount++;
+                    if ($result['selected'] ?? false) {
+                        $widget = $candidate;
+                    }
+                }
                 $messages[] = [
                     'role' => 'tool',
                     'tool_call_id' => (string) ($toolCall['id'] ?? "call_{$round}_{$index}"),
@@ -138,7 +150,7 @@ class ChatConversation
      * @param  array<string, mixed>  $toolCall
      * @return array{text: string, widget: ?array<string, mixed>}
      */
-    private function runTool(Chat $chat, array $toolCall): array
+    private function runTool(Chat $chat, array $toolCall, bool $hasConfirmedData): array
     {
         $name = (string) ($toolCall['function']['name'] ?? '');
         $arguments = json_decode((string) ($toolCall['function']['arguments'] ?? '{}'), true);
@@ -158,7 +170,13 @@ class ChatConversation
         } catch (InvalidArgumentException $exception) {
             return ['text' => 'Ошибка вызова: '.$exception->getMessage(), 'widget' => null];
         } catch (OneCRejectedException $exception) {
-            return ['text' => '1С отклонила запрос: '.$exception->getMessage().' Проверь имя объекта и условия отбора.', 'widget' => null];
+            return ['text' => '1С отклонила запрос. Уточни доступность источника и условия отбора. Не подставляй нули.', 'widget' => null];
+        } catch (OneCException $exception) {
+            if (! $hasConfirmedData) {
+                throw $exception;
+            }
+
+            return ['text' => 'Источник 1С сейчас недоступен. Сообщи, какие сведения удалось подтвердить предыдущими запросами, и какие не удалось.', 'widget' => null];
         }
     }
 }

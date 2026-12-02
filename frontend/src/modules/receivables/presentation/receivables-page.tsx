@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { AlertCircle, Database, HandCoins, LoaderCircle, RotateCcw } from 'lucide-react'
+import type { WorkLink } from '../../../features/navigation/work-link'
 import { describeError } from '../../../shared/api'
 import { integrationOptionsStore } from '../../integrations/integrations-runtime'
 import { useScanProgress } from '../../month-close/presentation/use-scan-progress'
@@ -9,19 +10,19 @@ import '../../month-close/presentation/month-close.css'
 import '../../month-close/presentation/month-close-responsive.css'
 import './receivables.css'
 
-export function ReceivablesPage() {
+export function ReceivablesPage({ target }: { target?: Extract<WorkLink, { section: 'receivables' }> } = {}) {
   const integrations = useSyncExternalStore(integrationOptionsStore.subscribe, integrationOptionsStore.getSnapshot, integrationOptionsStore.getSnapshot)
   const report = useSyncExternalStore(receivablesStore.subscribe, receivablesStore.getSnapshot, receivablesStore.getSnapshot)
   const [integrationId, setIntegrationId] = useState<number>()
-  const [month, setMonth] = useState(currentMonth)
+  const [month, setMonth] = useState(() => target?.month ?? currentMonth())
   const active = useMemo(() => integrations.status === 'success' ? integrations.items.filter((item) => item.isActive) : [], [integrations])
   const scanning = report.status === 'loading'
   const progress = useScanProgress(scanning)
 
   useEffect(() => { void integrationOptionsStore.load() }, [])
   useEffect(() => {
-    if (integrationId === undefined && active[0]) setIntegrationId(active[0].id)
-  }, [active, integrationId])
+    if (integrationId === undefined && active[0]) setIntegrationId(active.find((item) => item.id === target?.integrationId)?.id ?? active[0].id)
+  }, [active, integrationId, target?.integrationId])
   useEffect(() => {
     if (integrationId !== undefined) void receivablesStore.load(integrationId, month)
   }, [integrationId, month])

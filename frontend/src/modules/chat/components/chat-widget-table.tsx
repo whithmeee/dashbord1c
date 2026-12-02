@@ -1,13 +1,14 @@
 import { Info } from 'lucide-react'
 import type { ChatWidget, ChatWidgetColumn } from '../domain/chat'
-import { describeWidgetTitle, formatWidgetCell, formatWidgetColumnLabel, isNumericColumn, isOneCIdentifier } from './chat-widget-format'
+import { describeWidgetTitle, formatWidgetCell, formatWidgetColumnLabel, isNumericColumn, isVisibleWidgetColumn } from './chat-widget-format'
 
 type ChatWidgetTableProps = {
   widget: ChatWidget
 }
 
 export function ChatWidgetTable({ widget }: ChatWidgetTableProps) {
-  const { columns, rows, totals, rowsTotal, note } = widget
+  const { rows, totals, rowsTotal, note } = widget
+  const columns = widget.columns.filter(({ key }) => isVisibleWidgetColumn(key))
   const { title, period } = describeWidgetTitle(widget.title)
   const hasTotals = columns.some(({ key }) => {
     const value = totals[key]
@@ -18,7 +19,7 @@ export function ChatWidgetTable({ widget }: ChatWidgetTableProps) {
     <div className="chat-widget" data-testid="chat-widget">
       <div className="chat-widget-header">
         <div className="chat-widget-heading">
-          <strong title={widget.title}>{title}</strong>
+          <strong>{title}</strong>
           {period && <span>{period}</span>}
         </div>
         {rowsTotal !== undefined && (
@@ -28,6 +29,7 @@ export function ChatWidgetTable({ widget }: ChatWidgetTableProps) {
         )}
       </div>
       {rows.length === 0 && <div className="chat-widget-note">Нет строк для отображения.</div>}
+      {rows.length > 0 && columns.length === 0 && <div className="chat-widget-note">1С вернула только служебные поля.</div>}
       {columns.length > 0 && (rows.length > 0 || hasTotals) && (
         <div className="chat-widget-scroll" role="region" aria-label={period ? `${title}, ${period}` : title} tabIndex={0}>
           <table>
@@ -35,7 +37,7 @@ export function ChatWidgetTable({ widget }: ChatWidgetTableProps) {
               <tr>
                 {columns.map((column) => (
                   <th key={column.key} scope="col" className={cellClassName(column)}>
-                    {formatWidgetColumnLabel(column.label)}
+                    {formatWidgetColumnLabel(column.label, column.key)}
                   </th>
                 ))}
               </tr>
@@ -69,24 +71,18 @@ function WidgetRow({ columns, row }: {
     <tr>
       {columns.map((column) => (
         <td key={column.key} className={cellClassName(column)}>
-          <WidgetCellValue value={row[column.key]} type={column.type} />
+          {column.type === 'link' ? <SourceLink value={row[column.key]} /> : formatWidgetCell(row[column.key], column.type, column.key)}
         </td>
       ))}
     </tr>
   )
 }
 
-function WidgetCellValue({ value, type }: { value: unknown; type: ChatWidgetColumn['type'] }) {
-  if (!isNumericColumn(type) && isOneCIdentifier(value)) {
-    return (
-      <details className="chat-widget-id">
-        <summary>ID 1С <code>{`${value.slice(0, 8)}…`}</code></summary>
-        <code>{value}</code>
-      </details>
-    )
-  }
-
-  return formatWidgetCell(value, type)
+function SourceLink({ value }: { value: unknown }) {
+  if (typeof value !== 'string') return '—'
+  const url = URL.canParse(value) ? new URL(value) : null
+  if (!url || !['https:', 'http:'].includes(url.protocol) || url.username || url.password) return '—'
+  return <a href={url.href} target="_blank" rel="noopener noreferrer">Открыть в 1С</a>
 }
 
 function cellClassName(column: ChatWidgetColumn): string | undefined {

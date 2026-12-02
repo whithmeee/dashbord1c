@@ -6,6 +6,7 @@ export type SalesReportQuery = {
   integrationId: number
   months: SalesMonths
   currencyKey?: string
+  period?: SalesReportPeriod
 }
 
 export interface SalesSource {
@@ -20,6 +21,10 @@ export function createHttpSalesSource(client: ApiClient): SalesSource {
         months: String(query.months),
       })
       if (query.currencyKey) params.set('currency_key', query.currencyKey)
+      if (query.period) {
+        params.set('from', query.period.from)
+        params.set('to', query.period.to)
+      }
       const response = await client.get<unknown>(`/cabinet/finance/sales?${params.toString()}`, options)
       return mapSalesReport(response)
     },

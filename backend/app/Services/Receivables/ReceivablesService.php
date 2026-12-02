@@ -32,6 +32,13 @@ class ReceivablesService
         return $snapshot;
     }
 
+    public function debtReport(Integration $integration, string $month): array
+    {
+        $report = $this->snapshot($integration, $month, false);
+
+        return array_intersect_key($report, array_fill_keys(['debt', 'basis', 'snapshot_id'], true));
+    }
+
     public function export(Integration $integration, string $month): string
     {
         return $this->spreadsheet->render($this->snapshot($integration, $month, false)['debtors']);

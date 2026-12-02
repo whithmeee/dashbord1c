@@ -1,7 +1,7 @@
 import type { ApiError } from '../../../shared/api'
 import type { Integration } from '../../integrations/domain/integration'
 import type { IntegrationsState } from '../../integrations/application/integrations-store'
-import type { SalesMonths, SalesReport } from '../domain/financial-sales'
+import type { SalesMonths, SalesReport, SalesReportPeriod } from '../domain/financial-sales'
 import type { SalesReportQuery, SalesSource } from '../adapters/http/http-sales-source'
 
 export type FinancialSalesState =
@@ -24,6 +24,7 @@ export interface FinancialSalesStore {
   retry(): Promise<void>
   setIntegration(id: number): void
   setMonths(months: SalesMonths): void
+  setPeriod(period?: SalesReportPeriod): void
   setCurrency(currencyKey: string): void
   reset(): void
 }
@@ -37,6 +38,7 @@ export function createFinancialSalesStore(
   let integrationId: number | undefined
   let months: SalesMonths = 6
   let currencyKey: string | undefined
+  let period: SalesReportPeriod | undefined
   let revision = 0
   let activeRequest: Promise<void> | undefined
   let activeController: AbortController | undefined
@@ -100,6 +102,7 @@ export function createFinancialSalesStore(
   function reset(): void {
     integrationId = undefined
     months = 6
+    period = undefined
     currencyKey = undefined
     invalidate()
   }
@@ -120,7 +123,7 @@ export function createFinancialSalesStore(
 
   function currentQuery(): SalesReportQuery | undefined {
     return integrationId !== undefined && isAvailable(integrationId)
-      ? { integrationId, months, ...(currencyKey ? { currencyKey } : {}) }
+      ? { integrationId, months, ...(currencyKey ? { currencyKey } : {}), ...(period ? { period } : {}) }
       : undefined
   }
 
@@ -142,6 +145,11 @@ export function createFinancialSalesStore(
       months = next
       invalidate()
     },
+    setPeriod(next) {
+      if (period?.from === next?.from && period?.to === next?.to) return
+      period = next
+      invalidate()
+    },
     setCurrency(next) {
       if (currencyKey === next) return
       currencyKey = next
@@ -155,6 +163,7 @@ function sameQuery(left: SalesReportQuery, right: SalesReportQuery): boolean {
   return left.integrationId === right.integrationId
     && left.months === right.months
     && left.currencyKey === right.currencyKey
+    && left.period?.from === right.period?.from && left.period?.to === right.period?.to
 }
 
 function normalizeError(error: unknown): Error {

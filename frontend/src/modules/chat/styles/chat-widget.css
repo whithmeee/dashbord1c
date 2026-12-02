@@ -97,21 +97,3 @@
   background: var(--app-soft);
   font-weight: 650;
 }
-
-.chat-widget-id {
-  color: var(--app-muted);
-  font-size: 0.8125rem;
-}
-
-.chat-widget-id > summary {
-  cursor: pointer;
-  width: fit-content;
-  white-space: nowrap;
-}
-
-.chat-widget-id > code {
-  display: block;
-  margin-block-start: 0.25rem;
-  overflow-wrap: anywhere;
-  user-select: all;
-}

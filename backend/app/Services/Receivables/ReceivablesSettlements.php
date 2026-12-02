@@ -5,13 +5,12 @@ namespace App\Services\Receivables;
 use App\Exceptions\OneCException;
 use App\Models\Integration;
 use App\Services\OneCClient;
+use App\Services\SettlementTotals;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 
 final class ReceivablesSettlements
 {
-    private const EMPTY_REF = '00000000-0000-0000-0000-000000000000';
-
     public function __construct(
         private readonly UnfSettlementBalances $unf,
         private readonly AccountingSettlementBalances $accounting,
@@ -57,39 +56,11 @@ final class ReceivablesSettlements
             $asOf = CarbonImmutable::parse($date);
             $rows = ($unf ? $this->unf : $this->accounting)->read($client, $asOf);
 
-            return $this->totals($rows);
+            return array_map(fn (array $totals): array => array_map(fn (int $cents): float => $cents / 100, $totals), SettlementTotals::byCounterparty($rows));
         } catch (OneCException $exception) {
             Log::notice('receivables.settlements_unavailable', ['date' => $date, 'status' => $exception->getCode()]);
 
             return null;
         }
-    }
-
-    private function totals(array $rows): array
-    {
-        $buyers = [];
-        foreach ($rows as $index => $row) {
-            if ($row['buyer'] === '' || $row['buyer'] === self::EMPTY_REF) {
-                continue;
-            }
-
-            $matched = ! in_array($row['organization'], ['', self::EMPTY_REF], true)
-                && ! in_array($row['contract'], ['', self::EMPTY_REF], true);
-            $key = $matched ? implode(':', [$row['organization'], $row['contract'], $row['scope']]) : $index;
-            $buyers[$row['buyer']][$key] ??= ['debt' => 0, 'advance' => 0];
-            $buyers[$row['buyer']][$key]['debt'] += (int) round($row['debt'] * 100);
-            $buyers[$row['buyer']][$key]['advance'] += (int) round($row['advance'] * 100);
-        }
-
-        return array_map(static function (array $contracts): array {
-            $total = ['debt' => 0, 'advance' => 0, 'due' => 0];
-            foreach ($contracts as $contract) {
-                $total['debt'] += $contract['debt'];
-                $total['advance'] += $contract['advance'];
-                $total['due'] += max(0, $contract['debt'] - $contract['advance']);
-            }
-
-            return array_map(fn (int $cents): float => $cents / 100, $total);
-        }, $buyers);
     }
 }

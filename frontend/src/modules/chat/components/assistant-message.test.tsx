@@ -38,7 +38,7 @@ describe('AssistantMessage', () => {
     expect(html).not.toContain('| --- |')
   })
 
-  it('shows a readable report title and makes unresolved 1C identifiers expandable', () => {
+  it('shows readable dates and labels while hiding unresolved 1C identifiers', () => {
     const html = renderToStaticMarkup(<AssistantMessage message={{
       id: '7',
       author: 'assistant',
@@ -47,9 +47,11 @@ describe('AssistantMessage', () => {
         title: 'AccumulationRegister_Продажи_RecordType, 01.07.2026 – 31.07.2026',
         columns: [
           { key: 'name', label: 'Контрагент', type: 'string' },
+          { key: 'Recorder', label: 'Recorder', type: 'string' },
+          { key: 'Period', label: 'Period', type: 'string' },
           { key: 'amount', label: 'Сумма: Сумма', type: 'number' },
         ],
-        rows: [{ name: 'a1000000-0000-4000-8000-000000000001', amount: '1500.50' }],
+        rows: [{ name: 'a1000000-0000-4000-8000-000000000001', Recorder: 'b1000000-0000-4000-8000-000000000001', Period: '2026-07-14T13:41:52', amount: '1500.50' }],
         totals: {},
       },
     }} />)
@@ -57,9 +59,12 @@ describe('AssistantMessage', () => {
     expect(html).toContain('>Продажи</strong>')
     expect(html).toContain('>01.07.2026 – 31.07.2026</span>')
     expect(html).toContain('>Сумма</th>')
-    expect(html).toContain('>a1000000…</code>')
-    expect(html).toContain('<details')
-    expect(html).toContain('>a1000000-0000-4000-8000-000000000001</code>')
+    expect(html).toContain('Дата движения')
+    expect(html).toContain('14.07.2026 13:41')
+    expect(html).toContain('Название в 1С недоступно')
+    expect(html).not.toContain('Recorder')
+    expect(html).not.toContain('a1000000-0000-4000-8000-000000000001')
+    expect(html).not.toContain('b1000000-0000-4000-8000-000000000001')
   })
 
   it('renders stored query results with exact decimal text, totals, and the 1C note', () => {
@@ -92,6 +97,17 @@ describe('AssistantMessage', () => {
     expect(html).toContain('<tfoot')
     expect(html).toContain('Показано строк: 1 из 4')
     expect(html).toContain('Валюта неизвестна.')
+  })
+
+  it('opens validated 1C links and hides unsafe link values', () => {
+    const html = renderToStaticMarkup(<AssistantMessage message={{ id: '7', author: 'assistant', text: 'Источники', widget: {
+      title: 'Документы', columns: [{ key: 'url', label: 'Источник', type: 'link' }],
+      rows: [{ url: 'https://1c.example/#e1cib/data' }, { url: 'javascript:alert(1)' }], totals: {},
+    } }} />)
+
+    expect(html).toContain('href="https://1c.example/#e1cib/data"')
+    expect(html).toContain('Открыть в 1С')
+    expect(html).not.toContain('javascript:')
   })
 
   it('shows the complete row count without an empty totals row', () => {

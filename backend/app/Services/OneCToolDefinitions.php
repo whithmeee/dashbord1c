@@ -85,6 +85,7 @@ class OneCToolDefinitions
                     ],
                 ],
                 'limit' => ['type' => 'integer', 'description' => 'Сколько строк показать, до 50, по умолчанию 20'],
+                'show_table' => ['type' => 'boolean', 'description' => 'true для таблицы, которую нужно показать пользователю; false для промежуточного чтения'],
                 'references' => [
                     'type' => 'object',
                     'description' => 'Необязательно: поле *_Key → справочник Catalog_..., если авторасшифровка не угадала',

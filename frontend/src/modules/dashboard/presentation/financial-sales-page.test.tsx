@@ -40,6 +40,7 @@ const runtime = vi.hoisted(() => {
     getSnapshot: () => financialState,
     setIntegration: vi.fn(),
     setMonths: vi.fn(),
+    setPeriod: vi.fn(),
     setCurrency: vi.fn(),
     load: vi.fn().mockResolvedValue(undefined),
     retry: vi.fn().mockResolvedValue(undefined),

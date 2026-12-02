@@ -10,12 +10,13 @@ final class UnfSettlementBalances
 {
     private const REGISTER = 'AccumulationRegister_РасчетыСПокупателями';
 
-    public function read(OneCClient $client, CarbonImmutable $asOf): array
+    public function read(OneCClient $client, CarbonImmutable $asOf, bool $suppliers = false, bool $documents = false): array
     {
         $period = $asOf->addDay()->format('Y-m-d\T00:00:00');
-        $dimensions = rawurlencode("'Организация,Контрагент,Договор,ТипРасчетов'");
-        $rows = $client->fetchAll(self::REGISTER, [
-            '$select' => 'Организация_Key,Контрагент_Key,Договор_Key,ТипРасчетов,СуммаРегBalance',
+        $dimensions = rawurlencode("'Организация,Контрагент,Договор,ТипРасчетов".($documents ? ',Документ' : '')."'");
+        $register = $suppliers ? 'AccumulationRegister_РасчетыСПоставщиками' : self::REGISTER;
+        $rows = $client->fetchAll($register, [
+            '$select' => 'Организация_Key,Контрагент_Key,Договор_Key,ТипРасчетов,СуммаРегBalance'.($documents ? ',Документ,Документ_Type' : ''),
         ], (int) config('services.onec.query_max_pages'), "/Balance(Period=datetime'{$period}',Dimensions={$dimensions})");
 
         $balances = [];
@@ -33,10 +34,11 @@ final class UnfSettlementBalances
                 throw new OneCRejectedException('УНФ вернула неполные остатки по покупателям.');
             }
             $balances[] = [
-                'buyer' => $row['Контрагент_Key'],
+                'counterparty' => $row['Контрагент_Key'],
                 'organization' => $row['Организация_Key'],
                 'contract' => $row['Договор_Key'] ?? '',
                 'scope' => '',
+                ...($documents ? ['document' => $row['Документ'] ?? null, 'document_type' => $row['Документ_Type'] ?? null] : []),
                 'debt' => $type === 'Долг' ? max(0, (float) $amount) : 0,
                 'advance' => $type === 'Аванс' ? max(0, -(float) $amount) : 0,
             ];

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import type { WorkLink } from '../../features/navigation/work-link'
 import { DashboardNavigation } from './presentation/catalog/dashboard-navigation'
 import { FinancialSalesPage, type AnalyticsView } from './presentation/financial-sales-page'
 import { DashboardGlassBackground } from './dashboard-glass-background'
@@ -9,10 +10,12 @@ export function Dashboard({
   onBack,
   expanded,
   onToggleExpanded,
+  target,
 }: {
   onBack: () => void
   expanded: boolean
   onToggleExpanded: () => void
+  target?: Extract<WorkLink, { section: 'dashboards' }>
 }) {
   const [view, setView] = useState<AnalyticsView>('overview')
   const workspaceRef = useRef<HTMLDivElement>(null)
@@ -26,6 +29,7 @@ export function Dashboard({
       <DashboardGlassBackground />
       <FinancialSalesPage
         view={view}
+        target={target}
         navigation={(
           <DashboardNavigation
             expanded={expanded}

@@ -24,6 +24,24 @@ class OneCCashFlowReader
         );
     }
 
+    public function receipts(OneCClient $client, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return $this->configuration->read(
+            $client,
+            fn (): array => $this->read($client, 'Document_ПоступлениеНаРасчетныйСчет', $from, $to, 'ВалютаДокумента_Key'),
+            fn (): array => $this->read($client, 'Document_ПоступлениеНаСчет', $from, $to, 'ВалютаДенежныхСредств_Key'),
+        );
+    }
+
+    public function payments(OneCClient $client, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return $this->configuration->read(
+            $client,
+            fn (): array => $this->read($client, 'Document_СписаниеСРасчетногоСчета', $from, $to, 'ВалютаДокумента_Key'),
+            fn (): array => $this->read($client, 'Document_РасходСоСчета', $from, $to, 'ВалютаДенежныхСредств_Key'),
+        );
+    }
+
     private function read(OneCClient $client, string $entity, CarbonImmutable $from, CarbonImmutable $to, string $currency): array
     {
         $rows = $client->fetchAll($entity, [

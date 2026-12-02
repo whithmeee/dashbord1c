@@ -22,7 +22,7 @@ class ChatService
     public function ask(Chat $chat, string $question, ?ChatMessageRequest $request = null, ?ChatProgress $progress = null): Message
     {
         $started = hrtime(true);
-        $history = $this->history($chat);
+        $history = $this->history($chat, $request?->user_message_id);
 
         $userMessage = $request?->userMessage;
         if ($userMessage === null) {
@@ -45,7 +45,7 @@ class ChatService
             'ms' => (int) ((hrtime(true) - $started) / 1_000_000),
             'history_messages' => count($history),
             'answer_chars' => mb_strlen($content),
-            'has_widget' => $widget !== null,
+            'has_widget' => isset($widget['columns']),
             'streamed' => $progress !== null,
         ]);
 
@@ -72,16 +72,18 @@ class ChatService
      *
      * @return list<array{role: string, content: string}>
      */
-    private function history(Chat $chat): array
+    private function history(Chat $chat, ?int $currentMessage): array
     {
         return $chat->messages()
             ->where(fn ($query) => $query->where('integration_id', $chat->integration_id)->orWhereNull('integration_id'))
             ->whereNotNull('content')
+            ->when($currentMessage !== null, fn ($query) => $query->where('id', '<', $currentMessage))
             ->latest('id')
             ->limit(self::HISTORY_LIMIT)
             ->get()
             ->reverse()
-            ->map(fn (Message $message): array => ['role' => $message->role, 'content' => $message->content])
+            ->map(fn (Message $message): array => ['role' => $message->role, 'content' => $message->content,
+                'report' => $message->integration_id === $chat->integration_id ? ($message->widget['chat_report'] ?? null) : null])
             ->values()
             ->all();
     }

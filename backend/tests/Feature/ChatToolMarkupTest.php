@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Chat;
 use App\Models\Company;
 use App\Models\Integration;
+use App\Services\OneCToolsService;
+use App\Services\OneCWidget;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -50,6 +52,24 @@ class ChatToolMarkupTest extends TestCase
 
         Http::assertSent(fn (Request $request): bool => str_contains(json_encode($request->data(), JSON_UNESCAPED_UNICODE), 'Вызывать инструменты больше нельзя')
             && ! isset($request->data()['tools']));
+    }
+
+    public function test_chat_keeps_the_selected_table_when_it_reads_other_data_for_context(): void
+    {
+        $tools = $this->mock(OneCToolsService::class);
+        $tools->shouldReceive('definitions')->andReturn([]);
+        $tools->shouldReceive('execute')->once()->andReturn([
+            'text' => 'Данные итогового запроса', 'selected' => true, 'widget' => OneCWidget::make('Итог', [], [], []),
+        ]);
+        $tools->shouldReceive('execute')->once()->andReturn([
+            'text' => 'Дополнительные данные', 'selected' => false, 'widget' => OneCWidget::make('Промежуточный запрос', [], [], []),
+        ]);
+        $this->fakeAnswers(['tool_calls' => [
+            ['id' => 'a', 'type' => 'function', 'function' => ['name' => 'query_1c', 'arguments' => '{"show_table":true}']],
+            ['id' => 'b', 'type' => 'function', 'function' => ['name' => 'query_1c', 'arguments' => '{}']],
+        ]], ['content' => 'Основной результат']);
+        $this->postJson("/api/chats/{$this->chat->id}/messages", ['content' => 'Покажи поступление'])
+            ->assertCreated()->assertJsonPath('widget.title', 'Итог');
     }
 
     public function test_markup_is_never_shown_when_the_model_keeps_writing_it(): void

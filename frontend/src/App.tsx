@@ -72,6 +72,7 @@ function App({ onLogout, logoutError }: AppProps) {
             <Chat controller={chat} onOpenDocuments={sidebar.isSectionVisible('documents') ? () => sidebar.selectSection('documents') : undefined} />
           ) : isDashboardActive ? (
             <Dashboard
+              target={workLink?.section === 'dashboards' ? workLink : undefined}
               onBack={() => sidebar.selectSection('cabinet')}
               expanded={!sidebar.isSidebarOpen}
               onToggleExpanded={sidebar.toggleSidebar}
@@ -83,7 +84,7 @@ function App({ onLogout, logoutError }: AppProps) {
           ) : isMonthCloseActive ? (
             <MonthClosePage target={workLink?.section === 'month-close' ? workLink : undefined} />
           ) : isReceivablesActive ? (
-            <ReceivablesPage />
+            <ReceivablesPage target={workLink?.section === 'receivables' ? workLink : undefined} />
           ) : isAutomationActive ? (
             <AutomationPage />
           ) : isCabinetActive ? (

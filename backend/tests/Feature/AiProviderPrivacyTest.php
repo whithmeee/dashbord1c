@@ -32,7 +32,7 @@ class AiProviderPrivacyTest extends TestCase
         Http::fake(['api.deepseek.com/*' => Http::response([], 503)]);
 
         $this->actingAs($company, 'company')
-            ->postJson("/api/chats/{$chat->id}/messages", ['content' => 'Покажи продажи'])
+            ->postJson("/api/chats/{$chat->id}/messages", ['content' => 'Покажи номенклатуру'])
             ->assertStatus(502)
             ->assertExactJson(['message' => 'Не удалось получить ответ. Обновите историю позже.']);
     }

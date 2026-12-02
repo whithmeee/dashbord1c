@@ -13,6 +13,9 @@ class MessageResource extends JsonResource
 
     public function toArray(Request $request): array
     {
+        $widget = $this->widget ?? [];
+        unset($widget['chat_report']);
+
         return [
             'id' => $this->id,
             'chat_id' => $this->chat_id,
@@ -21,7 +24,7 @@ class MessageResource extends JsonResource
             'content' => $this->role === Message::ROLE_ASSISTANT
                 ? ProviderNeutralText::sanitize($this->content)
                 : $this->content,
-            'widget' => $this->widget,
+            'widget' => $widget === [] ? null : $widget,
             'created_at' => $this->created_at,
         ];
     }

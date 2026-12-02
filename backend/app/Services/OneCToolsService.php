@@ -37,7 +37,7 @@ class OneCToolsService
                 'text' => $this->json($this->schemaSearch->search($client, $arguments)),
                 'widget' => null,
             ],
-            'query_1c' => $this->widgetResult($this->queryTool->query($client, $arguments)),
+            'query_1c' => $this->widgetResult($this->queryTool->query($client, $arguments), $arguments['show_table'] ?? null),
             default => throw new InvalidArgumentException("Неизвестный инструмент {$tool}."),
         };
     }
@@ -46,9 +46,9 @@ class OneCToolsService
      * @param  array<string, mixed>  $widget
      * @return array{text: string, widget: array<string, mixed>}
      */
-    private function widgetResult(array $widget): array
+    private function widgetResult(array $widget, mixed $show): array
     {
-        return ['text' => $this->json($widget), 'widget' => $widget];
+        return ['text' => $this->json($widget), 'widget' => $show === false ? null : $widget, 'selected' => $show === true, 'queried' => true];
     }
 
     private function json(mixed $value): string

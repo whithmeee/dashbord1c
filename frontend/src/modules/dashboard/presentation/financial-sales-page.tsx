@@ -1,6 +1,7 @@
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { RefreshCw } from 'lucide-react'
+import type { WorkLink } from '../../../features/navigation/work-link'
 import { describeError } from '../../../shared/api'
 import { Select } from '../../../shared/ui/select'
 import { authSessionStore } from '../../auth/react/auth-runtime'
@@ -18,16 +19,20 @@ export type AnalyticsView = 'overview' | 'catalog'
 export function FinancialSalesPage({
   view,
   navigation,
+  target,
 }: {
   view: AnalyticsView
   navigation: ReactNode
+  target?: Extract<WorkLink, { section: 'dashboards' }>
 }) {
   const integrations = useSyncExternalStore(integrationOptionsStore.subscribe, integrationOptionsStore.getSnapshot, integrationOptionsStore.getSnapshot)
   const sales = useSyncExternalStore(financialSalesStore.subscribe, financialSalesStore.getSnapshot, financialSalesStore.getSnapshot)
   const session = useSyncExternalStore(authSessionStore.subscribe, authSessionStore.getSnapshot, authSessionStore.getSnapshot)
   const reducedMotion = useReducedMotion()
-  const [selectedIntegrationId, setSelectedIntegrationId] = useState<number>()
+  const [selectedIntegrationId, setSelectedIntegrationId] = useState<number | undefined>(target?.integrationId)
   const [months, setMonths] = useState<SalesMonths>(6)
+  const [linkedPeriod, setLinkedPeriod] = useState(target?.period)
+  const linkedCurrency = useRef(target?.currencyKey)
 
   useEffect(() => { void integrationOptionsStore.load() }, [])
   useEffect(() => {
@@ -40,9 +45,14 @@ export function FinancialSalesPage({
     if (!selected) return
     if (selected.id !== selectedIntegrationId) setSelectedIntegrationId(selected.id)
     financialSalesStore.setIntegration(selected.id)
+    if (linkedCurrency.current && selected.id === target?.integrationId) {
+      financialSalesStore.setCurrency(linkedCurrency.current)
+      linkedCurrency.current = undefined
+    }
     financialSalesStore.setMonths(months)
+    financialSalesStore.setPeriod(linkedPeriod)
     void financialSalesStore.load()
-  }, [integrations, selectedIntegrationId, months])
+  }, [integrations, selectedIntegrationId, months, linkedPeriod, target?.integrationId])
 
   const activeIntegrations = integrations.status === 'success'
     ? integrations.items.filter((item) => item.isActive && item.status === 'active')
@@ -106,9 +116,11 @@ export function FinancialSalesPage({
             <button
               key={value}
               type="button"
-              aria-pressed={months === value}
+              aria-pressed={!linkedPeriod && months === value}
               onClick={() => {
                 setMonths(value)
+                setLinkedPeriod(undefined)
+                financialSalesStore.setPeriod(undefined)
                 financialSalesStore.setMonths(value)
                 void financialSalesStore.load()
               }}
