@@ -110,6 +110,17 @@ describe('AssistantMessage', () => {
     expect(html).not.toContain('javascript:')
   })
 
+  it('shows the invoice choices from the stored assistant message', () => {
+    const message = mapMessage({ id: 8, chat_id: 4, integration_id: 9, role: 'assistant', content: 'Какой счёт нужен?',
+      created_at: '2026-11-05T12:01:00Z', widget: null, choices: ['Выставить счёт покупателю', 'Внести счёт от поставщика'] })
+    const [view] = mapChatMessagesToView([message])
+    const html = renderToStaticMarkup(<AssistantMessage message={view} onChoose={() => undefined} />)
+
+    expect(html).toContain('>Выставить счёт покупателю</button>')
+    expect(html).toContain('>Внести счёт от поставщика</button>')
+    expect(renderToStaticMarkup(<AssistantMessage message={view} />)).not.toContain('Варианты ответа')
+  })
+
   it('shows the complete row count without an empty totals row', () => {
     const html = renderToStaticMarkup(<AssistantMessage message={{
       id: '7',

@@ -42,6 +42,7 @@ export type ChatMessage = {
   readonly role: ChatMessageRole
   readonly content: string | null
   readonly widget: ChatWidget | null
+  readonly choices?: readonly string[]
   readonly createdAt: string
 }
 

@@ -125,6 +125,7 @@ export function useChat(enabled = true) {
     thinkingLabel: chatState.sending.status === 'sending' ? chatState.sending.label : undefined,
     submitMessage,
     submitMessageFromKeyboard,
+    chooseAnswer: (choice: string) => chatStore.sendMessage({ content: choice }),
   }
 }
 

@@ -9,6 +9,7 @@ export type ChatMessage = {
   readonly author: ChatMessageAuthor
   readonly text: string
   readonly widget?: DomainChatMessage['widget']
+  readonly choices?: DomainChatMessage['choices']
 }
 
 export type ChatDraftDecision =
@@ -20,7 +21,7 @@ export function mapChatMessagesToView(messages: readonly DomainChatMessage[]): r
     id: String(message.id),
     author: message.role,
     text: message.content ?? '',
-    ...(message.role === 'assistant' ? { widget: message.widget } : {}),
+    ...(message.role === 'assistant' ? { widget: message.widget, ...(message.choices ? { choices: message.choices } : {}) } : {}),
   }))
 }
 

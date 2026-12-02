@@ -29,6 +29,7 @@ class ChatConversation
         private readonly OneCToolsService $tools,
         private readonly ChatPrompts $prompts,
         private readonly ChatReports $reports,
+        private readonly ChatInvoiceClarification $invoiceClarification,
     ) {}
 
     public static function containsToolMarkup(string $content): bool
@@ -38,7 +39,8 @@ class ChatConversation
 
     public function run(Chat $chat, string $question, array $history, ?ChatMessageRequest $request, ?ChatProgress $progress = null): array
     {
-        $answer = $this->reports->answer($chat, $question, $history, $progress);
+        $answer = $this->invoiceClarification->answer($chat, $question, $history)
+            ?? $this->reports->answer($chat, $question, $history, $progress);
         if ($answer !== null) {
             $progress?->text($answer[0]);
 

@@ -63,6 +63,7 @@ export function mapMessage(value: unknown): ChatMessage {
     role,
     content: readNullableString(message.content, 'message.content'),
     widget: message.widget === null ? null : mapWidget(message.widget),
+    ...(Array.isArray(message.choices) ? { choices: message.choices.filter((choice): choice is string => typeof choice === 'string') } : {}),
     createdAt: readString(message.created_at, 'message.created_at'),
   }
 }

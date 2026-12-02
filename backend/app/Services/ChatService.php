@@ -83,7 +83,8 @@ class ChatService
             ->get()
             ->reverse()
             ->map(fn (Message $message): array => ['role' => $message->role, 'content' => $message->content,
-                'report' => $message->integration_id === $chat->integration_id ? ($message->widget['chat_report'] ?? null) : null])
+                'report' => $message->integration_id === $chat->integration_id ? ($message->widget['chat_report'] ?? null) : null,
+                'invoice' => $message->integration_id === $chat->integration_id ? ($message->widget['chat_invoice'] ?? null) : null])
             ->values()
             ->all();
     }

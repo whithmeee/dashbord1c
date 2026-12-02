@@ -13,6 +13,7 @@ type ChatMessageListProps = {
   isSending: boolean
   thinkingLabel?: string
   onRefresh: () => void
+  onChoose?: (choice: string) => void
 }
 
 export function ChatMessageList({
@@ -23,6 +24,7 @@ export function ChatMessageList({
   isSending,
   thinkingLabel,
   onRefresh,
+  onChoose,
 }: ChatMessageListProps) {
   return (
     <div className="chat-conversation" aria-live="polite">
@@ -37,9 +39,9 @@ export function ChatMessageList({
           </div>
         )}
         {status === 'success' && messages.length === 0 && <p className="chat-state-message">В этом диалоге пока нет сообщений.</p>}
-        {status === 'success' && messages.map((message) =>
+        {status === 'success' && messages.map((message, index) =>
           message.author === 'assistant' ? (
-            <AssistantMessage message={message} key={message.id} />
+            <AssistantMessage message={message} key={message.id} onChoose={index === messages.length - 1 ? onChoose : undefined} />
           ) : (
             <UserMessage message={message} key={message.id} />
           ),

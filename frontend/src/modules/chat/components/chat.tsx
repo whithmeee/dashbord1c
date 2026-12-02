@@ -52,6 +52,7 @@ export function Chat({ controller, onOpenDocuments }: ChatProps) {
                 isSending={controller.isThinking}
                 thinkingLabel={controller.thinkingLabel}
                 onRefresh={() => void controller.refreshMessages()}
+                onChoose={controller.isSending ? undefined : (choice) => void controller.chooseAnswer(choice)}
               />
               <ChatComposer
                 draft={controller.draft}
