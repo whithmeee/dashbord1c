@@ -1,3 +1,8 @@
+.data-quality-issue-item,
+.data-quality-issue-body {
+  display: grid;
+}
+
 .data-quality-issue-body {
   position: relative;
 }

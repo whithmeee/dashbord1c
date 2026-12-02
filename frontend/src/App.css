@@ -26,6 +26,7 @@
 
 .application-content-data-quality {
   display: block;
+  justify-items: stretch;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
