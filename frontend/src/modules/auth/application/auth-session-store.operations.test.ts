@@ -11,6 +11,22 @@ import {
 } from './auth-session-store.test-data'
 
 describe('auth session store operations', () => {
+  it('opens the cabinet only after the new browser is verified', async () => {
+    const gateway = createGateway()
+    vi.mocked(gateway.login).mockResolvedValue({ type: 'device_verification_required' })
+    vi.mocked(gateway.verifyDevice)
+      .mockRejectedValueOnce(new Error('Код неверный'))
+      .mockResolvedValueOnce(companySession)
+    const store = createAuthSessionStore(gateway)
+
+    await store.login(credentials)
+    expect(store.getSnapshot().status).toBe('verification-required-device')
+    await expect(store.verifyDevice('AAAAAA')).rejects.toThrow('Код неверный')
+    expect(store.getSnapshot().status).toBe('verification-required-device')
+    await store.verifyDevice('ABCD23')
+    expect(store.getSnapshot()).toEqual({ status: 'authenticated-client', session: companySession })
+  })
+
   it('logs in a verified company even with an inactive subscription', async () => {
     const gateway = createGateway()
     vi.mocked(gateway.login).mockResolvedValue(inactiveCompanySession)

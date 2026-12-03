@@ -9,8 +9,11 @@ use App\Models\Company;
 use App\Models\Employee;
 use App\Models\EmployeeActivity;
 use App\Services\AuthService;
+use App\Services\DeviceLoginChallenge;
 use App\Services\EmailVerificationService;
 use App\Services\EmployeeActivityService;
+use App\Services\TrustedLoginDevice;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,75 +24,96 @@ class AuthController extends Controller
 {
     private const CODE_RESEND_COOLDOWN_SECONDS = 60;
 
-    public function __construct(private readonly AuthService $auth) {}
+    public function __construct(
+        private readonly AuthService $auth,
+        private readonly DeviceLoginChallenge $challenge,
+        private readonly TrustedLoginDevice $devices,
+        private readonly EmailVerificationService $verification,
+        private readonly EmployeeActivityService $activity,
+    ) {}
 
-    /**
-     * One login for staff, companies and employees. A company that has not confirmed its email gets a code by mail.
-     *
-     * @return array{type: string, account: array<string, mixed>}
-     */
-    public function login(LoginRequest $request, EmailVerificationService $verification, EmployeeActivityService $activity): array
+    public function login(LoginRequest $request): array|JsonResponse
     {
-        $account = $this->auth->attempt($request->validated('login'), $request->validated('password'));
+        $login = $request->validated('login');
+        $account = $this->auth->attempt($login, $request->validated('password'));
 
         if ($account === null) {
             throw ValidationException::withMessages(['login' => [trans('auth.failed')]]);
         }
 
-        $this->auth->login($account);
-        $request->session()->regenerate();
+        if ($this->challenge->isEnabled() && ! $this->devices->recognizes($request, $account)) {
+            if (! $this->challenge->pendingFor($request, $account)) {
+                $this->auth->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                $this->challenge->send($request, $account, $login);
+            }
 
-        if ($account instanceof Employee) {
-            $activity->record($account, EmployeeActivity::LOGIN);
+            return response()->json(['type' => 'device_verification_required'], 202);
         }
 
-        if ($account instanceof Company && ! $account->hasVerifiedEmail()
-            && Cache::add("verification-code:{$account->id}", true, self::CODE_RESEND_COOLDOWN_SECONDS)) {
-            $verification->sendCode($account);
-        }
-
-        return $this->auth->payload($account);
+        return $this->completeLogin($request, $account);
     }
 
-    public function logout(Request $request, EmployeeActivityService $activity): JsonResponse
+    public function verifyDevice(Request $request): array
+    {
+        $input = $request->validate(['code' => ['required', 'string', 'regex:/^[A-Za-z2-9]{6}$/D']]);
+        $account = $this->challenge->verify($request, $input['code']);
+        if ($account === null) {
+            throw ValidationException::withMessages([
+                'code' => ['Код неверный или больше не действует. Если он истёк, войдите заново для получения нового кода.'],
+            ]);
+        }
+
+        $result = $this->completeLogin($request, $account);
+        $this->devices->remember($request, $account);
+
+        return $result;
+    }
+
+    public function logout(Request $request): JsonResponse
     {
         $account = $request->user();
-
         if ($account instanceof Employee) {
-            $activity->record($account, EmployeeActivity::LOGOUT);
+            $this->activity->record($account, EmployeeActivity::LOGOUT);
             $account->forceFill(['last_seen_at' => null])->saveQuietly();
         }
 
-        foreach (AuthService::GUARDS as $guard) {
-            Auth::guard($guard)->logout();
-        }
-
+        $this->auth->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
         return response()->json(['message' => 'Вы вышли из системы.']);
     }
 
-    /**
-     * @return array{type: string, account: array<string, mixed>}
-     */
     public function me(Request $request): array
     {
         return $this->auth->payload($request->user());
     }
 
-    /**
-     * Optional for everyone: change the password, e.g. the temporary one issued by the administration.
-     *
-     * @return array{type: string, account: array<string, mixed>}
-     */
     public function changePassword(ChangePasswordRequest $request): array
     {
         $account = $request->user();
-
         $account->forceFill(['password' => $request->validated('password')])->save();
-
         Auth::guard($this->auth->guardFor($account))->logoutOtherDevices($request->validated('password'));
+
+        return $this->auth->payload($account);
+    }
+
+    private function completeLogin(Request $request, Authenticatable $account): array
+    {
+        $this->challenge->clear($request);
+        $this->auth->login($account);
+        $request->session()->regenerate();
+
+        if ($account instanceof Employee) {
+            $this->activity->record($account, EmployeeActivity::LOGIN);
+        }
+
+        if ($account instanceof Company && ! $account->hasVerifiedEmail()
+            && Cache::add("verification-code:{$account->id}", true, self::CODE_RESEND_COOLDOWN_SECONDS)) {
+            $this->verification->sendCode($account);
+        }
 
         return $this->auth->payload($account);
     }

@@ -18,6 +18,7 @@ function createStore(state: AuthSessionState): AuthSessionStore {
     restore: vi.fn().mockResolvedValue(undefined),
     login: vi.fn().mockResolvedValue(undefined),
     logout: vi.fn().mockResolvedValue(undefined),
+    verifyDevice: vi.fn(),
     verifyEmail: vi.fn().mockResolvedValue(undefined),
     resendEmailCode: vi.fn().mockResolvedValue('Код отправлен.'),
     expireSession: vi.fn(),

@@ -8,6 +8,7 @@ export type AuthSessionState =
   | { readonly status: 'checking' }
   | ({ readonly status: 'guest' } & StateError)
   | { readonly status: 'signing-in' }
+  | ({ readonly status: 'verification-required-device' } & StateError)
   | ({
       readonly status: 'verification-required-owner'
       readonly session: Extract<AuthSession, { type: 'company' }>
@@ -33,6 +34,7 @@ export function withStateError(
 ): AuthSessionState {
   switch (state.status) {
     case 'guest':
+    case 'verification-required-device':
     case 'verification-required-owner':
     case 'verification-required-employee':
     case 'authenticated-client':

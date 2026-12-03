@@ -13,6 +13,7 @@ Route::view('/security', 'security')->name('security');
 
 Route::prefix('auth')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+    Route::post('/device/verify', [AuthController::class, 'verifyDevice'])->middleware('throttle:20,1');
 
     Route::middleware(['auth:web,company,employee', 'last.seen'])->group(function () {
         Route::get('/me', [AuthController::class, 'me']);

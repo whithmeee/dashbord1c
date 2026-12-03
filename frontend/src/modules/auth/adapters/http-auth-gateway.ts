@@ -13,10 +13,17 @@ type MessageResponse = {
 
 export function createHttpAuthGateway(client: ApiClient): AuthGateway {
   return {
-    async login(credentials: LoginCredentials): Promise<AuthSession> {
+    async login(credentials: LoginCredentials) {
       const response = await client.post<unknown>('/auth/login', credentials)
+      if (response && typeof response === 'object' && 'type' in response && response.type === 'device_verification_required') {
+        return { type: 'device_verification_required' }
+      }
 
       return parseAuthSession(response)
+    },
+
+    async verifyDevice(code: string): Promise<AuthSession> {
+      return parseAuthSession(await client.post<unknown>('/auth/device/verify', { code }))
     },
 
     async getSession(): Promise<AuthSession> {

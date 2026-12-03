@@ -1,5 +1,5 @@
 import type { AuthSession } from '../domain/auth-session'
-import type { AuthGateway, LoginCredentials } from './auth-gateway'
+import type { AuthGateway, LoginCredentials, LoginResult } from './auth-gateway'
 import { type AuthSessionState, withStateError } from './auth-session-state'
 import { createAuthSessionVerification } from './auth-session-verification'
 
@@ -9,6 +9,7 @@ export interface AuthSessionStore {
   restore(): Promise<void>
   login(credentials: LoginCredentials): Promise<void>
   logout(): Promise<void>
+  verifyDevice(code: string): Promise<void>
   verifyEmail(code: string): Promise<void>
   resendEmailCode(): Promise<string>
   expireSession(): void
@@ -86,13 +87,27 @@ export function createAuthSessionStore(gateway: AuthGateway): AuthSessionStore {
   }
 
   function login(credentials: LoginCredentials): Promise<void> {
+    if (!loginRequest) publish({ status: 'signing-in' })
+    return signIn(() => gateway.login(credentials), 'guest')
+  }
+
+  function verifyDevice(code: string): Promise<void> {
+    if (state.status !== 'verification-required-device') return Promise.resolve()
+    return signIn(() => gateway.verifyDevice(code), 'verification-required-device')
+  }
+
+  function signIn(
+    load: () => Promise<LoginResult>,
+    failureState: 'guest' | 'verification-required-device',
+  ): Promise<void> {
     if (loginRequest) {
       return loginRequest
     }
     const operationRevision = ++revision
-    publish({ status: 'signing-in' })
-    const request = gateway.login(credentials)
-      .then(resolveSession)
+    const request = load()
+      .then((result): AuthSessionState | Promise<AuthSessionState> => result.type === 'device_verification_required'
+        ? { status: 'verification-required-device' }
+        : resolveSession(result))
       .then((nextState) => {
         if (current(operationRevision)) {
           publish(nextState)
@@ -100,7 +115,7 @@ export function createAuthSessionStore(gateway: AuthGateway): AuthSessionStore {
       })
       .catch((error: unknown) => {
         if (current(operationRevision)) {
-          publish({ status: 'guest', error: normalizeError(error) })
+          publish({ status: failureState, error: normalizeError(error) })
         }
         throw error
       })
@@ -153,6 +168,7 @@ export function createAuthSessionStore(gateway: AuthGateway): AuthSessionStore {
     restore,
     login,
     logout,
+    verifyDevice,
     verifyEmail: verification.verifyEmail,
     resendEmailCode: verification.resendEmailCode,
     expireSession() {

@@ -62,6 +62,7 @@ export const adminSession: Extract<AuthSession, { type: 'admin' }> = {
 export function createGateway(): AuthGateway {
   return {
     login: vi.fn(),
+    verifyDevice: vi.fn(),
     getSession: vi.fn(),
     logout: vi.fn(),
     verifyEmail: vi.fn(),

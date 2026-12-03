@@ -6,6 +6,7 @@ export function getRequiredAuthPath(
   switch (state.status) {
     case 'guest':
     case 'signing-in':
+    case 'verification-required-device':
     case 'verification-required-owner':
     case 'verification-required-employee':
       return '/auth'

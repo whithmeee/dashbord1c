@@ -7,8 +7,11 @@ export type LoginCredentials = {
 
 export type EmployeeAccess = 'allowed' | 'email-verification-required'
 
+export type LoginResult = AuthSession | { readonly type: 'device_verification_required' }
+
 export interface AuthGateway {
-  login(credentials: LoginCredentials): Promise<AuthSession>
+  login(credentials: LoginCredentials): Promise<LoginResult>
+  verifyDevice(code: string): Promise<AuthSession>
   getSession(): Promise<AuthSession>
   logout(): Promise<void>
   verifyEmail(code: string): Promise<AuthSession>

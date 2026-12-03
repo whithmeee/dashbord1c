@@ -4,6 +4,7 @@ import { AdminPanel } from '../../admin/admin-panel'
 import type { AuthSessionState } from '../application/auth-session-state'
 import type { AuthSessionStore } from '../application/auth-session-store'
 import { Auth } from '../auth'
+import { DeviceVerification } from './device-verification'
 import { EmailVerification } from './email-verification'
 import { AuthStatusPage } from './auth-status-page'
 import { synchronizeAuthPath } from './auth-navigation'
@@ -60,6 +61,8 @@ export function AuthStateView({
     case 'guest':
     case 'signing-in':
       return <Auth store={store} state={state} />
+    case 'verification-required-device':
+      return <DeviceVerification error={state.error} store={store} />
     case 'verification-required-owner':
       return <EmailVerification state={state} store={store} />
     case 'verification-required-employee':

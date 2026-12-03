@@ -42,11 +42,15 @@ class AuthService
      */
     public function login(Authenticatable $account): void
     {
+        $this->logout();
+        Auth::guard($this->guardFor($account))->login($account);
+    }
+
+    public function logout(): void
+    {
         foreach (self::GUARDS as $guard) {
             Auth::guard($guard)->logout();
         }
-
-        Auth::guard($this->guardFor($account))->login($account);
     }
 
     public function guardFor(Authenticatable $account): string
