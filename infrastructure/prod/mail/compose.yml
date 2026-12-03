@@ -1,0 +1,46 @@
+name: zalupa1c-mail
+
+services:
+  mail:
+    image: ghcr.io/docker-mailserver/docker-mailserver:17.0.0
+    hostname: mail.assistent-ai.online
+    restart: unless-stopped
+    stop_grace_period: 1m
+    environment:
+      SSL_TYPE: manual
+      SSL_CERT_PATH: /etc/mail-tls/mail.assistent-ai.online.crt
+      SSL_KEY_PATH: /etc/mail-tls/mail.assistent-ai.online.key
+      ENABLE_OPENDKIM: "1"
+      ENABLE_RSPAMD: "0"
+      PERMIT_DOCKER: none
+      SPOOF_PROTECTION: "1"
+      ENABLE_IMAP: "1"
+    ports:
+      - "25:25"
+      - "993:993"
+    volumes:
+      - /var/lib/zalupa1c-mail/config:/tmp/docker-mailserver
+      - messages:/var/mail
+      - mailstate:/var/mail-state
+      - type: volume
+        source: caddydata
+        target: /etc/mail-tls
+        read_only: true
+        volume:
+          subpath: caddy/certificates/acme-v02.api.letsencrypt.org-directory/mail.assistent-ai.online
+    networks:
+      app:
+        aliases:
+          - mail.assistent-ai.online
+
+networks:
+  app:
+    external: true
+    name: zalupa1c-prod_prod
+
+volumes:
+  messages:
+  mailstate:
+  caddydata:
+    external: true
+    name: zalupa1c-prod_caddydata

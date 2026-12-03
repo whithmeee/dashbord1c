@@ -14,3 +14,12 @@ assistent-ai.online {
 www.assistent-ai.online {
     redir https://assistent-ai.online{uri} 308
 }
+
+mail.assistent-ai.online {
+    tls {
+        issuer acme {
+            dir https://acme-v02.api.letsencrypt.org/directory
+        }
+    }
+    respond 204
+}
