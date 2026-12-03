@@ -83,7 +83,8 @@ class DataQualityRules
 
         array_push($issues, ...TaxDetailIssues::find($row, $title, $legalType, $capabilities, $fields));
 
-        if ($capabilities['contracts'] && ! isset($contractOwners[$id]) && ($activity === null || isset($activity[$id]))) {
+        if ($capabilities['contracts'] && ! isset($contractOwners[$id]) && ($activity === null || isset($activity[$id]))
+            && (($activity[$id] ?? false) || ! CounterpartyNames::isTaxOrSocialInsuranceAuthority($title))) {
             $issues[] = $this->issue('missing_contract', 'warning', 'contracts', $id, $title, $activity === null ? 'Нет активного договора с контрагентом.' : 'Нет активного договора, хотя за последний год с контрагентом были документы.', $legalType);
         }
 

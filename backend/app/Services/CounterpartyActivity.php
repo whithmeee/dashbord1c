@@ -10,7 +10,7 @@ class CounterpartyActivity
 {
     public const MONTHS = 12;
 
-    private const ENTITIES = [
+    private const TRADE_DOCUMENTS = [
         'Document_РеализацияТоваровУслуг',
         'Document_ПоступлениеТоваровУслуг',
         'Document_РасходнаяНакладная',
@@ -23,6 +23,9 @@ class CounterpartyActivity
         'Document_СчетНаОплатуПоставщика',
         'Document_СчетНаОплатуПокупателю',
         'Document_СчетНаОплату',
+    ];
+
+    private const PAYMENT_DOCUMENTS = [
         'Document_ПоступлениеНаРасчетныйСчет',
         'Document_СписаниеСРасчетногоСчета',
         'Document_ПоступлениеНаСчет',
@@ -35,17 +38,13 @@ class CounterpartyActivity
         'Document_РасходИзКассы',
     ];
 
-    /**
-     * @param  array<string, array<string, string>>  $schema
-     * @return array<string, true>|null counterparties that had documents lately; null when no document kind could be read
-     */
-    public function keys(OneCClient $client, array $schema): ?array
+    public function tradeByCounterparty(OneCClient $client, array $schema): ?array
     {
         $since = CarbonImmutable::now()->subMonths(self::MONTHS)->startOfMonth()->format('Y-m-d\T00:00:00');
-        $keys = [];
+        $tradeByCounterparty = [];
         $read = 0;
 
-        foreach (self::ENTITIES as $entity) {
+        foreach ([...self::TRADE_DOCUMENTS, ...self::PAYMENT_DOCUMENTS] as $entity) {
             $fields = $schema[$entity] ?? [];
             $reference = OneCCounterpartyReference::fields($fields);
 
@@ -53,12 +52,13 @@ class CounterpartyActivity
                 continue;
             }
 
+            $hasTradeDocument = in_array($entity, self::TRADE_DOCUMENTS, true);
             try {
                 foreach ($this->documents($client, $entity, $fields, $reference, $since) as $document) {
                     $key = OneCCounterpartyReference::key($document);
 
                     if ($key !== '') {
-                        $keys[$key] = true;
+                        $tradeByCounterparty[$key] = $hasTradeDocument || ($tradeByCounterparty[$key] ?? false);
                     }
                 }
                 $read++;
@@ -67,14 +67,9 @@ class CounterpartyActivity
             }
         }
 
-        return $read === 0 ? null : $keys;
+        return $read === 0 ? null : $tradeByCounterparty;
     }
 
-    /**
-     * @param  array<string, string>  $fields
-     * @param  list<string>  $reference
-     * @return list<array<string, mixed>>
-     */
     private function documents(OneCClient $client, string $entity, array $fields, array $reference, string $since): array
     {
         $filter = "Date ge datetime'{$since}'".(isset($fields['DeletionMark']) ? ' and DeletionMark eq false' : '');

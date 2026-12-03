@@ -44,7 +44,7 @@ class DataQualityInspector
             now()->toISOString(),
             count($counterparties) + count($contracts),
             $capabilities,
-            $this->rules->inspect($counterparties, $owners, $capabilities, $capabilities['contracts'] ? $this->activity->keys($client, $schema) : null),
+            $this->rules->inspect($counterparties, $owners, $capabilities, $capabilities['contracts'] ? $this->activity->tradeByCounterparty($client, $schema) : null),
         );
     }
 

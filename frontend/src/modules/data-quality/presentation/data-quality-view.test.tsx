@@ -39,6 +39,17 @@ describe('data quality report view', () => {
     expect(html.match(/class="data-quality-open-link"/g)).toHaveLength(1)
   })
 
+  it('labels a similar name separately from a confirmed duplicate on the card', () => {
+    const issues = [
+      { ...report.issues[0], rule: 'similar_name', category: 'duplicates' as const, severity: 'info' as const },
+      { ...report.issues[1], rule: 'duplicate_inn', category: 'duplicates' as const },
+    ]
+    const html = renderToStaticMarkup(<DataQualityReportView report={{ ...report, issues }} integrations={[{ id: 1, name: 'База 1С' }]} selectedIntegrationId={1} onSelect={() => undefined} onRefresh={() => undefined} onFix={() => Promise.resolve()} />)
+
+    expect(html).toContain('class="data-quality-category">Похожее название<')
+    expect(html).toContain('class="data-quality-category">Дубли<')
+  })
+
   it('combines counterparty type with severity and category', () => {
     expect(filterDataQualityIssues(report.issues, 'warning', 'contracts')).toEqual([report.issues[1]])
     expect(filterDataQualityIssues(report.issues, 'warning', 'contracts', 'entrepreneur')).toEqual([report.issues[1]])

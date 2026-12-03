@@ -9,7 +9,7 @@ import { filterDataQualityIssues, type CategoryFilter, type LegalTypeFilter, typ
 import { DataQualityHint } from './data-quality-hint'
 import { DataQualityIssueDialog } from './data-quality-issue-dialog'
 import { DataQualityPager } from './data-quality-pager'
-import { categoryLabels, severityLabels } from './data-quality-labels'
+import { categoryLabels, ruleLabels, severityLabels } from './data-quality-labels'
 
 type IntegrationOption = { readonly id: number; readonly name: string }
 
@@ -116,7 +116,7 @@ function IssueCard({ issue, onSelect }: { issue: DataQualityIssue; onSelect: (is
         <button type="button" className="data-quality-issue-card" onClick={() => onSelect(issue)}>
           <span className="data-quality-issue-meta">
             <span className={`data-quality-severity data-quality-severity-${issue.severity}`}>{severityLabels[issue.severity]}</span>
-            <span className="data-quality-category">{categoryLabels[issue.category]}</span>
+            <span className="data-quality-category">{issue.rule === 'similar_name' ? ruleLabels.similar_name : categoryLabels[issue.category]}</span>
           </span>
           <span className="data-quality-issue-content"><strong>{issue.title}</strong><small>{issue.message}</small></span>
           <span className="data-quality-issue-action">{resolution.kind === 'edit' ? 'Исправить' : 'Подробнее'}<ChevronRight size={16} /></span>
