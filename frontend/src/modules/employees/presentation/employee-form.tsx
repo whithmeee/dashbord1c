@@ -99,6 +99,7 @@ const sectionLabels: Record<EmployeeSection, string> = {
   documents: 'Документы',
   month_close: 'Закрытие месяца',
   receivables: 'Дебиторка',
+  payables: 'Кредиторка',
   automation: 'Автоматизация',
   agents: 'Агенты',
 }

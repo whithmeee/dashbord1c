@@ -1,0 +1,190 @@
+.payables-table-wrap {
+  overflow-x: auto;
+}
+
+.payables-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.payables-table th,
+.payables-table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--app-border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.payables-table th:first-child,
+.payables-table td:first-child {
+  min-width: 240px;
+  text-align: left;
+  white-space: normal;
+}
+
+.payables-table thead th {
+  color: var(--app-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.payables-table thead button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.payables-table thead button:hover {
+  color: var(--app-text);
+}
+
+.payables-table tbody tr:hover {
+  background: var(--app-soft);
+}
+
+.payables-table tfoot th,
+.payables-table tfoot td {
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+.payables-supplier-open {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.payables-supplier-open:hover {
+  color: var(--color-accent);
+}
+
+.payables-values,
+.payables-contract dl {
+  margin: 0;
+}
+
+.payables-values > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.payables-values dd,
+.payables-contract dd {
+  margin: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.payables-values-total {
+  border-top: 1px solid var(--app-border);
+  font-weight: 700;
+}
+
+.payables-contract {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--app-border);
+  border-radius: 14px;
+}
+
+.payables-contract header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.payables-contract h3 {
+  margin: 0;
+}
+
+.payables-contract small,
+.payables-documents small,
+.payables-contract-note {
+  display: block;
+  color: var(--app-muted);
+}
+
+.payables-contract dl {
+  display: flex;
+  gap: 20px;
+}
+
+.payables-contract dt {
+  color: var(--app-muted);
+  font-size: 12px;
+}
+
+.payables-contract-note,
+.payables-contract-missing {
+  margin: 0;
+}
+
+.payables-contract-missing {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.payables-contract-missing svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--app-error);
+}
+
+.payables-documents {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payables-documents li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+}
+
+.payables-documents li > strong {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.payables-documents a {
+  color: inherit;
+}
+
+.payables-dialog-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (max-width: 540px) {
+  .payables-documents li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

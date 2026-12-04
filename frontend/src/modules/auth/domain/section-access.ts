@@ -11,6 +11,7 @@ export const sectionKeys = [
   'documents',
   'month_close',
   'receivables',
+  'payables',
   'automation',
   'agents',
 ] as const

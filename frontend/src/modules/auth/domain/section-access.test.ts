@@ -51,6 +51,13 @@ describe('section access', () => {
     expect(access('chat')).toBe(false)
   })
 
+  it('opens payables independently from receivables', () => {
+    const access = sectionAccessFor(employee(['payables']))
+
+    expect(access('payables')).toBe(true)
+    expect(access('receivables')).toBe(false)
+  })
+
   it('opens every section for an employee when the backend sends no list', () => {
     expect(sectionAccessFor(employee())('analytics')).toBe(true)
   })

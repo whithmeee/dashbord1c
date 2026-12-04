@@ -19,7 +19,7 @@ it('attaches the five AI badges to the section icons in both sidebar modes', () 
   const badges = (section: string) => view.root.findByProps({ 'data-testid': `navigation-${section}` })
     .findAll((element) => element.type === 'span' && element.props.className === 'sidebar-ai-badge')
   const aiSections = ['chat', 'dashboards', 'documents', 'automation', 'agents']
-  const standardSections = ['cabinet', 'data-quality', 'month-close', 'receivables', 'security']
+  const standardSections = ['cabinet', 'data-quality', 'month-close', 'receivables', 'payables', 'security']
 
   try {
     for (const section of aiSections) {
@@ -79,6 +79,22 @@ it('gives automation and agents independent access and keeps security available'
     act(() => view.update(<Navigation granted="agents" />))
     expect(buttons('automation')).toHaveLength(0)
     expect(buttons('agents')).toHaveLength(1)
+  } finally {
+    act(() => view.unmount())
+  }
+})
+
+it('offers payables only together with the payables section', () => {
+  const view = create(<Navigation granted="payables" />)
+  const buttons = (section: string) => view.root.findAllByProps({ 'data-testid': 'navigation-' + section })
+
+  try {
+    expect(buttons('payables')).toHaveLength(1)
+    expect(buttons('receivables')).toHaveLength(0)
+
+    act(() => view.update(<Navigation granted="receivables" />))
+    expect(buttons('payables')).toHaveLength(0)
+    expect(buttons('receivables')).toHaveLength(1)
   } finally {
     act(() => view.unmount())
   }

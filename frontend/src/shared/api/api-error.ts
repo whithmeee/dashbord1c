@@ -1,7 +1,7 @@
 export const ONEC_CONNECTION_MESSAGE = 'Не удалось подключиться к базе 1С. Попробуйте позже.'
 
 const ONEC_REQUESTS = [
-  /^\/api\/(?:month-close|receivables)(?:[/?]|$)/,
+  /^\/api\/(?:month-close|receivables|payables)(?:[/?]|$)/,
   /^\/api\/documents\/\d+\/(?:write|nomenclature-options|nomenclature|counterparty|contract|retry)(?:[/?]|$)/,
   /^\/api\/automation\/(?:rules(?:\/\d+\/preview)?|integrations\/\d+\/order-(?:statuses|managers))(?:\?|$)/,
   /^\/cabinet\/(?:finance\/sales|data-quality|integrations\/\d+\/check)(?:[/?]|$)/,

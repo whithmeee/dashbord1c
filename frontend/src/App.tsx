@@ -21,6 +21,8 @@ import { MonthClosePage } from './modules/month-close/presentation/month-close-p
 import { resetMonthClose } from './modules/month-close/month-close-runtime'
 import { ReceivablesPage } from './modules/receivables/presentation/receivables-page'
 import { resetReceivables } from './modules/receivables/receivables-runtime'
+import { PayablesPage } from './modules/payables/presentation/payables-page'
+import { resetPayables } from './modules/payables/payables-runtime'
 import { AutomationPage } from './modules/automation/automation-page'
 import './App.css'
 
@@ -41,6 +43,7 @@ function App({ onLogout, logoutError }: AppProps) {
   const isDocumentsActive = sidebar.isSectionActive('documents')
   const isMonthCloseActive = sidebar.isSectionActive('month-close')
   const isReceivablesActive = sidebar.isSectionActive('receivables')
+  const isPayablesActive = sidebar.isSectionActive('payables')
   const isAutomationActive = sidebar.isSectionActive('automation')
   const chat = useChat(isChatActive)
 
@@ -58,13 +61,14 @@ function App({ onLogout, logoutError }: AppProps) {
               resetDocuments()
               resetMonthClose()
               resetReceivables()
+              resetPayables()
               await onLogout()
             }}
             logoutError={logoutError}
           />
         </SidebarLayout>
         <main
-          className={`application-content${isChatActive ? ' application-content-chat' : ''}${isDashboardActive ? ' application-content-dashboard' : ''}${isCabinetActive ? ' application-content-cabinet' : ''}${isDataQualityActive ? ' application-content-data-quality' : ''}${isDocumentsActive ? ' application-content-documents' : ''}${isMonthCloseActive || isReceivablesActive || isAutomationActive ? ' application-content-month-close' : ''}`}
+          className={`application-content${isChatActive ? ' application-content-chat' : ''}${isDashboardActive ? ' application-content-dashboard' : ''}${isCabinetActive ? ' application-content-cabinet' : ''}${isDataQualityActive ? ' application-content-data-quality' : ''}${isDocumentsActive ? ' application-content-documents' : ''}${isMonthCloseActive || isReceivablesActive || isPayablesActive || isAutomationActive ? ' application-content-month-close' : ''}`}
         >
           {!isActiveSectionVisible ? (
             <SectionNotFound onBack={() => sidebar.selectSection('cabinet')} />
@@ -85,6 +89,8 @@ function App({ onLogout, logoutError }: AppProps) {
             <MonthClosePage target={workLink?.section === 'month-close' ? workLink : undefined} />
           ) : isReceivablesActive ? (
             <ReceivablesPage target={workLink?.section === 'receivables' ? workLink : undefined} />
+          ) : isPayablesActive ? (
+            <PayablesPage />
           ) : isAutomationActive ? (
             <AutomationPage />
           ) : isCabinetActive ? (
