@@ -24,7 +24,7 @@ describe('month close workspace', () => {
     )
 
     expect(html).toContain('Помощник закрытия месяца')
-    expect(html).toContain('Готовность к закрытию')
+    expect(html).toContain('Документы без замечаний')
     expect(html).toContain('80%')
     expect(html).toContain('Сканируем 64%')
     expect(html).toContain('Не проведены')

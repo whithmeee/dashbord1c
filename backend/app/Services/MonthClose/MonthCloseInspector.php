@@ -43,12 +43,13 @@ class MonthCloseInspector
         private readonly MonthCloseTurnover $turnover,
         private readonly MonthCloseInvoices $invoices,
         private readonly OneCDocumentLink $links,
+        private readonly MonthCloseBalances $balances,
     ) {}
 
     public function inspect(Integration $integration, CarbonImmutable $month): array
     {
         $client = new OneCClient($integration);
-        $schema = $this->schemaIndex->load($client);
+        $schema = $this->schemaIndex->load($client, includeAccounting: true);
         $entities = $this->publishedDocuments($schema);
         if ($entities === []) {
             throw new OneCRejectedException('В публикации OData нет документов, необходимых для проверки закрытия месяца.');
@@ -104,6 +105,10 @@ class MonthCloseInspector
             }
         }
         $flaggedTotal = array_sum(array_map('count', $flagged));
+
+        [$balanceChecks, $balanceIssues] = $this->balances->inspect($client, $schema, $month);
+        $definitions += $balanceChecks;
+        $issues = [...$issues, ...$balanceIssues];
 
         return [
             'integration_id' => $integration->id,

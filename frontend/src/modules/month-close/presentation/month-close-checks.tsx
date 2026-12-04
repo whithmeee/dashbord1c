@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, ChevronRight, TriangleAlert } from 'lucide-react'
-import { UNPAID_SALES_CHECK, type MonthCloseCheck } from '../domain/month-close'
+import { BALANCE_CHECKS, UNPAID_SALES_CHECK, type MonthCloseCheck } from '../domain/month-close'
 
 export function MonthCloseChecks({ checks, onOpen, title = 'Что проверить перед закрытием', countLabel = 'Найдено документов' }: {
   checks: readonly MonthCloseCheck[]
@@ -25,7 +25,7 @@ export function MonthCloseChecks({ checks, onOpen, title = 'Что провер�
               key={check.key}
             >
               <span className="month-close-check-icon"><Icon size={20} /></span>
-              <span><strong>{check.label}</strong><small>{check.count === 0 ? 'Замечаний нет' : `${check.key === UNPAID_SALES_CHECK ? 'Групп к проверке' : countLabel}: ${check.count}`}</small></span>
+              <span><strong>{check.label}</strong><small>{check.count === 0 ? 'Замечаний нет' : `${check.key === UNPAID_SALES_CHECK ? 'Групп к проверке' : BALANCE_CHECKS.includes(check.key) ? 'Замечаний' : countLabel}: ${check.count}`}</small></span>
               <b>{check.count}</b>
               {check.count > 0 && <ChevronRight size={18} />}
             </button>

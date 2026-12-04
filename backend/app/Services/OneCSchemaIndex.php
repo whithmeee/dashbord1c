@@ -5,10 +5,13 @@ namespace App\Services;
 use App\Exceptions\OneCEmptyPublicationException;
 use App\Exceptions\OneCException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use XMLReader;
 
 class OneCSchemaIndex
 {
+    private const MONTH_CLOSE_ENTITIES = ['ChartOfAccounts_Хозрасчетный', 'AccountingRegister_Хозрасчетный'];
+
     private array $loaded = [];
 
     public function __construct(
@@ -17,9 +20,11 @@ class OneCSchemaIndex
         private readonly OneCEnumMembers $enums,
     ) {}
 
-    public function load(OneCClient $client): array
+    public function load(OneCClient $client, bool $includeAccounting = false): array
     {
-        return $this->metadata($client)['schema'];
+        $schema = $this->metadata($client)['schema'];
+
+        return $includeAccounting ? $schema : array_diff_key($schema, array_flip(self::MONTH_CLOSE_ENTITIES));
     }
 
     public function cachedConfiguration(OneCClient $client): ?OneCConfiguration
@@ -42,7 +47,7 @@ class OneCSchemaIndex
         });
         $this->loaded[$key] = $metadata;
 
-        return $metadata['schema'];
+        return $this->load($client);
     }
 
     public function unitCatalogs(OneCClient $client): array
@@ -93,6 +98,7 @@ class OneCSchemaIndex
 
             $metadata = [
                 'schema' => $schema,
+                'schema_version' => 2,
                 'units' => $this->references->read($path),
                 'warehouses' => $this->references->readWarehouses($path),
                 'enums' => $this->enums->read($path),
@@ -135,7 +141,7 @@ class OneCSchemaIndex
                 'Property' => $current !== null
                     ? $types[$current][(string) $reader->getAttribute('Name')] = $this->shortType((string) $reader->getAttribute('Type'))
                     : null,
-                'EntitySet' => $sets[(string) $reader->getAttribute('Name')] = $this->typeName((string) $reader->getAttribute('EntityType')),
+                'EntitySet' => $sets[(string) $reader->getAttribute('Name')] = Str::afterLast((string) $reader->getAttribute('EntityType'), '.'),
                 default => null,
             };
         }
@@ -153,7 +159,7 @@ class OneCSchemaIndex
         $index = [];
 
         foreach ($sets as $set => $type) {
-            if (! $this->policy->entityAllowed($set) || ! isset($types[$type])) {
+            if (! isset($types[$type]) || (! $this->policy->entityAllowed($set) && ! in_array($set, self::MONTH_CLOSE_ENTITIES, true))) {
                 continue;
             }
             $index[$set] = array_filter(
@@ -164,13 +170,6 @@ class OneCSchemaIndex
         }
 
         return $index;
-    }
-
-    private function typeName(string $qualified): string
-    {
-        $position = strrpos($qualified, '.');
-
-        return $position === false ? $qualified : substr($qualified, $position + 1);
     }
 
     private function shortType(string $type): string
@@ -194,6 +193,6 @@ class OneCSchemaIndex
         $json = $compressed === false ? false : @gzdecode($compressed);
         $decoded = $json === false ? null : json_decode($json, true);
 
-        return isset($decoded['schema'], $decoded['units'], $decoded['warehouses'], $decoded['enums']) ? $decoded : null;
+        return ($decoded['schema_version'] ?? null) === 2 ? $decoded : null;
     }
 }

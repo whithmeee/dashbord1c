@@ -57,6 +57,7 @@ export function DocumentsPage({ target }: { target?: { integrationId: number; do
 
   return (
     <DocumentWorkspace
+      key={integrationId}
       initialDocumentId={integrationId === target?.integrationId ? target.documentId : undefined}
       documents={documents.items}
       integrations={active}
@@ -64,7 +65,8 @@ export function DocumentsPage({ target }: { target?: { integrationId: number; do
       pending={documents.pending}
       mutationError={documents.mutationError}
       onIntegrationChange={setIntegrationId}
-      onUpload={(file) => void documentStore.upload(integrationId, file)}
+      uploads={documents.uploads}
+      onUpload={(files) => void documentStore.uploadBatch(integrationId, files)}
       onUpdate={(id, data) => void documentStore.update(id, data)}
       onRetry={(id) => void documentStore.retry(id)}
       onLoadNomenclature={documentStore.loadNomenclatureOptions}

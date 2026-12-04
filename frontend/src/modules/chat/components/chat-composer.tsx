@@ -1,6 +1,15 @@
-import type { FormEvent, KeyboardEvent } from 'react'
+import { useRef, type FormEvent, type KeyboardEvent } from 'react'
 import { ArrowUp, Paperclip } from 'lucide-react'
 import { getChatErrorMessage } from '../model/chat-view-model'
+
+const starterPrompts = [
+  ['Кто нам должен', 'Покажи дебиторку на сегодня'],
+  ['Кому мы должны', 'Кому и сколько мы должны на сегодня?'],
+  ['Сравнить продажи', 'Сравни продажи за прошлый месяц'],
+  ['Сколько нам оплатили', 'Сколько денег нам оплатили за прошлый месяц?'],
+  ['Сколько мы оплатили', 'Сколько мы оплатили за прошлый месяц?'],
+  ['Проверить закрытие месяца', 'Проверь прошлый месяц перед закрытием'],
+] as const
 
 type ChatComposerProps = {
   draft: string
@@ -15,6 +24,7 @@ type ChatComposerProps = {
   onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
   onOpenDocuments?: () => void
+  showPrompts?: boolean
 }
 
 export function ChatComposer({
@@ -30,7 +40,10 @@ export function ChatComposer({
   onKeyDown,
   onSubmit,
   onOpenDocuments,
+  showPrompts,
 }: ChatComposerProps) {
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+
   return (
     <footer className="chat-composer-area">
       {sendError && <div className="chat-send-error" role="alert">
@@ -39,8 +52,19 @@ export function ChatComposer({
         {operationStatus && <button type="button" onClick={onCheckStatus}>Проверить статус</button>}
         <button type="button" onClick={onRefresh}>Обновить историю</button>
       </div>}
+      {showPrompts && !isSending && !draft && (
+        <div className="chat-starter-prompts" role="group" aria-label="Готовые запросы">
+          {starterPrompts.map(([label, prompt]) => (
+            <button key={label} type="button" className="cabinet-button" onClick={() => {
+              onDraftChange(prompt)
+              inputRef.current?.focus()
+            }}>{label}</button>
+          ))}
+        </div>
+      )}
       <form className="chat-composer" onSubmit={onSubmit}>
         <textarea
+          ref={inputRef}
           aria-label="Сообщение"
           data-testid="chat-input"
           enterKeyHint="send"

@@ -37,6 +37,26 @@ describe('document store', () => {
     expect(store.getSnapshot()).toMatchObject({ status: 'success', items: [] })
   })
 
+  it('continues a batch after one upload fails and keeps both results', async () => {
+    const source = gateway({
+      upload: vi.fn().mockRejectedValueOnce(new Error('Файл недоступен')).mockResolvedValueOnce({ ...draft, id: 13 }),
+    })
+    const store = createDocumentStore(source, { expireSession: vi.fn() })
+    await store.load(7)
+
+    await store.uploadBatch(7, [new File(['1'], 'bad.pdf'), new File(['2'], 'ok.pdf')])
+
+    expect(store.getSnapshot()).toMatchObject({
+      status: 'success',
+      pending: undefined,
+      items: [{ id: 13 }, { id: 12 }],
+      uploads: [
+        { name: 'bad.pdf', status: 'failed', error: 'Файл недоступен' },
+        { name: 'ok.pdf', status: 'uploaded' },
+      ],
+    })
+  })
+
   it('refreshes processing status without switching the list to loading', async () => {
     const queued = { ...draft, processingStatus: 'queued' as const, ready: false }
     const source = gateway({ list: vi.fn().mockResolvedValueOnce([queued]).mockResolvedValueOnce([draft]) })

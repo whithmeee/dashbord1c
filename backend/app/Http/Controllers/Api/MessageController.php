@@ -8,12 +8,15 @@ use App\Http\Requests\SendMessageRequest;
 use App\Http\Resources\MessageResource;
 use App\Models\Chat;
 use App\Models\ChatMessageRequest;
+use App\Models\Message;
 use App\Services\ChatService;
+use App\Services\ChatSpreadsheet;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 class MessageController extends Controller
@@ -62,6 +65,20 @@ class MessageController extends Controller
             $operation->update(['status' => ChatMessageRequest::UNKNOWN]);
             throw $exception;
         }
+    }
+
+    public function export(Chat $chat, int $message, ChatSpreadsheet $spreadsheet): Response
+    {
+        Gate::authorize('view', $chat);
+        $answer = $chat->messages()->where('role', Message::ROLE_ASSISTANT)->findOrFail($message);
+        $widget = $answer->widget ?? [];
+        abort_if(empty($widget['columns']) || ! isset($widget['rows']), 404);
+
+        return response($spreadsheet->render($widget), 200, [
+            'Content-Type' => ChatSpreadsheet::CONTENT_TYPE,
+            'Content-Disposition' => 'attachment; filename="chat-report-'.$message.'.xlsx"',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     public function status(Request $request, Chat $chat, string $requestId): JsonResponse

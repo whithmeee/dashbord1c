@@ -1,21 +1,11 @@
-import type { ApiError, RequestOptions } from '../../../shared/api'
+import type { ApiError } from '../../../shared/api'
 import type { DocumentData, DocumentDraft } from '../domain/document-draft'
 import type { DocumentWriteReview } from '../domain/document-write'
 import type { NomenclatureOptions, NomenclatureSpec } from '../domain/nomenclature'
+import { DOCUMENT_BATCH_LIMIT, processDocumentUploads, type DocumentUploadEntry } from './document-uploads'
+import type { DocumentGateway } from './document-gateway'
 
-export interface DocumentGateway {
-  list(integrationId: number, options?: RequestOptions): Promise<readonly DocumentDraft[]>
-  upload(integrationId: number, file: File, options?: RequestOptions): Promise<DocumentDraft>
-  update(id: number, data: DocumentData, options?: RequestOptions): Promise<DocumentDraft>
-  retry(id: number, options?: RequestOptions): Promise<DocumentDraft>
-  nomenclatureOptions(id: number, options?: RequestOptions): Promise<NomenclatureOptions>
-  createNomenclature(id: number, specs: readonly NomenclatureSpec[], options?: RequestOptions): Promise<DocumentDraft>
-  createCounterparty(id: number, options?: RequestOptions): Promise<DocumentDraft>
-  createContract(id: number, options?: RequestOptions): Promise<DocumentDraft>
-  write(id: number, options?: RequestOptions): Promise<DocumentDraft>
-  reconcileWrite(id: number, review: DocumentWriteReview, options?: RequestOptions): Promise<DocumentDraft>
-  remove(id: number, options?: RequestOptions): Promise<void>
-}
+export type { DocumentGateway } from './document-gateway'
 
 export type DocumentOperation = {
   readonly kind: 'upload' | 'update' | 'retry' | 'nomenclature' | 'counterparty' | 'contract' | 'write' | 'write-review' | 'remove'
@@ -32,6 +22,7 @@ export type DocumentState =
       readonly items: readonly DocumentDraft[]
       readonly pending?: DocumentOperation
       readonly mutationError?: Error
+      readonly uploads?: readonly DocumentUploadEntry[]
     }
 
 type FailureFallback = Extract<DocumentState, { readonly status: 'loading' | 'success' }>
@@ -42,6 +33,7 @@ export interface DocumentStore {
   load(integrationId: number): Promise<void>
   refresh(signal: AbortSignal): Promise<void>
   upload(integrationId: number, file: File): Promise<void>
+  uploadBatch(integrationId: number, files: readonly File[]): Promise<void>
   update(id: number, data: DocumentData): Promise<void>
   retry(id: number): Promise<void>
   loadNomenclatureOptions(id: number, signal?: AbortSignal): Promise<NomenclatureOptions>
@@ -139,6 +131,25 @@ export function createDocumentStore(gateway: DocumentGateway, session: { expireS
     return operation
   }
 
+  function uploadBatch(integrationId: number, files: readonly File[]): Promise<void> {
+    if (state.status !== 'success' || state.integrationId !== integrationId || request || files.length === 0) return Promise.resolve()
+    if (files.length > DOCUMENT_BATCH_LIMIT) {
+      publish({ ...state, mutationError: new Error(`Выберите до ${DOCUMENT_BATCH_LIMIT} файлов за раз.`) })
+      return Promise.resolve()
+    }
+    const fallback = state
+    const currentRevision = revision
+    controller = new AbortController()
+    const signal = controller.signal
+    const operation = Promise.resolve()
+      .then(() => processDocumentUploads(files, fallback, signal, (file) => gateway.upload(integrationId, file, { signal }), publish))
+      .catch((error: unknown) => fail(error, currentRevision, fallback))
+      .finally(() => clear(operation))
+    request = operation
+    requestKey = `upload:${integrationId}`
+    return operation
+  }
+
   function clear(operation: Promise<void>): void {
     if (request === operation) {
       request = undefined
@@ -161,6 +172,7 @@ export function createDocumentStore(gateway: DocumentGateway, session: { expireS
     load,
     refresh,
     upload: (integrationId, file) => mutate({ kind: 'upload' }, (signal) => gateway.upload(integrationId, file, { signal }), (items, result) => result ? [result, ...items.filter((item) => item.id !== result.id)] : items),
+    uploadBatch,
     update: (id, data) => mutate({ kind: 'update', id }, (signal) => gateway.update(id, data, { signal }), replace),
     retry: (id) => mutate({ kind: 'retry', id }, (signal) => gateway.retry(id, { signal }), replace),
     loadNomenclatureOptions: (id, signal) => gateway.nomenclatureOptions(id, { signal }),

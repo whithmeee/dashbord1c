@@ -1,3 +1,21 @@
+.documents-upload-queue {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.documents-upload-queue li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.documents-upload-queue small {
+  grid-column: 1 / -1;
+}
+
 .documents-upload-status {
   display: grid;
   gap: 12px;

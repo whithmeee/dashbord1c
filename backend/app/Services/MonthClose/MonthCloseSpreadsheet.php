@@ -32,10 +32,16 @@ class MonthCloseSpreadsheet extends SpreadsheetWriter
     public function render(string $check, array $items): string
     {
         $turnover = $check === MonthCloseTurnover::CHECK;
+        $balance = in_array($check, [MonthCloseBalances::ACCOUNTS_CHECK, MonthCloseBalances::STOCK_CHECK], true);
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Замечания');
-        $this->header($sheet, $turnover ? self::TURNOVER_COLUMNS : self::DOCUMENT_COLUMNS);
+        $columns = $turnover ? self::TURNOVER_COLUMNS : self::DOCUMENT_COLUMNS;
+        if ($balance) {
+            $columns[0][0] = 'Объект проверки';
+            $columns[3][0] = 'Сальдо';
+        }
+        $this->header($sheet, $columns);
 
         foreach (array_values($items) as $index => $item) {
             $turnover ? $this->turnover($sheet, $index + 2, $item) : $this->document($sheet, $index + 2, $item);

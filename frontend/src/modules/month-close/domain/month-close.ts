@@ -1,4 +1,5 @@
 export const UNPAID_SALES_CHECK = 'unpaid_sales'
+export const BALANCE_CHECKS = ['accounting_balances', 'negative_stock']
 
 export type MonthCloseCheckStatus = 'ok' | 'warning' | 'critical'
 

@@ -6,6 +6,7 @@ use App\Exceptions\OneCException;
 use App\Exceptions\OneCRejectedException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\MonthCloseRequest;
+use App\Services\MonthClose\MonthCloseBalances;
 use App\Services\MonthClose\MonthCloseInvoices;
 use App\Services\MonthClose\MonthCloseRules;
 use App\Services\MonthClose\MonthCloseService;
@@ -55,7 +56,7 @@ class MonthCloseController extends Controller
     private function knownCheck(string $check): bool
     {
         return isset(MonthCloseRules::CHECKS[$check])
-            || in_array($check, [MonthCloseTurnover::CHECK, MonthCloseInvoices::CHECK], true);
+            || in_array($check, [MonthCloseTurnover::CHECK, MonthCloseInvoices::CHECK, MonthCloseBalances::ACCOUNTS_CHECK, MonthCloseBalances::STOCK_CHECK], true);
     }
 
     private function respond(MonthCloseRequest $request, callable $action, ?callable $present = null): Response

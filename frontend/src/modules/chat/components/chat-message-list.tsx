@@ -6,6 +6,7 @@ import { ChatThinkingIndicator } from './chat-thinking-indicator'
 import { UserMessage } from './user-message'
 
 type ChatMessageListProps = {
+  chatId?: number
   conversationEndRef: RefObject<HTMLDivElement>
   messages: readonly ChatMessage[]
   status: 'idle' | 'loading' | 'success' | 'error'
@@ -17,6 +18,7 @@ type ChatMessageListProps = {
 }
 
 export function ChatMessageList({
+  chatId,
   conversationEndRef,
   messages,
   status,
@@ -41,7 +43,7 @@ export function ChatMessageList({
         {status === 'success' && messages.length === 0 && <p className="chat-state-message">В этом диалоге пока нет сообщений.</p>}
         {status === 'success' && messages.map((message, index) =>
           message.author === 'assistant' ? (
-            <AssistantMessage message={message} key={message.id} onChoose={index === messages.length - 1 ? onChoose : undefined} />
+            <AssistantMessage message={message} chatId={chatId} key={message.id} onChoose={index === messages.length - 1 ? onChoose : undefined} />
           ) : (
             <UserMessage message={message} key={message.id} />
           ),

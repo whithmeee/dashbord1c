@@ -16,6 +16,7 @@ Route::middleware(['auth:sanctum', 'last.seen', 'company.access:subscription', '
     Route::patch('/chats/{chat}', [ChatController::class, 'update']);
     Route::delete('/chats/{chat}', [ChatController::class, 'destroy']);
 
+    Route::get('/chats/{chat}/messages/{message}/export', [MessageController::class, 'export'])->whereNumber('message')->middleware('throttle:20,1');
     Route::get('/chats/{chat}/messages', [MessageController::class, 'index']);
     Route::post('/chats/{chat}/messages', [MessageController::class, 'store'])->middleware('throttle:20,1');
     Route::post('/chats/{chat}/messages/stream', MessageStreamController::class)->middleware('throttle:20,1');

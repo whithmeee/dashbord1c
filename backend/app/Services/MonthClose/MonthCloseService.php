@@ -68,7 +68,7 @@ class MonthCloseService
 
     private function snapshot(Integration $integration, string $month, bool $refresh): array
     {
-        $key = $integration->onecCacheKey("month-close:v3:{$month}");
+        $key = $integration->onecCacheKey("month-close:v4:{$month}");
 
         if ($refresh) {
             Cache::forget($key);

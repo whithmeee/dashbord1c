@@ -1,5 +1,16 @@
 @reference "../../../index.css";
 
+.chat-starter-prompts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.chat-export {
+  margin-top: 8px;
+}
+
 .chat-widget {
   @apply mt-4 min-w-0 overflow-hidden rounded-xl border;
   border-color: var(--app-card-border, var(--app-border));

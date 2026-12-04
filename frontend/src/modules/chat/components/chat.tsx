@@ -45,6 +45,7 @@ export function Chat({ controller, onOpenDocuments }: ChatProps) {
             />
             <div className="chat-main">
               <ChatMessageList
+                chatId={controller.selectedChatId}
                 conversationEndRef={controller.conversationEndRef}
                 messages={controller.messages}
                 status={controller.chatState.messages.status}
@@ -56,6 +57,7 @@ export function Chat({ controller, onOpenDocuments }: ChatProps) {
               />
               <ChatComposer
                 draft={controller.draft}
+                showPrompts={controller.messages.length === 0 && ['idle', 'success'].includes(controller.chatState.messages.status) && Boolean(controller.selectedChatId ?? controller.selectedIntegrationId)}
                 isSendDisabled={controller.isSendDisabled}
                 isSending={controller.isSending}
                 sendError={controller.sendFailure?.error}

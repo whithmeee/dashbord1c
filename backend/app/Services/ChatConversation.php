@@ -30,6 +30,7 @@ class ChatConversation
         private readonly ChatPrompts $prompts,
         private readonly ChatReports $reports,
         private readonly ChatInvoiceClarification $invoiceClarification,
+        private readonly ChatMonthClose $monthClose,
     ) {}
 
     public static function containsToolMarkup(string $content): bool
@@ -40,6 +41,7 @@ class ChatConversation
     public function run(Chat $chat, string $question, array $history, ?ChatMessageRequest $request, ?ChatProgress $progress = null): array
     {
         $answer = $this->invoiceClarification->answer($chat, $question, $history)
+            ?? $this->monthClose->answer($chat, $question, $progress)
             ?? $this->reports->answer($chat, $question, $history, $progress);
         if ($answer !== null) {
             $progress?->text($answer[0]);

@@ -30,7 +30,7 @@ export function MonthCloseWorkspace({ summary, integrations, integrationId, mont
   return (
     <section className="month-close-page" data-testid="month-close-page">
       <header className="month-close-heading">
-        <div><span>1С · КОНТРОЛЬ ПЕРИОДА</span><h1>Помощник закрытия месяца</h1><p>Проверяем документы и заранее показываем, что требует внимания.</p></div>
+        <div><span>1С · КОНТРОЛЬ ПЕРИОДА</span><h1>Помощник закрытия месяца</h1><p>Проверяем документы и доступные остатки в 1С, показываем, что требует внимания.</p></div>
         <div className="month-close-filters">
           <label>База 1С<Select ariaLabel="База 1С" value={String(integrationId)} options={integrations.map((item) => ({ value: String(item.id), label: item.name }))} onValueChange={(value) => onIntegrationChange(Number(value))} /></label>
           <label>Месяц<MonthPicker ariaLabel="Месяц закрытия" value={month} onValueChange={onMonthChange} /></label>
@@ -40,7 +40,7 @@ export function MonthCloseWorkspace({ summary, integrations, integrationId, mont
       {scanning && <div className="month-close-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: `${progress}%` }} /></div>}
       <section className="month-close-overview">
         <div className="month-close-readiness" style={{ '--month-close-angle': `${summary.readiness * 3.6}deg` } as CSSProperties}>
-          <div><strong>{summary.readiness}%</strong><span>Готовность к закрытию</span></div>
+          <div><strong>{summary.readiness}%</strong><span>Документы без замечаний</span></div>
         </div>
         <article><Database size={22} /><strong>{summary.documentsTotal}</strong><span>Документов проверено</span></article>
         <article><FileWarning size={22} /><strong>{summary.documentsFlagged}</strong><span>Требуют внимания</span></article>
