@@ -14,6 +14,7 @@ enum CabinetSection: string
     case Documents = 'documents';
     case MonthClose = 'month_close';
     case Receivables = 'receivables';
+    case Payables = 'payables';
     case Automation = 'automation';
     case Agents = 'agents';
 

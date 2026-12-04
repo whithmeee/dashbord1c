@@ -6,6 +6,15 @@ final class SettlementTotals
 {
     private const EMPTY_REF = '00000000-0000-0000-0000-000000000000';
 
+    public static function scope(array $row): ?string
+    {
+        if (in_array($row['organization'], ['', self::EMPTY_REF], true) || in_array($row['contract'], ['', self::EMPTY_REF], true)) {
+            return null;
+        }
+
+        return implode(':', [$row['organization'], $row['contract'], $row['scope']]);
+    }
+
     public static function byCounterparty(array $rows): array
     {
         $counterparties = [];
@@ -15,9 +24,7 @@ final class SettlementTotals
                 continue;
             }
 
-            $matched = ! in_array($row['organization'], ['', self::EMPTY_REF], true)
-                && ! in_array($row['contract'], ['', self::EMPTY_REF], true);
-            $key = $matched ? implode(':', [$row['organization'], $row['contract'], $row['scope']]) : $index;
+            $key = self::scope($row) ?? $index;
             $counterparties[$counterparty][$key] ??= ['debt' => 0, 'advance' => 0];
             $counterparties[$counterparty][$key]['debt'] += (int) round($row['debt'] * 100);
             $counterparties[$counterparty][$key]['advance'] += (int) round($row['advance'] * 100);

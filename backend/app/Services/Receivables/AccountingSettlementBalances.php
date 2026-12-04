@@ -53,7 +53,29 @@ final class AccountingSettlementBalances
             }
         }
 
-        return $balances;
+        return $suppliers ? $this->netted($balances, $documents) : $balances;
+    }
+
+    private function netted(array $balances, bool $documents): array
+    {
+        $groups = [];
+        foreach ($balances as $balance) {
+            $key = implode('|', [$balance['counterparty'], $balance['organization'], $balance['contract'], $balance['scope'], $documents ? ($balance['document'] ?? '') : '']);
+            $groups[$key] ??= ['debt' => 0, 'advance' => 0] + $balance;
+            $groups[$key]['debt'] += $balance['debt'];
+            $groups[$key]['advance'] += $balance['advance'];
+        }
+
+        $netted = [];
+        foreach ($groups as $group) {
+            $debt = round(max(0, $group['debt']) + max(0, -$group['advance']), 2);
+            $advance = round(max(0, $group['advance']) + max(0, -$group['debt']), 2);
+            if ($debt > 0 || $advance > 0) {
+                $netted[] = [...$group, 'debt' => $debt, 'advance' => $advance];
+            }
+        }
+
+        return $netted;
     }
 
     private function accounts(OneCClient $client, array $pairs): array
@@ -91,12 +113,19 @@ final class AccountingSettlementBalances
         if (! is_numeric($amount)) {
             throw new OneCRejectedException('1С вернула неполные остатки по счетам взаиморасчётов.');
         }
-        if ($amount <= 0) {
+        if ($suppliers) {
+            $opposite = $row[$debit ? 'СуммаBalanceCr' : 'СуммаBalanceDr'] ?? 0;
+            $amount -= is_numeric($opposite) ? $opposite : 0;
+        }
+        if ($amount == 0 || ($amount < 0 && ! $suppliers)) {
             return null;
         }
 
         $counterparty = $this->dimension($row, 'Catalog_Контрагенты');
         $contract = $this->dimension($row, 'Catalog_ДоговорыКонтрагентов');
+        if ($amount < 0 && $counterparty === '') {
+            return null;
+        }
         if ($counterparty === '' || ! isset($row['Организация_Key']) || ! array_key_exists('Валюта_Key', $row)) {
             throw new OneCRejectedException('1С не предоставила аналитику остатков по счетам расчётов.');
         }

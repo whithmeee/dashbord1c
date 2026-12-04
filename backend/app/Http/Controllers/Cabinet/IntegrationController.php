@@ -25,7 +25,7 @@ class IntegrationController extends Controller
         $sections = [
             CabinetSection::Integrations, CabinetSection::Finance, CabinetSection::Chat,
             CabinetSection::DataQuality, CabinetSection::Documents, CabinetSection::MonthClose,
-            CabinetSection::Receivables,
+            CabinetSection::Receivables, CabinetSection::Payables,
         ];
 
         if ($account instanceof Employee) {

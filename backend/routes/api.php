@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\DocumentDraftController;
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\MessageStreamController;
 use App\Http\Controllers\Api\MonthCloseController;
+use App\Http\Controllers\Api\PayablesController;
 use App\Http\Controllers\Api\ReceivablesController;
 use Illuminate\Support\Facades\Route;
 
@@ -55,6 +56,12 @@ Route::middleware(['auth:sanctum', 'last.seen', 'company.access:subscription', '
     Route::get('/receivables/debt', [ReceivablesController::class, 'debt']);
     Route::get('/receivables/debt/{counterparty}/documents', [ReceivablesController::class, 'debtDocuments'])->whereUuid('counterparty');
     Route::get('/receivables/export', [ReceivablesController::class, 'export']);
+});
+
+Route::middleware(['auth:sanctum', 'last.seen', 'company.access:subscription', 'section:payables'])->group(function () {
+    Route::get('/payables', [PayablesController::class, 'index']);
+    Route::get('/payables/export', [PayablesController::class, 'export']);
+    Route::get('/payables/suppliers/{supplier}', [PayablesController::class, 'supplier'])->whereUuid('supplier');
 });
 
 Route::middleware(['auth:sanctum', 'last.seen', 'company.access:subscription', 'section:automation'])

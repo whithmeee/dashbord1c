@@ -3,11 +3,9 @@
 namespace App\Services;
 
 use App\Exceptions\OneCException;
-use App\Exceptions\OneCRejectedException;
 use App\Models\Integration;
-use App\Services\Receivables\AccountingSettlementBalances;
+use App\Services\Payables\SupplierBalanceReader;
 use App\Services\Receivables\ReceivablesCounterpartyNames;
-use App\Services\Receivables\UnfSettlementBalances;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 
@@ -18,8 +16,7 @@ final class ChatSupplierBalances
     public function __construct(
         private readonly SupplierPaymentQuestion $questions,
         private readonly OneCSchemaIndex $index,
-        private readonly AccountingSettlementBalances $accounting,
-        private readonly UnfSettlementBalances $unf,
+        private readonly SupplierBalanceReader $reader,
         private readonly ReceivablesCounterpartyNames $names,
         private readonly ChatSupplierDocuments $documents,
         private readonly OneCDocumentLink $links,
@@ -40,12 +37,7 @@ final class ChatSupplierBalances
         $client = new OneCClient($integration);
         try {
             $schema = $this->index->load($client);
-            $source = match (OneCConfiguration::detect($schema)) {
-                OneCConfiguration::Unf => $this->unf,
-                OneCConfiguration::Accounting => $this->accounting,
-                default => throw new OneCRejectedException('Источник остатков недоступен.'),
-            };
-            $balances = $source->read($client, $date, suppliers: true);
+            $balances = $this->reader->read($client, $schema, $date);
         } catch (OneCException) {
             return ['Не удалось получить остатки по поставщикам из выбранной базы 1С. Сумму к оплате можно сверить в отчёте 1С по расчётам с поставщиками на '.$date->format('d.m.Y').'.', null];
         }
@@ -59,7 +51,7 @@ final class ChatSupplierBalances
         }
         if ($totals !== [] && ($details || ($criteria['documents'] ?? $this->questions->documentBreakdown($question)))) {
             try {
-                $detail = $source->read($client, $date, suppliers: true, documents: true);
+                $detail = $this->reader->read($client, $schema, $date, documents: true);
                 $widget = $this->documents->widget($integration, $client, $schema, $date, $totals, $detail);
                 if ($widget !== null) {
                     return [$this->summary($totals, $date).' Ниже — документы с подтверждённым остатком по данным 1С.', $widget];
