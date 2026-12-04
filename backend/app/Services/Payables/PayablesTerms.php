@@ -50,6 +50,20 @@ final class PayablesTerms
         return $own !== [] && array_sum(array_column($own, 'cents')) === $scope['debt'] ? $own : null;
     }
 
+    public static function candidates(array $rows, array $documents): array
+    {
+        $index = self::documentIndex($documents);
+        $candidates = [];
+        foreach (self::scopes($rows) as $counterparty => $scopes) {
+            foreach ($scopes as $key => $scope) {
+                $confirmed = $scope['advance'] === 0 ? self::scopeDocuments($scope, $key, $counterparty, $index) : null;
+                array_push($candidates, ...($confirmed ?? []));
+            }
+        }
+
+        return $candidates;
+    }
+
     public static function split(array $rows, array $documents, array $headers, string $asOf): array
     {
         $index = self::documentIndex($documents);

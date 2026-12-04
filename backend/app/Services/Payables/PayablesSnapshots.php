@@ -15,11 +15,14 @@ final class PayablesSnapshots
 {
     private const CACHE_SECONDS = 600;
 
+    private const CALENDAR_DOCUMENT_LIMIT = 3000;
+
     public function __construct(
         private readonly OneCSchemaIndex $index,
         private readonly SupplierBalanceReader $reader,
         private readonly ReceivablesCounterpartyNames $names,
         private readonly SupplierDocumentHeaders $headers,
+        private readonly SupplierPaymentCalendar $calendar,
         private readonly PayablesOrganizations $organizations,
     ) {}
 
@@ -48,7 +51,7 @@ final class PayablesSnapshots
             $issues[] = 'documents_unavailable';
         }
 
-        $headers = $this->loadHeaders($client, $schema, $documents, $issues);
+        $headers = $this->loadHeaders($client, $schema, $rows, $documents, $issues);
 
         return [
             'as_of' => $date->toDateString(),
@@ -63,7 +66,7 @@ final class PayablesSnapshots
         ];
     }
 
-    private function loadHeaders(OneCClient $client, array $schema, array $documents, array &$issues): array
+    private function loadHeaders(OneCClient $client, array $schema, array $rows, array $documents, array &$issues): array
     {
         if ($documents === []) {
             return [];
@@ -71,18 +74,43 @@ final class PayablesSnapshots
 
         $entities = array_values(array_unique(array_column($documents, 'entity')));
         $withDueDates = $this->headers->supportsDueDates($schema, $entities);
-        if (! $withDueDates) {
+        $withCalendar = $this->calendar->supports($schema, $entities);
+        if (! $withDueDates && ! $withCalendar) {
             $issues[] = 'terms_unsupported';
 
             return [];
         }
 
-        $loaded = $this->headers->load($client, $schema, $documents, true);
+        $subject = $withDueDates ? $documents : PayablesTerms::candidates($rows, $documents);
+        if (count($subject) > self::CALENDAR_DOCUMENT_LIMIT) {
+            $subject = array_slice($subject, 0, self::CALENDAR_DOCUMENT_LIMIT);
+            $issues[] = 'terms_partial';
+        }
+        $loaded = $this->headers->load($client, $schema, $subject, $withDueDates, $withCalendar);
+        $headers = $loaded['headers'];
+        if ($withCalendar) {
+            $headers = $this->withCalendarDates($client, $headers, $issues);
+        }
         if (! $loaded['complete']) {
             $issues[] = 'terms_partial';
         }
 
-        return $loaded['headers'];
+        return $headers;
+    }
+
+    private function withCalendarDates(OneCClient $client, array $headers, array &$issues): array
+    {
+        $undated = array_filter($headers, fn (array $header): bool => $header['due_date'] === null);
+        $found = $this->calendar->dueDates($client, $undated);
+        if (! $found['complete']) {
+            $issues[] = 'terms_partial';
+        }
+
+        foreach ($found['due_dates'] as $key => $date) {
+            $headers[$key]['due_date'] = $date;
+        }
+
+        return $headers;
     }
 
     private function supplierNames(OneCClient $client, array $schema, array $rows, array &$issues): array

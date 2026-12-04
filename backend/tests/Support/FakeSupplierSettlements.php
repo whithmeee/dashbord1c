@@ -21,12 +21,21 @@ final class FakeSupplierSettlements
 
     public const REGISTER = 'AccumulationRegister_РасчетыСПоставщиками';
 
-    public static function metadata(bool $dueDates = true): string
+    public const INVOICES = 'Document_СчетНаОплатуПоставщика';
+
+    public const LINES = 'Document_СчетНаОплатуПоставщика_ПлатежныйКалендарь';
+
+    public static function metadata(bool $dueDates = true, bool $calendar = false): string
     {
         $receipt = ['Date' => 'Edm.DateTime', 'Number' => 'Edm.String', 'СуммаДокумента' => 'Edm.Double', 'ВалютаДокумента_Key' => 'Edm.Guid']
-            + ($dueDates ? ['ОплатитьДо' => 'Edm.DateTime'] : []);
+            + ($dueDates ? ['ОплатитьДо' => 'Edm.DateTime'] : [])
+            + ($calendar ? ['Заказ' => 'Edm.String', 'ДокументОснование' => 'Edm.String'] : []);
+        $calendarEntities = $calendar ? [
+            self::INVOICES => ['ДокументОснование_Key' => 'Edm.Guid', 'СуммаДокумента' => 'Edm.Double'],
+            self::LINES => ['ДатаОплаты' => 'Edm.DateTime', 'СуммаОплаты' => 'Edm.Double'],
+        ] : [];
 
-        return DocumentMetadata::append(str_replace('РеализацияТоваровУслуг', 'РасходнаяНакладная', FakeOneCBase::METADATA), [
+        return DocumentMetadata::append(str_replace('РеализацияТоваровУслуг', 'РасходнаяНакладная', FakeOneCBase::METADATA), $calendarEntities + [
             self::REGISTER => ['Recorder' => 'Edm.String'],
             'Catalog_Контрагенты' => ['Description' => 'Edm.String'],
             'Catalog_Организации' => ['Description' => 'Edm.String'],
@@ -53,7 +62,7 @@ final class FakeSupplierSettlements
             + ['Документ' => $reference, 'Документ_Type' => 'StandardODATA.'.self::RECEIPT];
     }
 
-    public static function header(string $reference, string $number, string $date, ?string $due = null, ?float $amount = null, ?string $currency = null): array
+    public static function header(string $reference, string $number, string $date, ?string $due = null, ?float $amount = null, ?string $currency = null, ?string $order = null, ?string $base = null): array
     {
         return array_filter([
             'Ref_Key' => $reference,
@@ -62,6 +71,8 @@ final class FakeSupplierSettlements
             'ОплатитьДо' => $due === null ? null : $due.'T00:00:00',
             'СуммаДокумента' => $amount,
             'ВалютаДокумента_Key' => $currency,
+            'Заказ' => $order,
+            'ДокументОснование' => $base,
         ], fn (mixed $value): bool => $value !== null);
     }
 
@@ -80,6 +91,8 @@ final class FakeSupplierSettlements
                     ? Http::response('timeout', 504)
                     : Http::response(['value' => $scenario['documents']]),
                 str_contains($url, self::REGISTER.'/Balance(') => Http::response(['value' => $scenario['balances']]),
+                str_contains($url, self::LINES) => Http::response(['value' => $scenario['lines'] ?? []]),
+                str_contains($url, self::INVOICES) => Http::response(['value' => $scenario['invoices'] ?? []]),
                 str_contains($url, self::RECEIPT) => array_key_exists('headers', $scenario) && $scenario['headers'] === null
                     ? Http::response('timeout', 504)
                     : Http::response(['value' => $scenario['headers'] ?? []]),

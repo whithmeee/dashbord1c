@@ -4,6 +4,7 @@ namespace App\Services\Payables;
 
 use App\Exceptions\OneCException;
 use App\Services\OneCClient;
+use Illuminate\Support\Str;
 
 final class SupplierDocumentHeaders
 {
@@ -12,6 +13,10 @@ final class SupplierDocumentHeaders
     private const DUE_DATE_FIELDS = ['ОплатитьДо', 'ОплатаДо', 'СрокОплаты', 'ПлановаяДатаОплаты', 'ДатаПланируемойОплаты', 'ПлановаяДатаПлатежа'];
 
     private const DATE_TYPES = ['DateTime', 'DateTimeOffset'];
+
+    private const BASE_FIELDS = ['ДокументОснование', 'Заказ'];
+
+    private const EMPTY_REF = '00000000-0000-0000-0000-000000000000';
 
     public function dueDateFields(array $schema, string $entity): array
     {
@@ -35,7 +40,7 @@ final class SupplierDocumentHeaders
      * @param  list<array{entity: string, reference: string}>  $documents
      * @return array{headers: array<string, array<string, mixed>>, complete: bool}
      */
-    public function load(OneCClient $client, array $schema, array $documents, bool $withDueDates): array
+    public function load(OneCClient $client, array $schema, array $documents, bool $withDueDates, bool $withBases = false): array
     {
         $byEntity = [];
         foreach ($documents as $document) {
@@ -52,7 +57,8 @@ final class SupplierDocumentHeaders
             }
 
             $dueFields = $withDueDates ? $this->dueDateFields($schema, $entity) : [];
-            $select = implode(',', ['Ref_Key', 'Number', 'Date', ...$dueFields, ...$this->optional($schema, $entity)]);
+            $baseFields = $withBases ? array_values(array_filter(self::BASE_FIELDS, fn (string $field): bool => isset($schema[$entity][$field]))) : [];
+            $select = implode(',', ['Ref_Key', 'Number', 'Date', ...$dueFields, ...$baseFields, ...$this->optional($schema, $entity)]);
             foreach (array_chunk(array_keys($references), self::CHUNK) as $chunk) {
                 try {
                     $filter = implode(' or ', array_map(fn (string $ref): string => "Ref_Key eq guid'{$ref}'", $chunk));
@@ -89,7 +95,21 @@ final class SupplierDocumentHeaders
             'due_date' => count($dueDates) === 1 ? $dueDates[0] : null,
             'amount' => is_numeric($amount) ? (int) round($amount * 100) : null,
             'currency' => is_string($row['ВалютаДокумента_Key'] ?? null) ? $row['ВалютаДокумента_Key'] : null,
+            'bases' => $this->bases($row),
         ];
+    }
+
+    private function bases(array $row): array
+    {
+        $bases = [];
+        foreach (self::BASE_FIELDS as $field) {
+            $value = $row[$field] ?? null;
+            if (is_string($value) && Str::isUuid($value) && $value !== self::EMPTY_REF) {
+                $bases[] = $value;
+            }
+        }
+
+        return array_values(array_unique($bases));
     }
 
     private function date(mixed $value): ?string
